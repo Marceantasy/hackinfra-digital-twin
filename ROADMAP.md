@@ -73,7 +73,7 @@
 - [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas
 
 **API y frontend** (`api/`, `app/`)
-- [ ] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream`
+- [ ] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream` · 🔒 **Marcelo** (agente) · desde 20:19 · rama `marcelo/api-motor`
 - [ ] Frontend conectado al WebSocket: calles coloreadas en vivo
 - [ ] Controles: slider de demanda (50–150 %), selector punta/valle, play/pausa y velocidad 1×/5×/20×
 - [ ] **Hito A:** mapa de calor de ocupación en vivo sobre el área real
