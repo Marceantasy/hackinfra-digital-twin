@@ -91,9 +91,9 @@
 
 ## Fase 4: Comparación de estrategias (06:30–09:00)
 Todas se corren sobre **copias del mismo estado** con la misma semilla (decisión 0002). Se implementan **en este orden**; si falta tiempo, se cortan desde el final:
-- [ ] **1. Base sin prioridad:** tiempos de Webster; la emergencia espera como cualquier otro auto (es el escenario actual)
-- [ ] **2. Prioridad semafórica:** verde anticipado en los cruces de la ruta cuando se acerca la emergencia, y luego retorno a la programación normal
-- [ ] **3. Ruteo inteligente:** A* con colas en tiempo real vs. la ruta más corta estática
+- [x] **1. Base sin prioridad:** tiempos de Webster; la emergencia espera como cualquier otro auto (es el escenario actual) · ✅ **Marcelo** · 20:33 · PR #6 (`strategy=base`)
+- [ ] **2. Prioridad semafórica:** verde anticipado en los cruces de la ruta cuando se acerca la emergencia, y luego retorno a la programación normal · 🔒 **Marcelo** (agente) · desde 20:34 · rama `marcelo/prioridad`
+- [x] **3. Ruteo inteligente:** A* con colas en tiempo real vs. la ruta más corta estática · ✅ **Marcelo** · 20:33 · PR #6 (`strategy=ruteo`)
 - [ ] **4. Ola verde en el corredor:** desfases coordinados a lo largo de la ruta
 - [ ] Métricas del tráfico de fondo en cada estrategia: demora total, viajes completados/pendientes y ocupación de las **calles transversales** antes y después (¿se traslada el taco?)
 - [ ] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv`
