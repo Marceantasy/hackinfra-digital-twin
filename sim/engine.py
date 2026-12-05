@@ -13,8 +13,9 @@ Modelo por arco ("point queue" con capacidad de almacenamiento):
 El estado completo vive en `Simulation`, incluido el RNG, así que `sim.copy()` (deepcopy)
 permite correr estrategias distintas desde exactamente el mismo tráfico (decisión 0010).
 
-Pendiente para la Fase 2: ceda el paso, generación de demanda OD, frames del contrato 0006
-y construcción del grafo desde network.geojson.
+Pare y ceda el paso aplican solo a los accesos secundarios (`minor_edges`); si no se entrega
+esa información, el pare aplica a todos los accesos y el ceda el paso no exige nada.
+Grafo desde network.geojson: `sim/network.py`. Demanda: `sim/demand.py`. Frames: `sim/frames.py`.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from dataclasses import dataclass, field
 VEH_LEN_M = 7.0
 SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
+GIVE_WAY_RETRY_S = 1.0
 SPAWN_RETRY_S = 1.0
 EPS = 1e-9
 
@@ -69,6 +71,16 @@ class Signal:
     phases: list[tuple[float, set[Movement]]]
     offset_s: float = 0.0
 
+    def __post_init__(self) -> None:
+        # Movimientos que no aparecen en ninguna fase heredan el verde de su arco de entrada
+        # (robustez ante signals.json incompletos, por ejemplo giros no listados).
+        self._listed = set().union(*(m for _, m in self.phases)) if self.phases else set()
+        self._in_edges = [{a for a, _ in m} for _, m in self.phases]
+
+    def _in_phase(self, mov: Movement, i: int) -> bool:
+        movs = self.phases[i][1]
+        return mov in movs or (mov not in self._listed and mov[0] in self._in_edges[i])
+
     def phase_at(self, t: float) -> int | None:
         x = (t - self.offset_s) % self.cycle_s
         acc = 0.0
@@ -80,16 +92,16 @@ class Signal:
 
     def allows(self, mov: Movement, t: float) -> bool:
         i = self.phase_at(t)
-        return i is not None and mov in self.phases[i][1]
+        return i is not None and self._in_phase(mov, i)
 
     def next_green(self, mov: Movement, t: float) -> float | None:
         """Primer instante >= t en que `mov` tiene verde (None si nunca lo tiene)."""
         base = t - ((t - self.offset_s) % self.cycle_s)
         for k in range(2):
             acc = 0.0
-            for g, movs in self.phases:
+            for i, (g, _) in enumerate(self.phases):
                 start = base + k * self.cycle_s + acc
-                if mov in movs and start + g > t + EPS:
+                if self._in_phase(mov, i) and start + g > t + EPS:
                     return max(start, t)
                 acc += g
         return None
@@ -105,16 +117,24 @@ class Vehicle:
     t_enter: float | None = None  # entró al primer arco
     t_end: float | None = None
     t_stopline: float = 0.0  # llegada a la línea de detención del arco actual
+    t_edge_enter: float = 0.0  # entrada al arco actual
+    queued: bool = False  # está detenido en la cola del arco actual
     stops: int = 0
     waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
 
 
 class Simulation:
     def __init__(self, edges: list[Edge], signals: dict[str, Signal] | None = None,
-                 stops: set[str] | None = None, seed: int = 0) -> None:
+                 stops: set[str] | None = None, give_ways: set[str] | None = None,
+                 minor_edges: set[str] | None = None, seed: int = 0) -> None:
         self.edges: dict[str, Edge] = {e.id: e for e in edges}
         self.signals: dict[str, Signal] = signals or {}
         self.stops: set[str] = stops or set()  # nodos con pare
+        self.give_ways: set[str] = give_ways or set()  # nodos con ceda el paso
+        self.minor_edges: set[str] | None = minor_edges  # accesos secundarios (donde aplica pare/ceda)
+        self._incoming: dict[str, list[str]] = {}
+        for e in edges:
+            self._incoming.setdefault(e.v, []).append(e.id)
         self.t = 0.0
         self.rng = random.Random(seed)
         self.vehicles: dict[str, Vehicle] = {}
@@ -174,6 +194,7 @@ class Simulation:
             return
         first.count += 1
         veh.t_enter = self.t
+        veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
 
     def _on_arrive(self, eid: str, vid: str) -> None:
@@ -185,6 +206,7 @@ class Simulation:
             self._wake(edge)
             return
         veh.t_stopline = self.t
+        veh.queued = True
         edge.queue.append(vid)
         if len(edge.queue) == 1:
             self._push(max(self.t, edge.next_free_t), "try", (eid,))
@@ -207,9 +229,15 @@ class Simulation:
                 raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
             self._push(tg, "try", (eid,))
             return
-        if edge.v in self.stops and self.t + EPS < veh.t_stopline + STOP_MIN_S:
+        is_minor = self.minor_edges is None or eid in self.minor_edges
+        if edge.v in self.stops and is_minor and self.t + EPS < veh.t_stopline + STOP_MIN_S:
             self._push(veh.t_stopline + STOP_MIN_S, "try", (eid,))
             return
+        if edge.v in self.give_ways and self.minor_edges is not None and eid in self.minor_edges:
+            majors = [m for m in self._incoming.get(edge.v, []) if m not in self.minor_edges]
+            if any(self.edges[m].queue for m in majors):  # la calle prioritaria tiene fila
+                self._push(self.t + GIVE_WAY_RETRY_S, "try", (eid,))
+                return
         if nxt.count >= nxt.storage:  # spillback: espera aunque tenga verde
             nxt.waiters.add(eid)
             return
@@ -224,6 +252,8 @@ class Simulation:
             veh.waits.append((edge.v, wait))
         nxt.count += 1
         veh.idx += 1
+        veh.queued = False
+        veh.t_edge_enter = self.t
         self._push(self.t + nxt.free_time_s, "arrive", (nxt.id, veh.id))
         self._wake(edge)
         if edge.queue:
