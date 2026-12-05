@@ -1,0 +1,194 @@
+[
+ {
+  "strategy": "base",
+  "vehicle_type": "ambulancia",
+  "t_free_s": 22,
+  "t_real_s": 95,
+  "delay_s": 73,
+  "stops": 3,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 63
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50231
+  }
+ },
+ {
+  "strategy": "base",
+  "vehicle_type": "bomberos",
+  "t_free_s": 22,
+  "t_real_s": 104,
+  "delay_s": 82,
+  "stops": 3,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 72
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50231
+  }
+ },
+ {
+  "strategy": "prioridad",
+  "vehicle_type": "ambulancia",
+  "t_free_s": 22,
+  "t_real_s": 41,
+  "delay_s": 19,
+  "stops": 1,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 9
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 51870
+  }
+ },
+ {
+  "strategy": "prioridad",
+  "vehicle_type": "bomberos",
+  "t_free_s": 22,
+  "t_real_s": 50,
+  "delay_s": 28,
+  "stops": 1,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 18
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 51870
+  }
+ },
+ {
+  "strategy": "ruteo",
+  "vehicle_type": "ambulancia",
+  "t_free_s": 22,
+  "t_real_s": 63,
+  "delay_s": 41,
+  "stops": 2,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 31
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50410
+  }
+ },
+ {
+  "strategy": "ruteo",
+  "vehicle_type": "bomberos",
+  "t_free_s": 22,
+  "t_real_s": 72,
+  "delay_s": 50,
+  "stops": 2,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 40
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50410
+  }
+ },
+ {
+  "strategy": "ola_verde",
+  "vehicle_type": "ambulancia",
+  "t_free_s": 22,
+  "t_real_s": 48,
+  "delay_s": 26,
+  "stops": 1,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 16
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50950
+  }
+ },
+ {
+  "strategy": "ola_verde",
+  "vehicle_type": "bomberos",
+  "t_free_s": 22,
+  "t_real_s": 57,
+  "delay_s": 35,
+  "stops": 1,
+  "waits": [
+   {
+    "node_id": "n11",
+    "wait_s": 25
+   }
+  ],
+  "slowest_edge": "e10",
+  "route": [
+   "e10",
+   "e14"
+  ],
+  "background": {
+   "trips_completed": 812,
+   "trips_pending": 64,
+   "total_delay_s": 50950
+  }
+ }
+]

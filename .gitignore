@@ -14,7 +14,9 @@ build/
 
 # Datos pesados / outputs de simulación
 data/raw/
-outputs/
+outputs/*
+!outputs/.gitkeep
+!outputs/precalc/
 *.sqlite
 
 # OS / editores

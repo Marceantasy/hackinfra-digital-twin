@@ -1,0 +1,755 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.62,
+     -33.43
+    ]
+   },
+   "properties": {
+    "node_id": "n00",
+    "control": "none"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.61840000000001,
+     -33.43
+    ]
+   },
+   "properties": {
+    "node_id": "n01",
+    "control": "stop"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.6168,
+     -33.43
+    ]
+   },
+   "properties": {
+    "node_id": "n02",
+    "control": "none"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.62,
+     -33.42865
+    ]
+   },
+   "properties": {
+    "node_id": "n10",
+    "control": "give_way"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.61840000000001,
+     -33.42865
+    ]
+   },
+   "properties": {
+    "node_id": "n11",
+    "control": "signal"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.6168,
+     -33.42865
+    ]
+   },
+   "properties": {
+    "node_id": "n12",
+    "control": "give_way"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.62,
+     -33.4273
+    ]
+   },
+   "properties": {
+    "node_id": "n20",
+    "control": "none"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.61840000000001,
+     -33.4273
+    ]
+   },
+   "properties": {
+    "node_id": "n21",
+    "control": "stop"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.6168,
+     -33.4273
+    ]
+   },
+   "properties": {
+    "node_id": "n22",
+    "control": "none"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.43
+     ],
+     [
+      -70.61840000000001,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e0",
+    "u": "n00",
+    "v": "n01",
+    "name": "Calle Sur (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.43
+     ],
+     [
+      -70.62,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e1",
+    "u": "n01",
+    "v": "n00",
+    "name": "Calle Sur (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.43
+     ],
+     [
+      -70.62,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e2",
+    "u": "n00",
+    "v": "n10",
+    "name": "Calle Oeste (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.42865
+     ],
+     [
+      -70.62,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e3",
+    "u": "n10",
+    "v": "n00",
+    "name": "Calle Oeste (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.43
+     ],
+     [
+      -70.6168,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e4",
+    "u": "n01",
+    "v": "n02",
+    "name": "Calle Sur (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.43
+     ],
+     [
+      -70.61840000000001,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e5",
+    "u": "n02",
+    "v": "n01",
+    "name": "Calle Sur (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.43
+     ],
+     [
+      -70.61840000000001,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e6",
+    "u": "n01",
+    "v": "n11",
+    "name": "Av. Media (mock)",
+    "length_m": 150.1,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.42865
+     ],
+     [
+      -70.61840000000001,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e7",
+    "u": "n11",
+    "v": "n01",
+    "name": "Av. Media (mock)",
+    "length_m": 150.1,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.43
+     ],
+     [
+      -70.6168,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e8",
+    "u": "n02",
+    "v": "n12",
+    "name": "Calle Este (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.42865
+     ],
+     [
+      -70.6168,
+      -33.43
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e9",
+    "u": "n12",
+    "v": "n02",
+    "name": "Calle Este (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.42865
+     ],
+     [
+      -70.61840000000001,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e10",
+    "u": "n10",
+    "v": "n11",
+    "name": "Av. Central (mock)",
+    "length_m": 148.5,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.42865
+     ],
+     [
+      -70.62,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e11",
+    "u": "n11",
+    "v": "n10",
+    "name": "Av. Central (mock)",
+    "length_m": 148.5,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.42865
+     ],
+     [
+      -70.62,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e12",
+    "u": "n10",
+    "v": "n20",
+    "name": "Calle Oeste (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.4273
+     ],
+     [
+      -70.62,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e13",
+    "u": "n20",
+    "v": "n10",
+    "name": "Calle Oeste (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.42865
+     ],
+     [
+      -70.6168,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e14",
+    "u": "n11",
+    "v": "n12",
+    "name": "Av. Central (mock)",
+    "length_m": 148.5,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.42865
+     ],
+     [
+      -70.61840000000001,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e15",
+    "u": "n12",
+    "v": "n11",
+    "name": "Av. Central (mock)",
+    "length_m": 148.5,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.42865
+     ],
+     [
+      -70.61840000000001,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e16",
+    "u": "n11",
+    "v": "n21",
+    "name": "Av. Media (mock)",
+    "length_m": 150.1,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.4273
+     ],
+     [
+      -70.61840000000001,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e17",
+    "u": "n21",
+    "v": "n11",
+    "name": "Av. Media (mock)",
+    "length_m": 150.1,
+    "lanes": 2,
+    "maxspeed_kmh": 50,
+    "storage_veh": 42
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.42865
+     ],
+     [
+      -70.6168,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e18",
+    "u": "n12",
+    "v": "n22",
+    "name": "Calle Este (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.4273
+     ],
+     [
+      -70.6168,
+      -33.42865
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e19",
+    "u": "n22",
+    "v": "n12",
+    "name": "Calle Este (mock)",
+    "length_m": 150.1,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.62,
+      -33.4273
+     ],
+     [
+      -70.61840000000001,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e20",
+    "u": "n20",
+    "v": "n21",
+    "name": "Calle Norte (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.4273
+     ],
+     [
+      -70.62,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e21",
+    "u": "n21",
+    "v": "n20",
+    "name": "Calle Norte (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.61840000000001,
+      -33.4273
+     ],
+     [
+      -70.6168,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e22",
+    "u": "n21",
+    "v": "n22",
+    "name": "Calle Norte (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -70.6168,
+      -33.4273
+     ],
+     [
+      -70.61840000000001,
+      -33.4273
+     ]
+    ]
+   },
+   "properties": {
+    "edge_id": "e23",
+    "u": "n22",
+    "v": "n21",
+    "name": "Calle Norte (mock)",
+    "length_m": 148.5,
+    "lanes": 1,
+    "maxspeed_kmh": 40,
+    "storage_veh": 21
+   }
+  }
+ ]
+}

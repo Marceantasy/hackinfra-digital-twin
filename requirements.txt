@@ -1,0 +1,11 @@
+# Simulador y datos
+osmnx>=1.9
+networkx>=3.2
+numpy
+# API
+fastapi>=0.110
+uvicorn[standard]
+python-dotenv
+# Tests
+pytest
+httpx
