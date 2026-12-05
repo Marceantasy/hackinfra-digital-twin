@@ -1,0 +1,281 @@
+import { useMemo, useState } from 'react';
+import { OCC_GRADIENT, SATURATED, occCss } from '../map/colors.js';
+import { CONTROL_ICONS } from '../map/icons.js';
+import { edgeLabel } from '../data/network.js';
+
+const SPEEDS = [1, 5, 20];
+
+function clock(t = 0) {
+  const s = Math.max(0, Math.floor(t));
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function SourceBadge({ mode, link }) {
+  let tone = 'sodio';
+  let text = 'Buscando la API…';
+  if (mode === 'mock') text = 'Mock · contrato 0006';
+  if (mode === 'live') {
+    if (link === 'open') [tone, text] = ['paso', 'En vivo · motor'];
+    else if (link === 'retrying') [tone, text] = ['freno', 'Reconectando…'];
+    else if (link === 'error') [tone, text] = ['freno', 'Sin conexión'];
+    else text = 'Conectando…';
+  }
+  return (
+    <span className={`badge badge--${tone}`} role="status">
+      <i aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
+// Franja de pista: el elemento firma. Asfalto, línea central segmentada y relleno por ocupación.
+function Lane({ value, color }) {
+  return (
+    <span className="lane" aria-hidden="true">
+      <span className="lane__fill" style={{ transform: `scaleX(${Math.max(0.02, value)})`, background: color }} />
+    </span>
+  );
+}
+
+function Pulse({ history }) {
+  const points = useMemo(() => {
+    if (history.length < 2) return '';
+    const max = Math.max(1, ...history.map((h) => h.queue));
+    return history
+      .map((h, i) => `${((i / (history.length - 1)) * 100).toFixed(2)},${(30 - (h.queue / max) * 28).toFixed(2)}`)
+      .join(' ');
+  }, [history]);
+  return (
+    <svg className="pulse" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="31" x2="100" y2="31" className="pulse__base" />
+      {points && <polyline points={points} className="pulse__line" vectorEffect="non-scaling-stroke" />}
+    </svg>
+  );
+}
+
+function Segmented({ label, options, value, onChange, disabled }) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          disabled={disabled}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function Rail({ sim, onHighlight }) {
+  const { mode, link, error, network, frame, history, playing, speed, params } = sim;
+  const [demand, setDemand] = useState(null); // valor del slider mientras se arrastra
+  const live = mode === 'live';
+  const demandPct = demand ?? Math.round((params.demand_mult ?? 1) * 100);
+
+  const metrics = useMemo(() => {
+    if (!frame) return null;
+    let queue = 0;
+    let saturated = 0;
+    for (const e of frame.edges) {
+      queue += e.queue || 0;
+      if ((e.occupancy || 0) >= SATURATED) saturated++;
+    }
+    return {
+      queue,
+      saturatedPct: frame.edges.length ? Math.round((saturated / frame.edges.length) * 100) : 0,
+      vehicles: frame.vehicles?.length ?? 0,
+    };
+  }, [frame]);
+
+  const top = useMemo(() => {
+    if (!frame || !network) return [];
+    return [...frame.edges]
+      .filter((e) => (e.occupancy || 0) > 0)
+      .sort((a, b) => b.occupancy - a.occupancy || b.queue - a.queue)
+      .slice(0, 5)
+      .map((e) => ({ ...e, edge: network.byId.get(String(e.edge_id)) }));
+  }, [frame, network]);
+
+  return (
+    <aside className="rail" aria-label="Panel de control">
+      <header className="rail__head">
+        <p className="eyebrow">Gemelo digital · Santiago</p>
+        <div className="rail__title">
+          <h1>Sandbox de tráfico</h1>
+          <SourceBadge mode={mode} link={link} />
+        </div>
+      </header>
+
+      {error && (
+        <p className="alert" role="alert">
+          {error}
+        </p>
+      )}
+
+      <section className="block block--hero" aria-label="Estado de la red">
+        <div className="hero">
+          <div>
+            <p className="label">Cola total</p>
+            <p className="hero__value num">
+              {metrics ? metrics.queue.toLocaleString('es-CL') : '—'}
+              <span className="unit">veh</span>
+            </p>
+          </div>
+          <div className="hero__clock">
+            <p className="label">Reloj simulado</p>
+            <p className="num clock">{clock(frame?.t)}</p>
+          </div>
+        </div>
+        <Pulse history={history} />
+        <dl className="stats">
+          <div>
+            <dt>Arcos saturados</dt>
+            <dd className="num">{metrics ? `${metrics.saturatedPct} %` : '—'}</dd>
+          </div>
+          <div>
+            <dt>Vehículos en red</dt>
+            <dd className="num">{metrics ? metrics.vehicles.toLocaleString('es-CL') : '—'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="block" aria-labelledby="sim-h">
+        <h2 id="sim-h" className="label">
+          Simulación
+        </h2>
+        <div className="row">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => sim.setPlaying(!playing)}
+            disabled={!frame}
+            aria-label={playing ? 'Pausar' : 'Reproducir'}
+          >
+            {playing ? (
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="3.5" y="2.5" width="3" height="11" rx="1" />
+                <rect x="9.5" y="2.5" width="3" height="11" rx="1" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.9 2.3a.6.6 0 0 0-.9.5z" />
+              </svg>
+            )}
+            {playing ? 'Pausar' : 'Reproducir'}
+          </button>
+          <Segmented
+            label="Velocidad"
+            value={speed}
+            disabled={!frame}
+            onChange={sim.setSpeed}
+            options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
+          />
+        </div>
+
+        <div className="field">
+          <div className="field__head">
+            <label htmlFor="demanda">Demanda de fondo</label>
+            <output htmlFor="demanda" className="num">
+              {demandPct} %
+            </output>
+          </div>
+          <input
+            id="demanda"
+            type="range"
+            min={50}
+            max={150}
+            step={10}
+            value={demandPct}
+            disabled={!live}
+            onChange={(e) => setDemand(Number(e.target.value))}
+            onPointerUp={() => demand != null && (sim.restart({ demand_mult: demand / 100 }), setDemand(null))}
+            onKeyUp={() => demand != null && (sim.restart({ demand_mult: demand / 100 }), setDemand(null))}
+          />
+        </div>
+
+        <div className="field">
+          <span className="field__label">Periodo</span>
+          <Segmented
+            label="Periodo"
+            value={params.period}
+            disabled={!live}
+            onChange={(p) => sim.restart({ period: p })}
+            options={[
+              { value: 'punta', label: 'Punta' },
+              { value: 'valle', label: 'Valle' },
+            ]}
+          />
+        </div>
+        {!live && mode !== 'probing' && (
+          <p className="hint">Demanda y periodo reinician el motor: requieren la API en vivo.</p>
+        )}
+      </section>
+
+      <section className="block block--grow" aria-labelledby="top-h">
+        <h2 id="top-h" className="label">
+          Calles más cargadas
+        </h2>
+        {!frame ? (
+          <p className="hint">Cargando estado…</p>
+        ) : top.length === 0 ? (
+          <p className="hint">Sin colas: la red fluye libre.</p>
+        ) : (
+          <ol className="top">
+            {top.map((e) => (
+              <li key={e.edge_id}>
+                <button
+                  type="button"
+                  onMouseEnter={() => onHighlight(String(e.edge_id))}
+                  onMouseLeave={() => onHighlight(null)}
+                  onFocus={() => onHighlight(String(e.edge_id))}
+                  onBlur={() => onHighlight(null)}
+                >
+                  <span className="top__name">{edgeLabel(e.edge ?? { id: e.edge_id })}</span>
+                  <span className="top__val num">
+                    <span className="top__meta">{e.queue} veh</span>
+                    {Math.round(e.occupancy * 100)} %
+                  </span>
+                  <Lane value={e.occupancy} color={occCss(e.occupancy)} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <footer className="block legend" aria-label="Leyenda">
+        <p className="label">Ocupación de la calle</p>
+        <span className="lane lane--legend" style={{ '--ramp': OCC_GRADIENT }} aria-hidden="true" />
+        <div className="legend__ticks num" aria-hidden="true">
+          <span>libre</span>
+          <span>fluye</span>
+          <span>saturada</span>
+        </div>
+        {network && (
+          <ul className="controls">
+            <li>
+              <img src={CONTROL_ICONS.signal.url} alt="" width="7" height="14" />
+              <span className="num">{network.stats.signals}</span> semáforos
+            </li>
+            <li>
+              <img src={CONTROL_ICONS.stop.url} alt="" width="12" height="12" />
+              <span className="num">{network.stats.stops}</span> pare
+            </li>
+            <li>
+              <img src={CONTROL_ICONS.give_way.url} alt="" width="12" height="11" />
+              <span className="num">{network.stats.giveWays}</span> ceda
+            </li>
+          </ul>
+        )}
+      </footer>
+    </aside>
+  );
+}
