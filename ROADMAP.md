@@ -60,12 +60,12 @@
 
 ## Fase 2: Tráfico de fondo + calles coloreadas (22:00–03:30)
 **Motor** (`sim/`)
-- [ ] Grafo del simulador construido desde `network.geojson`, con capacidad de almacenamiento por arco = largo × pistas ÷ 7 m · 🔒 **Marcelo** (agente) · desde 20:10 · rama `marcelo/motor-fase2`
-- [ ] Bucle de eventos discretos: entrada a un arco, llegada a la cola y descarga (~1 veh / 2 s por pista) · 🔒 **Marcelo** (agente) · desde 20:10 · base hecha en el spike (PR #3), falta integrarla con la red
-- [ ] Reglas: rojo, pare (2 s + espacio), ceda el paso (calle prioritaria sin fila) y **spillback** · 🔒 **Marcelo** (agente) · desde 20:10 · rama `marcelo/motor-fase2`
-- [ ] Generación de viajes de fondo desde la matriz OD + ruteo por camino más corto · 🔒 **Marcelo** (agente) · desde 20:10 · rama `marcelo/motor-fase2`
-- [ ] Emisión de frames (ocupación por arco y posición de vehículos) según el contrato · 🔒 **Marcelo** (agente) · desde 20:10 · rama `marcelo/motor-fase2`
-- [ ] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · 🔒 **Marcelo** (agente) · desde 20:10 · rama `marcelo/motor-fase2`
+- [x] Grafo del simulador construido desde `network.geojson`, con capacidad de almacenamiento por arco = largo × pistas ÷ 7 m · ✅ **Marcelo** · 20:15 · PR #4
+- [x] Bucle de eventos discretos: entrada a un arco, llegada a la cola y descarga (~1 veh / 2 s por pista) · ✅ **Marcelo** · 20:15 · PR #4
+- [x] Reglas: rojo, pare (2 s + espacio), ceda el paso (calle prioritaria sin fila) y **spillback** · ✅ **Marcelo** · 20:15 · PR #4
+- [x] Generación de viajes de fondo desde la matriz OD + ruteo por camino más corto · ✅ **Marcelo** · 20:15 · PR #4
+- [x] Emisión de frames (ocupación por arco y posición de vehículos) según el contrato · ✅ **Marcelo** · 20:15 · PR #4
+- [x] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · ✅ **Marcelo** · 20:15 · PR #4
 
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [ ] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json`
