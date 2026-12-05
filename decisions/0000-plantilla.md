@@ -2,7 +2,7 @@
 
 - **Fecha / hora:** 
 - **Estado:** Propuesta | Aceptada | Reemplazada por NNNN
-- **Quién decide:** Marcelo / Consu / Mario
+- **Quién decide:** Marcelo / Conso / Mario
 
 ## Contexto
 ¿Qué problema o pregunta obliga a decidir?

@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada (opcional)
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
 Tenemos créditos de Mistral AI (código `HACKINFRAFUTURO26`, ver `AGENTS.md`). No son necesarios para el núcleo del producto.

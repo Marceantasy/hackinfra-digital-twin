@@ -25,17 +25,17 @@ Instrucciones para humanos y agentes de IA (Claude Code, Codex, Cursor, etc.) qu
 | Persona | GitHub |
 |---|---|
 | **Marcelo** | `Marceantasy` |
-| **Consu** | `Consolo0` |
+| **Conso** | `Consolo0` |
 | **Mario** | `mariopedemonte12` |
 
 **No hay roles fijos** (decisión 0009): cada uno toma la siguiente tarea libre del `ROADMAP.md` según lo que vaya surgiendo, de preferencia de la ruta crítica, y la reclama (🔒).
 
-Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Mario) y reclama las tareas a su nombre. Si vas a tocar un frente donde otra persona tiene una tarea reclamada, avísale antes.
+Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Conso o Mario) y reclama las tareas a su nombre. Si vas a tocar un frente donde otra persona tiene una tarea reclamada, avísale antes.
 
 ## Reglas de trabajo en paralelo
 
 1. **`main` siempre funciona.** Nadie hace push directo a `main` con cambios que rompan la demo.
-2. **Un worktree y una rama por tarea o feature** (ver "Worktrees" más abajo). Las ramas son cortas y se llaman `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
+2. **Un worktree y una rama por tarea o feature** (ver "Worktrees" más abajo). Las ramas son cortas y se llaman `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `conso/datos-conteos` o `mario/mapa-colas`.
 3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). **No se requiere revisión humana, pero sí la del agente critic** (ver "Critic" más abajo): quien abre el PR lo mergea con *squash* cuando los tests pasen (`pytest -q`), su rama esté al día con `main` y el critic apruebe. Si el cambio toca el contrato (0006) o una decisión aceptada, avisa a los demás antes de mergear.
 4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
 5. **Carpetas por frente** (sin dueños fijos; el claim indica quién está trabajando en qué):
@@ -152,9 +152,9 @@ El tablero es `ROADMAP.md`. Cada tarea tiene un estado:
 | Estado | Formato en `ROADMAP.md` |
 |---|---|
 | Libre | `- [ ] Tarea` |
-| En curso (claim) | `- [ ] Tarea · 🔒 **Consu** · desde HH:MM · rama `consu/tema`` |
-| Bloqueada | `- [ ] Tarea · ⛔ **Consu** · bloqueada: motivo` |
-| Terminada | `- [x] Tarea · ✅ **Consu** · HH:MM · PR #N` |
+| En curso (claim) | `- [ ] Tarea · 🔒 **Conso** · desde HH:MM · rama `conso/tema`` |
+| Bloqueada | `- [ ] Tarea · ⛔ **Conso** · bloqueada: motivo` |
+| Terminada | `- [x] Tarea · ✅ **Conso** · HH:MM · PR #N` |
 
 **Flujo:**
 1. **Sincroniza** (`git pull --rebase origin main`) y revisa que nadie haya reclamado ya la tarea.

@@ -2,7 +2,7 @@
 
 > ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
 
-Proyecto de Marcelo, Consu y Mario para [Hack Infra Futuro 2026](https://hackinfrafuturo.cl).
+Proyecto de Marcelo, Conso y Mario para [Hack Infra Futuro 2026](https://hackinfrafuturo.cl).
 
 - 🗺️ Plan: [ROADMAP.md](ROADMAP.md)
 - 🤝 Cómo trabajamos (humanos y agentes): [AGENTS.md](AGENTS.md), con un worktree por tarea

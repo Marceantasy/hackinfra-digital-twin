@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
 Se propuso asignar roles fijos (motor, datos, frontend), pero el equipo prefiere repartirse el trabajo sobre la marcha.

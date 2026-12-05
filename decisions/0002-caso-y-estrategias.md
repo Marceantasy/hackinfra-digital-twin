@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
 El track pide modelar un cruce, un corredor o un acceso y comparar el escenario actual con una propuesta **con la misma demanda**, midiendo demora, filas y viajes, sin trasladar el taco a otra calle. Nuestra propuesta es `sandbox_simulador_trafico.md`, que nace de un plan previo de emergencias.
