@@ -83,7 +83,7 @@ class Signal:
         return mov in movs or (mov not in self._listed and mov[0] in self._in_edges[i])
 
     def phase_at(self, t: float) -> int | None:
-        x = (t - self.offset_s) % self.cycle_s
+        x = (t - self.offset_s + EPS) % self.cycle_s  # tolera el redondeo en el borde de fase
         acc = 0.0
         for i, (g, _) in enumerate(self.phases):
             if x < acc + g:
