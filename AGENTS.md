@@ -36,7 +36,7 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 
 1. **`main` siempre funciona.** Nadie hace push directo a `main` con cambios que rompan la demo.
 2. **Ramas cortas** con el nombre `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
-3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). Otra persona del equipo los revisa rápido y se mergean con *squash*.
+3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). **No se requiere revisión:** quien abre el PR lo mergea con *squash* apenas los tests pasen (`pytest -q`) y su rama esté al día con `main`. Si el cambio toca el contrato (0006) o una decisión aceptada, avisa a los demás antes de mergear.
 4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
 5. **Carpetas por frente** (sin dueños fijos; el claim indica quién está trabajando en qué):
    - `sim/`: motor del simulador (eventos discretos, reglas, ruteo, estrategias)
@@ -86,7 +86,7 @@ El tablero es `ROADMAP.md`. Cada tarea tiene un estado:
 1. **Sincroniza** (`git pull --rebase origin main`) y revisa que nadie haya reclamado ya la tarea.
 2. **Reclámala:** edita la línea en `ROADMAP.md`, haz commit con el mensaje `claim: <tarea> (<persona>)` y **súbelo de inmediato a `main`**. Este tipo de commit (solo `ROADMAP.md`) es la única excepción a la regla de PRs. Si el push falla porque alguien subió algo antes, haz pull, vuelve a revisar y reintenta.
 3. **Reporta avances:** al hacer check-in o cuando haya un cambio relevante (avance importante, cambio de alcance, bloqueo), actualiza la línea con commit `status: ...`.
-4. **Cierra la tarea:** al mergear el PR, márcala como terminada (`- [x]` con el número del PR) en un commit `done: <tarea>`.
+4. **Cierra la tarea:** apenas mergees tu PR, márcala como terminada (`- [x]` con el número del PR) en un commit `done: <tarea>`.
 5. **Libera la tarea** si la abandonas o cambias de prioridad: borra el 🔒 con un commit `release: <tarea>` para que otra persona la pueda tomar.
 6. Si aparece una tarea que no está en el roadmap, **agrégala primero** a la fase que corresponda y luego reclámala.
 

@@ -16,3 +16,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0008 | [Uso de Mistral AI](0008-mistral-opcional.md) | Aceptada (opcional) |
 | 0009 | [Roles flexibles por claim](0009-roles-flexibles.md) | Aceptada |
 | 0010 | [Copia del estado para comparar estrategias](0010-copia-de-estado.md) | Aceptada |
+| 0011 | [Merge sin revisión obligatoria](0011-merge-sin-revision.md) | Aceptada |
