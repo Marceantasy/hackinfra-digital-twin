@@ -1,7 +1,7 @@
 # STATE: <persona>/<tema>
 
 - **Actualizado:** HH:MM (día)
-- **Persona:** Marcelo | Consu | Mario
+- **Persona:** Marcelo | Conso | Mario
 - **Tarea (ROADMAP):**
 - **Estado:** en curso | bloqueado | en pausa | PR abierto #N
 - **Objetivo:** (una línea)

@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada (modifica la decisión 0001)
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
 Trabajamos en paralelo, varias tareas a la vez y con agentes. Cambiar de rama en una sola carpeta mezcla trabajos, y un agente que revisa el código a medio hacer de otro gasta tiempo y saca conclusiones erradas.
