@@ -1,3 +1,32 @@
 # sim/: motor del simulador
 
-Simulador mesoscópico de eventos discretos (decisiones 0003 y 0005): colas FIFO por arco, semáforos, pares, ceda el paso y spillback. Entrega frames y `trip_result` según el contrato de la decisión 0006.
+Simulador mesoscópico de eventos discretos (decisiones 0003, 0005 y 0010).
+
+| Archivo | Qué hace |
+|---|---|
+| `engine.py` | Motor: colas FIFO por arco, semáforos por movimiento, pare, ceda el paso, spillback, headway de saturación, métricas de viaje y `sim.copy()` |
+| `network.py` | Lee `network.geojson` y `signals.json` (contrato 0006); a los semáforos sin programación les asigna uno por defecto de 2 fases por eje |
+| `demand.py` | Tráfico de fondo: llegadas de Poisson desde `demand.csv` × perfil punta/valle × multiplicador; ruteo por camino más corto |
+| `frames.py` | Frames del contrato 0006 (ocupación por arco, posición de los vehículos, fase de los semáforos) |
+| `scenario.py` | Arma un escenario completo desde una carpeta de datos + CLI |
+
+## Uso
+```bash
+python -m sim.scenario --data data/mock --minutes 30 --mult 1.0 --period punta --out outputs/frames.jsonl
+```
+```python
+from sim.scenario import build_scenario
+from sim.frames import build_frame
+sc = build_scenario("data/mock", demand_mult=1.2, period="punta", seed=42, horizon_s=3600)
+sc.sim.run(300)                      # avanzar a t = 300 s
+frame = build_frame(sc.sim, sc.net)  # dict listo para enviar por WebSocket
+alt = sc.sim.copy()                  # bifurcar para otra estrategia (mismo tráfico)
+```
+Para usar la red real basta con cambiar `--data data` cuando existan `data/network.geojson`, `data/signals.json` y `data/demand.csv`.
+
+## Supuestos (`SUPUESTO`)
+- Vehículo de 7 m; headway de saturación de 2 s por pista; pare de 2 s.
+- En pares y ceda el paso, los accesos secundarios son los de menos pistas o menor velocidad. Si todos son iguales, todos son secundarios.
+- Semáforo por defecto: ciclo de 90 s, 2 fases por eje N-S / O-P, 5 s de todo rojo por fase. Se reemplaza por Webster (`signals.json`).
+- Un movimiento que no aparece en `signals.json` hereda el verde de su arco de entrada.
+- Sin U-turns salvo en calles ciegas. OSM no trae restricciones de giro.
