@@ -4,7 +4,7 @@
 >
 > **Entregable:** demo reproducible (actual vs. propuesta, misma demanda, métricas de demora, colas y viajes) + ficha breve + pitch.
 
-Las horas son relativas al inicio (H0). Marquen con `[x]` lo que se vaya terminando y actualicen en cada check-in (cada 2 h).
+Las horas son relativas al inicio (H0). **Este archivo es el tablero de tareas:** antes de trabajar en una tarea, hay que reclamarla (🔒) y luego reportar su estado según el flujo de *Claim y reporte de tareas* en `AGENTS.md`. Ejemplo: `- [ ] Tarea · 🔒 **Mario** · desde 14:20 · rama `mario/mapa``
 
 | Fase | Horas | Objetivo | Hito de salida |
 |---|---|---|---|

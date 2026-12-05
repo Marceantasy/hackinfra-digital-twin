@@ -34,7 +34,7 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 1. **`main` siempre funciona.** Nadie hace push directo a `main` con cambios que rompan la demo.
 2. **Ramas cortas** con el nombre `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
 3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). Otra persona del equipo los revisa rápido y se mergean con *squash*.
-4. **Haz `git pull --rebase` seguido** para no acumular conflictos.
+4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
 5. **Separación de carpetas** para no pisarnos (se ajustará cuando definamos el stack en `decisions/`):
    - `sim/`: modelo y escenarios (Marcelo)
    - `research/` y `data/`: investigación y datos (Consu)
@@ -43,6 +43,50 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 6. **Contratos entre áreas:** el formato de salida de la simulación (métricas por escenario: demora, largo de cola, viajes completados y pendientes) se define en una decisión y no se cambia sin avisar.
 7. **Check-ins cada 2 h** (5 min): qué hice, qué sigue, qué me bloquea. Al terminar, se actualiza `ROADMAP.md`.
 8. **Si te bloqueas más de 30 min, pide ayuda.**
+
+## Revisar el estado del repo (OBLIGATORIO) 🔄
+
+Hay tres personas y sus agentes trabajando al mismo tiempo, así que **el repo cambia mientras trabajas**. Antes de actuar, asume que tu copia local está desactualizada.
+
+Revisa el estado del repo en estos momentos:
+- **Al empezar una sesión o una tarea nueva**
+- **Antes de hacer claim de una tarea**
+- **Antes de cada commit y de cada push**
+- **Al menos cada 30 minutos** mientras trabajas, o después de cualquier paso largo
+
+Comandos:
+```bash
+git fetch --all --prune
+git status                          # ¿estás atrasado o adelantado respecto a origin?
+git log --oneline HEAD..origin/main # qué subieron los demás desde tu último pull
+git pull --rebase origin main       # traer cambios (en tu rama: git rebase origin/main)
+gh pr list                          # PRs abiertos: qué está haciendo cada uno
+```
+
+Si alguien cambió algo que afecta tu tarea (el contrato de datos, una decisión nueva en `decisions/`, archivos que estás tocando), **detente, lee esos cambios y ajústate** antes de seguir. No sobrescribas el trabajo de otra persona. Si hay un conflicto que no entiendes, pregúntale a quien hizo el cambio.
+
+## Claim y reporte de tareas 🙋
+
+**Nadie trabaja en una tarea sin haberla reclamado antes.** Así evitamos que dos personas hagan lo mismo y todos saben qué está pasando.
+
+El tablero es `ROADMAP.md`. Cada tarea tiene un estado:
+
+| Estado | Formato en `ROADMAP.md` |
+|---|---|
+| Libre | `- [ ] Tarea` |
+| En curso (claim) | `- [ ] Tarea · 🔒 **Consu** · desde HH:MM · rama `consu/tema`` |
+| Bloqueada | `- [ ] Tarea · ⛔ **Consu** · bloqueada: motivo` |
+| Terminada | `- [x] Tarea · ✅ **Consu** · HH:MM · PR #N` |
+
+**Flujo:**
+1. **Sincroniza** (`git pull --rebase origin main`) y revisa que nadie haya reclamado ya la tarea.
+2. **Reclámala:** edita la línea en `ROADMAP.md`, haz commit con el mensaje `claim: <tarea> (<persona>)` y **súbelo de inmediato a `main`**. Este tipo de commit (solo `ROADMAP.md`) es la única excepción a la regla de PRs. Si el push falla porque alguien subió algo antes, haz pull, vuelve a revisar y reintenta.
+3. **Reporta avances:** al hacer check-in o cuando haya un cambio relevante (avance importante, cambio de alcance, bloqueo), actualiza la línea con commit `status: ...`.
+4. **Cierra la tarea:** al mergear el PR, márcala como terminada (`- [x]` con el número del PR) en un commit `done: <tarea>`.
+5. **Libera la tarea** si la abandonas o cambias de prioridad: borra el 🔒 con un commit `release: <tarea>` para que otra persona la pueda tomar.
+6. Si aparece una tarea que no está en el roadmap, **agrégala primero** a la fase que corresponda y luego reclámala.
+
+Para un agente de IA: haz claim en nombre de la persona con la que trabajas (por ejemplo, `🔒 **Mario** (agente)`). Nunca tomes una tarea que tenga el 🔒 de otra persona. Al terminar tu sesión, deja el estado actualizado y avisa a tu humano qué reportaste.
 
 ## Decisiones (`decisions/`)
 
