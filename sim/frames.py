@@ -43,5 +43,6 @@ def build_frame(sim: Simulation, net: Network, include_vehicles: bool = True) ->
             lon, lat = _point_at(net, e.id, dist)
             vehicles_out.append({"id": veh.id, "lon": round(lon, 6), "lat": round(lat, 6),
                                  "speed": round(speed, 1), "special": veh.special})
-    signals_out = [{"node_id": n, "phase": s.phase_at(sim.t)} for n, s in sim.signals.items()]
+    signals_out = [{"node_id": n, "phase": s.phase_at(sim.t), "preempt": n in sim.preempt}
+                   for n, s in sim.signals.items()]
     return {"t": round(sim.t, 1), "edges": edges_out, "vehicles": vehicles_out, "signals": signals_out}

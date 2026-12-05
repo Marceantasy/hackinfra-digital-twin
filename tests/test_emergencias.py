@@ -82,4 +82,4 @@ def test_errores():
     with pytest.raises(TripError):
         run_trip(sc.sim, sc.net, sc.router, "ambulancia", "n00", "n00")
     with pytest.raises(NotImplementedError):
-        run_trip(sc.sim, sc.net, sc.router, "ambulancia", "n00", "n22", "prioridad")
+        run_trip(sc.sim, sc.net, sc.router, "ambulancia", "n00", "n22", "ola_verde")

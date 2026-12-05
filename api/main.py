@@ -7,7 +7,7 @@
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
-  a la simulación en vivo para verlo en el stream (`special`). Fase 3: estrategias `base` y `ruteo`.
+  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad` y `ruteo` (`ola_verde` → 501).
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -25,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from sim.demand import load_demand, load_profile, schedule_background
-from sim.emergency import MAX_TRIP_S, VEHICLE_TYPES, TripError, run_trip
+from sim.emergency import MAX_TRIP_S, TripError, inject_vehicle, run_trip
 from sim.frames import build_frame
 from sim.scenario import build_scenario, summary
 
@@ -104,8 +104,7 @@ class SimManager:
         vid = f"{req.vehicle_type}_{self._trip_n}"
         result = run_trip(sim, net, self.sc.router, req.vehicle_type, o, d, req.strategy, vid=vid)
         if req.inject:
-            sim.add_vehicle(result["route"], t=sim.t, special=req.vehicle_type, vid=vid,
-                            units=VEHICLE_TYPES[req.vehicle_type]["units"])
+            inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
         return {**result, "origin_node": o, "dest_node": d, "injected": req.inject}
 
     def frame(self) -> dict:

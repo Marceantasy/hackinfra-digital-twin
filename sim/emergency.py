@@ -8,8 +8,13 @@
   vivo no se altera. Como el motor es determinista, si después se inyecta el mismo vehículo en
   la simulación en vivo, el resultado es idéntico.
 
-Estrategias implementadas aquí: `base` (ruta estática, sin prioridad) y `ruteo` (A* con colas).
-`prioridad` y `ola_verde` quedan para la Fase 4.
+Estrategias:
+- `base`: ruta estática, la emergencia espera como cualquier auto (escenario actual).
+- `prioridad`: misma ruta estática + prioridad semafórica. Al entrar a un acceso con semáforo,
+  ese acceso recibe verde (tras 4 s de despeje si estaba en rojo), los demás quedan en rojo y,
+  cuando la emergencia cruza, el semáforo vuelve a su ciclo normal.
+- `ruteo`: A* con colas, sin prioridad.
+- `ola_verde`: pendiente.
 """
 from __future__ import annotations
 
@@ -25,7 +30,7 @@ VEHICLE_TYPES: dict[str, dict] = {
     "ambulancia": {"units": 1},
     "bomberos": {"units": 2},
 }
-STRATEGIES_READY = ("base", "ruteo")
+STRATEGIES_READY = ("base", "prioridad", "ruteo")
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -73,7 +78,7 @@ def astar_route(sim: Simulation, net: Network, origin: str, dest: str) -> list[s
 
 def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
     if strategy not in STRATEGIES_READY:
-        raise NotImplementedError(f"La estrategia '{strategy}' llega en la Fase 4")
+        raise NotImplementedError(f"La estrategia '{strategy}' todavía no está implementada")
     route = astar_route(sim, net, origin, dest) if strategy == "ruteo" else router.route(origin, dest)
     if not route:
         raise TripError(f"No hay ruta entre {origin} y {dest}")
@@ -96,6 +101,12 @@ def _background_stats(sim: Simulation, t0: float, t1: float) -> dict:
     return {"trips_completed": completed, "trips_pending": pending, "total_delay_s": round(total_delay, 1)}
 
 
+def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str) -> None:
+    """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
+    sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
+                    priority=strategy == "prioridad")
+
+
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
              strategy: str = "base", vid: str | None = None) -> dict:
     """Mide un viaje de emergencia sobre una copia de `sim`. La demanda de fondo ya debe estar agendada."""
@@ -108,7 +119,7 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
     t0 = sim.t
 
     sc = sim.copy()
-    sc.add_vehicle(route, t=t0, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"])
+    inject_vehicle(sc, route, vehicle_type, strategy, vid)
     sc.run(t0 + BG_WINDOW_S)
     background = _background_stats(sc, t0, t0 + BG_WINDOW_S)
     while sc.vehicles[vid].t_end is None and sc.t < t0 + MAX_TRIP_S:
@@ -118,11 +129,13 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
         raise TripError(f"El vehículo no llegó en {MAX_TRIP_S:.0f} s (posible bloqueo de la red)")
 
     m = sc.trip_metrics(vid)
+    preempted = [{"node_id": n, "t_start": round(a, 1), "t_end": round(b, 1)}
+                 for n, a, b in sc.preempt_log if a >= t0 - 1e-6]
     slow = max(veh.edge_log, key=lambda x: (x[2] - x[1]) - sc.edges[x[0]].free_time_s)
     return {
         "strategy": strategy, "vehicle_type": vehicle_type, "vehicle_id": vid,
         "t_free_s": m["t_free_s"], "t_real_s": m["t_real_s"], "delay_s": m["delay_s"], "stops": m["stops"],
         "waits": m["waits"], "slowest_edge": slow[0], "route": route,
         "route_coords": [list(c) for eid in route for c in net.geometry[eid]],
-        "t_start": round(t0, 1), "background": background,
+        "t_start": round(t0, 1), "background": background, "preempted_signals": preempted,
     }

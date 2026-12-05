@@ -6,7 +6,7 @@
 
 ## Stack
 - **Simulador:** Python 3.11, `osmnx`, `networkx`, `heapq` (en `sim/`).
-- **Campos extra de `POST /trip`** (agregados en la Fase 3; los anteriores no cambian): `vehicle_id` (para destacarlo en el stream; el frame lo trae con `special` = tipo), `route_coords` ([[lon, lat], …] para dibujar la ruta), `t_start`, `origin_node`, `dest_node` e `injected`. El body acepta `inject: bool` (default `true`). Errores: `422` si no hay ruta o el origen es igual al destino; `501` para las estrategias `prioridad` y `ola_verde` hasta la Fase 4. El efecto en el tráfico de fondo (`background`) se mide en una ventana fija de 900 s desde `t_start`, igual para todas las estrategias.
+- **Campos extra de `POST /trip`** (agregados en la Fase 3; los anteriores no cambian): `vehicle_id` (para destacarlo en el stream; el frame lo trae con `special` = tipo), `route_coords` ([[lon, lat], …] para dibujar la ruta), `t_start`, `origin_node`, `dest_node` e `injected`. El body acepta `inject: bool` (default `true`). Errores: `422` si no hay ruta o el origen es igual al destino; `501` para `ola_verde` mientras no esté implementada. Con `prioridad`, la respuesta trae además `preempted_signals` ([{node_id, t_start, t_end}]) y los frames traen `signals[].preempt: bool` para pintar los cruces con prioridad activa. El efecto en el tráfico de fondo (`background`) se mide en una ventana fija de 900 s desde `t_start`, igual para todas las estrategias.
 
 **API:** FastAPI + WebSocket (en `api/`).
 - **Frontend:** Vite + React + deck.gl (`PathLayer` para las calles coloreadas, `HeatmapLayer`, `ScatterplotLayer`) + MapLibre (en `app/`).

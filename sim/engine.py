@@ -29,6 +29,7 @@ VEH_LEN_M = 7.0
 SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
 GIVE_WAY_RETRY_S = 1.0
+PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
 SPAWN_RETRY_S = 1.0
 EPS = 1e-9
 
@@ -120,6 +121,7 @@ class Vehicle:
     t_edge_enter: float = 0.0  # entrada al arco actual
     queued: bool = False  # está detenido en la cola del arco actual
     units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
+    priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
     stops: int = 0
     waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
@@ -144,6 +146,10 @@ class Simulation:
         self._events: list[tuple[float, int, str, tuple]] = []
         self._seq = 0
         self._next_vid = 0
+        # prioridad semafórica activa: nodo -> (arco con verde forzado, inicio del verde, id del vehículo)
+        self.preempt: dict[str, tuple[str, float, str]] = {}
+        self._preempt_waiters: dict[str, set[str]] = {}
+        self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
 
     # ---------- API pública ----------
     def copy(self) -> "Simulation":
@@ -151,12 +157,12 @@ class Simulation:
         return copy.deepcopy(self)
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
-                    vid: str | None = None, units: int = 1) -> str:
+                    vid: str | None = None, units: int = 1, priority: bool = False) -> str:
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
-        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units)
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority)
         self._push(t, "spawn", (vid,))
         return vid
 
@@ -198,6 +204,7 @@ class Simulation:
         veh.t_enter = self.t
         veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
+        self._maybe_preempt(veh, first)
 
     def _on_arrive(self, eid: str, vid: str) -> None:
         edge, veh = self.edges[eid], self.vehicles[vid]
@@ -226,7 +233,16 @@ class Simulation:
         mov = (edge.id, nxt.id)
 
         sig = self.signals.get(edge.v)
-        if sig is not None and not sig.allows(mov, self.t):
+        pre = self.preempt.get(edge.v)
+        if pre is not None:
+            p_edge, p_start, _ = pre
+            if eid != p_edge:  # otro acceso: rojo mientras dure la prioridad
+                self._preempt_waiters.setdefault(edge.v, set()).add(eid)
+                return
+            if self.t + EPS < p_start:  # acceso de la emergencia: verde tras el despeje
+                self._push(p_start, "try", (eid,))
+                return
+        elif sig is not None and not sig.allows(mov, self.t):
             tg = sig.next_green(mov, self.t)
             if tg is None:
                 raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
@@ -259,9 +275,33 @@ class Simulation:
         veh.queued = False
         veh.t_edge_enter = self.t
         self._push(self.t + nxt.free_time_s, "arrive", (nxt.id, veh.id))
+        if veh.priority and self.preempt.get(edge.v, (None, 0, None))[2] == veh.id:
+            self._release_preempt(edge.v)
+        self._maybe_preempt(veh, nxt)
         self._wake(edge)
         if edge.queue:
             self._push(edge.next_free_t, "try", (eid,))
+
+    def _maybe_preempt(self, veh: Vehicle, edge: Edge) -> None:
+        """La emergencia entró a `edge`: si al final hay semáforo, se le da verde a su acceso."""
+        if not veh.priority or veh.idx >= len(veh.route) - 1:
+            return
+        node = edge.v
+        sig = self.signals.get(node)
+        if sig is None or node in self.preempt:
+            return
+        mov = (edge.id, veh.route[veh.idx + 1])
+        start = self.t if sig.allows(mov, self.t) else self.t + PREEMPT_CLEAR_S
+        self.preempt[node] = (edge.id, start, veh.id)
+        if edge.queue:  # la fila delante de la emergencia también avanza
+            self._push(max(start, edge.next_free_t), "try", (edge.id,))
+
+    def _release_preempt(self, node: str) -> None:
+        """La emergencia cruzó: el semáforo vuelve a su programación normal."""
+        _, start, _ = self.preempt.pop(node)
+        self.preempt_log.append((node, start, self.t))
+        for w in sorted(self._preempt_waiters.pop(node, set())):
+            self._push(self.t, "try", (w,))
 
     @staticmethod
     def _has_room(edge: Edge, veh: Vehicle) -> bool:
