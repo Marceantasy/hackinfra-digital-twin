@@ -40,9 +40,9 @@
 
 ## Fase 1: Investigación + elección del área (20:00–22:00) 🔍
 **Datos y área**
-- [ ] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`)
-- [ ] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md`
-- [ ] Elegir el área y el radio con esos datos → **decisión 0007**
+- [ ] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`) · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
+- [ ] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md` · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
+- [ ] Elegir el área y el radio con esos datos → **decisión 0007** · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
 - [ ] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO`
 - [ ] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo
 - [ ] Enviar en paralelo la solicitud de programación de semáforos a la UOCT
