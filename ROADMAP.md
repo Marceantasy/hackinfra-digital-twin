@@ -34,9 +34,9 @@
 
 ## Fase 0: Setup (19:30–20:00)
 - [ ] Aceptar las invitaciones, clonar y crear `.env` desde `.env.example` (los 3)
-- [ ] Esqueleto de carpetas `sim/`, `data/`, `api/`, `app/` y `docs/`, más `requirements.txt` · 🔒 **Marcelo** (agente) · desde 19:58 · rama `marcelo/esqueleto-mocks`
+- [ ] Esqueleto de carpetas `sim/`, `data/`, `api/`, `app/` y `docs/`, más `requirements.txt` · 🔒 **Marcelo** (agente) · en revisión: PR #1 (falta review)
 - [ ] Esqueleto del frontend: Vite + React + deck.gl + MapLibre con un mapa base de Santiago
-- [ ] Generar los archivos mock del contrato (0006) en `data/mock/` · 🔒 **Marcelo** (agente) · desde 19:58 · rama `marcelo/esqueleto-mocks`
+- [ ] Generar los archivos mock del contrato (0006) en `data/mock/` · 🔒 **Marcelo** (agente) · en revisión: PR #1 (falta review)
 
 ## Fase 1: Investigación + elección del área (20:00–22:00) 🔍
 **Datos y área**
@@ -53,8 +53,8 @@
 - [ ] Terreno: costo de equipar los semáforos con prioridad (emisores en los vehículos y receptores en los cruces), quién autoriza (UOCT, municipios, MTT) e incentivos o rol de la concesión → `research/terreno.md`
 
 **Validación técnica**
-- [ ] Spike del motor: cola por arco + descarga en verde con 2 arcos y 1 semáforo, para validar el diseño de eventos discretos · 🔒 **Marcelo** (agente) · desde 19:58 · rama `marcelo/spike-motor`
-- [ ] Definir cómo se copia el estado (`deepcopy` o snapshot) para correr estrategias con el mismo tráfico · 🔒 **Marcelo** (agente) · desde 19:58 · rama `marcelo/spike-motor`
+- [ ] Spike del motor: cola por arco + descarga en verde con 2 arcos y 1 semáforo, para validar el diseño de eventos discretos · 🔒 **Marcelo** (agente) · en revisión: PR #2 (depende de #1)
+- [ ] Definir cómo se copia el estado (`deepcopy` o snapshot) para correr estrategias con el mismo tráfico · 🔒 **Marcelo** (agente) · en revisión: PR #2 (depende de #1)
 - [ ] Pintar `network.geojson` mock sobre el mapa, con semáforos y pares como íconos
 - [ ] Pintar arcos por `occupancy` (escala blanco → rojo) leyendo frames mock
 
