@@ -68,8 +68,8 @@
 - [x] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · ✅ **Marcelo** · 20:15 · PR #4
 
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
-- [ ] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json`
-- [ ] Matriz OD sintética + curva de hora punta/valle → `demand.csv`
+- [ ] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · 🔒 **Mario** (agente) · desde 20:31 · rama `mario/red-real`
+- [ ] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · 🔒 **Mario** (agente) · desde 20:31 · rama `mario/red-real`
 - [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas
 
 **API y frontend** (`api/`, `app/`)
