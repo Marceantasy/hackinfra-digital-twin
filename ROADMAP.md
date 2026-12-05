@@ -79,11 +79,11 @@
 - [ ] **Hito A:** mapa de calor de ocupación en vivo sobre el área real
 
 ## Fase 3: Emergencia + demora (03:30–06:30)
-- [ ] Tipos de vehículo de emergencia: `ambulancia` y `bomberos` (los bomberos son más largos y ocupan más espacio en la cola) (`sim/`)
-- [ ] Ruteo: camino más corto estático + A* con costo = tiempo de viaje + fila esperada según el estado actual (`sim/`)
-- [ ] Inyectar el vehículo de emergencia en el estado de la simulación y seguirlo (`sim/`)
-- [ ] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` (`sim/`)
-- [ ] `POST /trip` en la API (`api/`)
+- [ ] Tipos de vehículo de emergencia: `ambulancia` y `bomberos` (los bomberos son más largos y ocupan más espacio en la cola) (`sim/`) · 🔒 **Marcelo** (agente) · desde 20:28 · rama `marcelo/emergencias`
+- [ ] Ruteo: camino más corto estático + A* con costo = tiempo de viaje + fila esperada según el estado actual (`sim/`) · 🔒 **Marcelo** (agente) · desde 20:28 · rama `marcelo/emergencias`
+- [ ] Inyectar el vehículo de emergencia en el estado de la simulación y seguirlo (`sim/`) · 🔒 **Marcelo** (agente) · desde 20:28 · rama `marcelo/emergencias`
+- [ ] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` (`sim/`) · 🔒 **Marcelo** (agente) · desde 20:28 · rama `marcelo/emergencias`
+- [ ] `POST /trip` en la API (`api/`) · 🔒 **Marcelo** (agente) · desde 20:28 · rama `marcelo/emergencias`
 - [ ] Selector de tipo (ambulancia/bomberos), origen y destino con dos clics, ruta dibujada y vehículo destacado (`app/`)
 - [ ] Panel de resultados del viaje (`app/`)
 - [ ] Validar que `T_libre` y `T_real` tengan sentido (comparar con Google Maps a la misma hora)
