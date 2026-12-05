@@ -40,10 +40,10 @@
 
 ## Fase 1: Investigación + elección del área (20:00–22:00) 🔍
 **Datos y área**
-- [ ] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`) · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
-- [ ] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md` · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
-- [ ] Elegir el área y el radio con esos datos → **decisión 0007** · 🔒 **Mario** (agente) · desde 20:06 · rama `mario/red-real`
-- [ ] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO` · 🔒 **Mario** (agente) · desde 20:12 · rama `mario/red-real`
+- [x] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`) · ✅ **Mario** · 20:45 · PR #9
+- [x] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md` · ✅ **Mario** · 20:45 · PR #9
+- [x] Elegir el área y el radio con esos datos → **decisión 0007** · ✅ **Mario** · 20:45 · PR #9
+- [x] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO` · ✅ **Mario** · 20:45 · PR #9
 - [ ] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo
 - [ ] Enviar en paralelo la solicitud de programación de semáforos a la UOCT
 
@@ -68,8 +68,8 @@
 - [x] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · ✅ **Marcelo** · 20:15 · PR #4
 
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
-- [ ] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · 🔒 **Mario** (agente) · desde 20:31 · rama `mario/red-real`
-- [ ] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · 🔒 **Mario** (agente) · desde 20:31 · rama `mario/red-real`
+- [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
+- [x] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · ✅ **Mario** · 20:45 · PR #9
 - [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas
 
 **API y frontend** (`api/`, `app/`)
