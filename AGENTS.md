@@ -36,7 +36,7 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 
 1. **`main` siempre funciona.** Nadie hace push directo a `main` con cambios que rompan la demo.
 2. **Un worktree y una rama por tarea o feature** (ver "Worktrees" más abajo). Las ramas son cortas y se llaman `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
-3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). **No se requiere revisión:** quien abre el PR lo mergea con *squash* apenas los tests pasen (`pytest -q`) y su rama esté al día con `main`. Si el cambio toca el contrato (0006) o una decisión aceptada, avisa a los demás antes de mergear.
+3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). **No se requiere revisión humana, pero sí la del agente critic** (ver "Critic" más abajo): quien abre el PR lo mergea con *squash* cuando los tests pasen (`pytest -q`), su rama esté al día con `main` y el critic apruebe. Si el cambio toca el contrato (0006) o una decisión aceptada, avisa a los demás antes de mergear.
 4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
 5. **Carpetas por frente** (sin dueños fijos; el claim indica quién está trabajando en qué):
    - `sim/`: motor del simulador (eventos discretos, reglas, ruteo, estrategias)
@@ -110,6 +110,16 @@ git branch -D <persona>/<tema>
 git push origin --delete <persona>/<tema>   # no, si otro PR depende de esta rama
 ```
 Usa `gh pr merge --squash` sin `--delete-branch`, que falla desde un worktree porque `main` ya está abierto en la carpeta del clon.
+
+## Critic: revisión antes de mergear 🔍
+
+**Ninguna PR se mergea sin el `VEREDICTO: APRUEBA` del agente critic** (decisión 0014). Sus criterios y formato están en [`.claude/agents/critic.md`](.claude/agents/critic.md).
+
+1. Abre la PR, con la rama al día con `main`, los tests pasando y `STATE.md` ya sacado.
+2. Lanza el critic como **subagente nuevo**, sin el contexto de quien escribió el código, y dale solo el número de la PR. **Usa un modelo potente, sea del proveedor que sea:** el más capaz que tenga tu herramienta, nunca uno pequeño o rápido. En Claude Code es el subagente `critic` (ya fija `opus`); en otras herramientas, abre una sesión o agente aparte con ese archivo como instrucciones y elige ahí el modelo.
+3. Publica su respuesta tal cual en la PR: `gh pr comment <n> --body "..."`.
+4. Si dice `BLOQUEA`, corrige, sube y vuelve a pasar el critic. Si crees que se equivoca, decide tu humano, no el agente.
+5. Cualquier commit posterior a la aprobación exige revisar de nuevo.
 
 ## Revisar el estado del repo (OBLIGATORIO) 🔄
 
