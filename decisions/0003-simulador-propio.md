@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada
-- **Quién decide:** equipo (según `sandbox_simulador_trafico.md`)
+- **Quién decide:** equipo (según `sandbox_simulador_trafico.md`, que nace de un plan previo de emergencias; ese plan no está en el repo y lo reemplaza `sandbox_simulador_trafico.md`)
 
 ## Contexto
 Necesitamos controlar el flujo, el origen/destino y los semáforos desde una interfaz, comparar estrategias con el mismo tráfico y sacar mapas de calor de las colas.
