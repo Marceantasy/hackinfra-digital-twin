@@ -1,0 +1,128 @@
+"""Vehículos de emergencia: tipos, ruteo y medición del viaje (Fase 3, decisiones 0002 y 0005).
+
+- Tipos: `ambulancia` (1 unidad de espacio) y `bomberos` (2 unidades: ocupa el doble en la cola).
+- Ruteo:
+    * estático: camino más corto por tiempo libre (lo que haría un GPS sin tráfico);
+    * A* dinámico: costo = tiempo libre + fila actual × headway + espera esperada en rojo.
+- `run_trip` mide el viaje sobre una COPIA del estado (decisión 0010), así que la simulación en
+  vivo no se altera. Como el motor es determinista, si después se inyecta el mismo vehículo en
+  la simulación en vivo, el resultado es idéntico.
+
+Estrategias implementadas aquí: `base` (ruta estática, sin prioridad) y `ruteo` (A* con colas).
+`prioridad` y `ola_verde` quedan para la Fase 4.
+"""
+from __future__ import annotations
+
+import math
+
+import networkx as nx
+
+from sim.demand import Router
+from sim.engine import Simulation
+from sim.network import Network
+
+VEHICLE_TYPES: dict[str, dict] = {
+    "ambulancia": {"units": 1},
+    "bomberos": {"units": 2},
+}
+STRATEGIES_READY = ("base", "ruteo")
+BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
+MAX_TRIP_S = 3600.0
+
+
+class TripError(ValueError):
+    pass
+
+
+def _expected_signal_wait(sim: Simulation, eid: str) -> float:
+    """Espera media en rojo al llegar al final de `eid` con llegadas uniformes: r² / (2C)."""
+    edge = sim.edges[eid]
+    sig = sim.signals.get(edge.v)
+    if sig is None:
+        return 0.0
+    green = sum(g for i, (g, _) in enumerate(sig.phases) if eid in sig._in_edges[i])
+    red = max(0.0, sig.cycle_s - green)
+    return red * red / (2 * sig.cycle_s)
+
+
+def dynamic_cost(sim: Simulation, eid: str) -> float:
+    e = sim.edges[eid]
+    return e.free_time_s + len(e.queue) * e.headway_s + _expected_signal_wait(sim, eid)
+
+
+def astar_route(sim: Simulation, net: Network, origin: str, dest: str) -> list[str] | None:
+    """A* con el estado actual de las colas. Heurística: distancia en línea recta / velocidad máxima de la red."""
+    vmax = max(e.maxspeed_kmh for e in net.edges.values()) / 3.6
+    g = nx.DiGraph()
+    for e in net.edges.values():
+        w = dynamic_cost(sim, e.id)
+        if not g.has_edge(e.u, e.v) or g[e.u][e.v]["w"] > w:
+            g.add_edge(e.u, e.v, w=w, id=e.id)
+
+    def h(a: str, b: str) -> float:
+        (x1, y1), (x2, y2) = net.node_xy[a], net.node_xy[b]
+        k = math.cos(math.radians((y1 + y2) / 2))
+        return math.hypot((x2 - x1) * k, y2 - y1) * 111_320 / vmax
+
+    try:
+        nodes = nx.astar_path(g, origin, dest, heuristic=h, weight="w")
+    except (nx.NetworkXNoPath, nx.NodeNotFound):
+        return None
+    return [g[a][b]["id"] for a, b in zip(nodes, nodes[1:])] or None
+
+
+def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
+    if strategy not in STRATEGIES_READY:
+        raise NotImplementedError(f"La estrategia '{strategy}' llega en la Fase 4")
+    route = astar_route(sim, net, origin, dest) if strategy == "ruteo" else router.route(origin, dest)
+    if not route:
+        raise TripError(f"No hay ruta entre {origin} y {dest}")
+    return route
+
+
+def _background_stats(sim: Simulation, t0: float, t1: float) -> dict:
+    completed, pending, total_delay = 0, 0, 0.0
+    for v in sim.vehicles.values():
+        if v.special is not None or v.t_spawn > t1:
+            continue
+        t_free = sum(sim.edges[e].free_time_s for e in v.route)
+        if v.t_end is not None and v.t_end <= t1:
+            if v.t_end > t0:
+                completed += 1
+                total_delay += max(0.0, (v.t_end - v.t_spawn) - t_free)
+        else:
+            pending += 1
+            total_delay += max(0.0, (t1 - v.t_spawn) - t_free)
+    return {"trips_completed": completed, "trips_pending": pending, "total_delay_s": round(total_delay, 1)}
+
+
+def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
+             strategy: str = "base", vid: str | None = None) -> dict:
+    """Mide un viaje de emergencia sobre una copia de `sim`. La demanda de fondo ya debe estar agendada."""
+    if vehicle_type not in VEHICLE_TYPES:
+        raise TripError(f"Tipo de vehículo desconocido: {vehicle_type}")
+    if origin == dest:
+        raise TripError("Origen y destino son el mismo cruce")
+    route = plan_route(sim, net, router, origin, dest, strategy)
+    vid = vid or f"{vehicle_type}_{len(sim.vehicles)}"
+    t0 = sim.t
+
+    sc = sim.copy()
+    sc.add_vehicle(route, t=t0, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"])
+    sc.run(t0 + BG_WINDOW_S)
+    background = _background_stats(sc, t0, t0 + BG_WINDOW_S)
+    while sc.vehicles[vid].t_end is None and sc.t < t0 + MAX_TRIP_S:
+        sc.run(sc.t + 60)
+    veh = sc.vehicles[vid]
+    if veh.t_end is None:
+        raise TripError(f"El vehículo no llegó en {MAX_TRIP_S:.0f} s (posible bloqueo de la red)")
+
+    m = sc.trip_metrics(vid)
+    slow = max(veh.edge_log, key=lambda x: (x[2] - x[1]) - sc.edges[x[0]].free_time_s)
+    return {
+        "strategy": strategy, "vehicle_type": vehicle_type, "vehicle_id": vid,
+        "t_free_s": m["t_free_s"], "t_real_s": m["t_real_s"], "delay_s": m["delay_s"], "stops": m["stops"],
+        "waits": m["waits"], "slowest_edge": slow[0], "route": route,
+        "route_coords": [list(c) for eid in route for c in net.geometry[eid]],
+        "t_start": round(t0, 1), "background": background,
+    }

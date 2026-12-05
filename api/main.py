@@ -6,7 +6,8 @@
   así la simulación puede correr indefinidamente.
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
-- `POST /trip` sigue en modo MOCK hasta la Fase 3 (vehículo de emergencia).
+- `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
+  a la simulación en vivo para verlo en el stream (`special`). Fase 3: estrategias `base` y `ruteo`.
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -19,11 +20,12 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from sim.demand import load_demand, load_profile, schedule_background
+from sim.emergency import MAX_TRIP_S, VEHICLE_TYPES, TripError, run_trip
 from sim.frames import build_frame
 from sim.scenario import build_scenario, summary
 
@@ -60,6 +62,7 @@ class TripRequest(BaseModel):
     origin: tuple[float, float]  # [lat, lon]
     dest: tuple[float, float]  # [lat, lon]
     strategy: Strategy = "base"
+    inject: bool = True  # agregarlo también a la simulación en vivo
 
 
 class SimManager:
@@ -92,6 +95,18 @@ class SimManager:
         target = self.sc.sim.t + wall_dt * self.speed
         self._ensure_demand(target)
         self.sc.sim.run(target)
+
+    def trip(self, req: "TripRequest") -> dict:
+        sim, net = self.sc.sim, self.sc.net
+        self._ensure_demand(sim.t + MAX_TRIP_S)  # la copia necesita la demanda futura ya agendada
+        o, d = net.nearest_node(*req.origin), net.nearest_node(*req.dest)
+        self._trip_n = getattr(self, "_trip_n", 0) + 1
+        vid = f"{req.vehicle_type}_{self._trip_n}"
+        result = run_trip(sim, net, self.sc.router, req.vehicle_type, o, d, req.strategy, vid=vid)
+        if req.inject:
+            sim.add_vehicle(result["route"], t=sim.t, special=req.vehicle_type, vid=vid,
+                            units=VEHICLE_TYPES[req.vehicle_type]["units"])
+        return {**result, "origin_node": o, "dest_node": d, "injected": req.inject}
 
     def frame(self) -> dict:
         return build_frame(self.sc.sim, self.sc.net)
@@ -173,12 +188,12 @@ def sim_control(req: SimControl):
 
 @app.post("/trip")
 def trip(req: TripRequest):
-    # MOCK hasta la Fase 3 (vehículo de emergencia en el motor)
-    results = json.loads((MOCK / "trip_results.json").read_text(encoding="utf-8"))
-    for r in results:
-        if r["strategy"] == req.strategy and r["vehicle_type"] == req.vehicle_type:
-            return {**r, "mock": True}
-    return {**results[0], "mock": True}
+    try:
+        return mgr.trip(req)
+    except NotImplementedError as e:
+        raise HTTPException(501, str(e))
+    except TripError as e:
+        raise HTTPException(422, str(e))
 
 
 @app.websocket("/sim/stream")
