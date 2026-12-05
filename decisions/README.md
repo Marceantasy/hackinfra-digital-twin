@@ -17,3 +17,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0009 | [Roles flexibles por claim](0009-roles-flexibles.md) | Aceptada |
 | 0010 | [Copia del estado para comparar estrategias](0010-copia-de-estado.md) | Aceptada |
 | 0011 | [Merge sin revisión obligatoria](0011-merge-sin-revision.md) | Aceptada |
+| 0012 | [Modelo de prioridad semafórica](0012-modelo-prioridad-semaforica.md) | Aceptada |
