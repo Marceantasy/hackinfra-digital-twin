@@ -1,0 +1,241 @@
+"""Motor mesoscópico de eventos discretos (decisiones 0003 y 0005).
+
+Modelo por arco ("point queue" con capacidad de almacenamiento):
+- Un vehículo que entra a un arco llega a la línea de detención después de `largo / vmax`
+  (tiempo libre) y se pone en la cola FIFO del arco.
+- La cabeza de la cola descarga hacia el siguiente arco de su ruta solo si:
+    1. el movimiento (arco_entrada, arco_salida) tiene verde (si el nodo tiene semáforo),
+    2. el pare ya se cumplió (detención mínima),
+    3. se respeta el headway de saturación (~2 s / pista),
+    4. el siguiente arco tiene espacio: `count < storage` (spillback).
+- Capacidad de almacenamiento = largo × pistas ÷ 7 m.
+
+El estado completo vive en `Simulation`, incluido el RNG, así que `sim.copy()` (deepcopy)
+permite correr estrategias distintas desde exactamente el mismo tráfico (decisión 0010).
+
+Pendiente para la Fase 2: ceda el paso, generación de demanda OD, frames del contrato 0006
+y construcción del grafo desde network.geojson.
+"""
+from __future__ import annotations
+
+import copy
+import heapq
+import random
+from collections import deque
+from dataclasses import dataclass, field
+
+VEH_LEN_M = 7.0
+SAT_HEADWAY_S = 2.0  # por pista
+STOP_MIN_S = 2.0
+SPAWN_RETRY_S = 1.0
+EPS = 1e-9
+
+Movement = tuple[str, str]  # (edge_id entrada, edge_id salida)
+
+
+@dataclass
+class Edge:
+    id: str
+    u: str
+    v: str
+    length_m: float
+    lanes: int = 1
+    maxspeed_kmh: float = 50.0
+    storage: int = 0
+    queue: deque = field(default_factory=deque)  # ids de vehículos detenidos en la línea
+    count: int = 0  # vehículos en el arco (en movimiento + en cola)
+    next_free_t: float = 0.0  # próximo instante en que la cabeza puede descargar (headway)
+    waiters: set = field(default_factory=set)  # arcos aguas arriba bloqueados por spillback
+
+    def __post_init__(self) -> None:
+        if not self.storage:
+            self.storage = max(1, int(self.length_m * self.lanes // VEH_LEN_M))
+
+    @property
+    def free_time_s(self) -> float:
+        return self.length_m / (self.maxspeed_kmh / 3.6)
+
+    @property
+    def headway_s(self) -> float:
+        return SAT_HEADWAY_S / self.lanes
+
+
+@dataclass
+class Signal:
+    """Semáforo de tiempo fijo. `phases` = [(green_s, {movimientos})]; el resto del ciclo es todo rojo."""
+
+    node: str
+    cycle_s: float
+    phases: list[tuple[float, set[Movement]]]
+    offset_s: float = 0.0
+
+    def phase_at(self, t: float) -> int | None:
+        x = (t - self.offset_s) % self.cycle_s
+        acc = 0.0
+        for i, (g, _) in enumerate(self.phases):
+            if x < acc + g:
+                return i
+            acc += g
+        return None
+
+    def allows(self, mov: Movement, t: float) -> bool:
+        i = self.phase_at(t)
+        return i is not None and mov in self.phases[i][1]
+
+    def next_green(self, mov: Movement, t: float) -> float | None:
+        """Primer instante >= t en que `mov` tiene verde (None si nunca lo tiene)."""
+        base = t - ((t - self.offset_s) % self.cycle_s)
+        for k in range(2):
+            acc = 0.0
+            for g, movs in self.phases:
+                start = base + k * self.cycle_s + acc
+                if mov in movs and start + g > t + EPS:
+                    return max(start, t)
+                acc += g
+        return None
+
+
+@dataclass
+class Vehicle:
+    id: str
+    route: list[str]
+    t_spawn: float
+    special: str | None = None  # None | "ambulancia" | "bomberos"
+    idx: int = 0
+    t_enter: float | None = None  # entró al primer arco
+    t_end: float | None = None
+    t_stopline: float = 0.0  # llegada a la línea de detención del arco actual
+    stops: int = 0
+    waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
+
+
+class Simulation:
+    def __init__(self, edges: list[Edge], signals: dict[str, Signal] | None = None,
+                 stops: set[str] | None = None, seed: int = 0) -> None:
+        self.edges: dict[str, Edge] = {e.id: e for e in edges}
+        self.signals: dict[str, Signal] = signals or {}
+        self.stops: set[str] = stops or set()  # nodos con pare
+        self.t = 0.0
+        self.rng = random.Random(seed)
+        self.vehicles: dict[str, Vehicle] = {}
+        self.completed: list[str] = []
+        self._events: list[tuple[float, int, str, tuple]] = []
+        self._seq = 0
+        self._next_vid = 0
+
+    # ---------- API pública ----------
+    def copy(self) -> "Simulation":
+        """Copia profunda e independiente (para comparar estrategias con el mismo tráfico)."""
+        return copy.deepcopy(self)
+
+    def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
+                    vid: str | None = None) -> str:
+        self._validate_route(route)
+        vid = vid or f"v{self._next_vid}"
+        self._next_vid += 1
+        t = self.t if t is None else t
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special)
+        self._push(t, "spawn", (vid,))
+        return vid
+
+    def run(self, until: float) -> None:
+        while self._events and self._events[0][0] <= until + EPS:
+            t, _, kind, args = heapq.heappop(self._events)
+            self.t = t
+            getattr(self, f"_on_{kind}")(*args)
+        self.t = max(self.t, until)
+
+    def edge_state(self) -> list[dict]:
+        """Ocupación por arco = autos en la fila / capacidad (decisión 0005)."""
+        return [{"edge_id": e.id, "occupancy": round(len(e.queue) / e.storage, 3), "queue": len(e.queue),
+                 "count": e.count} for e in self.edges.values()]
+
+    def pending(self) -> list[str]:
+        return [v for v, veh in self.vehicles.items() if veh.t_end is None]
+
+    def trip_metrics(self, vid: str) -> dict:
+        veh = self.vehicles[vid]
+        t_free = sum(self.edges[e].free_time_s for e in veh.route)
+        t_real = None if veh.t_end is None else veh.t_end - veh.t_spawn
+        return {"t_free_s": round(t_free, 1), "t_real_s": None if t_real is None else round(t_real, 1),
+                "delay_s": None if t_real is None else round(t_real - t_free, 1), "stops": veh.stops,
+                "waits": [{"node_id": n, "wait_s": round(w, 1)} for n, w in veh.waits]}
+
+    # ---------- eventos ----------
+    def _push(self, t: float, kind: str, args: tuple) -> None:
+        heapq.heappush(self._events, (t, self._seq, kind, args))
+        self._seq += 1
+
+    def _on_spawn(self, vid: str) -> None:
+        veh = self.vehicles[vid]
+        first = self.edges[veh.route[0]]
+        if first.count >= first.storage:  # el arco de origen está lleno: espera fuera de la red
+            self._push(self.t + SPAWN_RETRY_S, "spawn", (vid,))
+            return
+        first.count += 1
+        veh.t_enter = self.t
+        self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
+
+    def _on_arrive(self, eid: str, vid: str) -> None:
+        edge, veh = self.edges[eid], self.vehicles[vid]
+        if veh.idx == len(veh.route) - 1:  # fin del viaje: sale de la red al final del último arco
+            edge.count -= 1
+            veh.t_end = self.t
+            self.completed.append(vid)
+            self._wake(edge)
+            return
+        veh.t_stopline = self.t
+        edge.queue.append(vid)
+        if len(edge.queue) == 1:
+            self._push(max(self.t, edge.next_free_t), "try", (eid,))
+
+    def _on_try(self, eid: str) -> None:
+        edge = self.edges[eid]
+        if not edge.queue:
+            return
+        if self.t + EPS < edge.next_free_t:
+            self._push(edge.next_free_t, "try", (eid,))
+            return
+        veh = self.vehicles[edge.queue[0]]
+        nxt = self.edges[veh.route[veh.idx + 1]]
+        mov = (edge.id, nxt.id)
+
+        sig = self.signals.get(edge.v)
+        if sig is not None and not sig.allows(mov, self.t):
+            tg = sig.next_green(mov, self.t)
+            if tg is None:
+                raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
+            self._push(tg, "try", (eid,))
+            return
+        if edge.v in self.stops and self.t + EPS < veh.t_stopline + STOP_MIN_S:
+            self._push(veh.t_stopline + STOP_MIN_S, "try", (eid,))
+            return
+        if nxt.count >= nxt.storage:  # spillback: espera aunque tenga verde
+            nxt.waiters.add(eid)
+            return
+
+        # descarga
+        edge.queue.popleft()
+        edge.count -= 1
+        edge.next_free_t = self.t + edge.headway_s
+        wait = self.t - veh.t_stopline
+        if wait > 0.5:
+            veh.stops += 1
+            veh.waits.append((edge.v, wait))
+        nxt.count += 1
+        veh.idx += 1
+        self._push(self.t + nxt.free_time_s, "arrive", (nxt.id, veh.id))
+        self._wake(edge)
+        if edge.queue:
+            self._push(edge.next_free_t, "try", (eid,))
+
+    def _wake(self, edge: Edge) -> None:
+        """Se liberó un espacio en `edge`: despierta a los arcos aguas arriba bloqueados."""
+        for w in sorted(edge.waiters):
+            self._push(self.t, "try", (w,))
+        edge.waiters.clear()
+
+    def _validate_route(self, route: list[str]) -> None:
+        for a, b in zip(route, route[1:]):
+            if self.edges[a].v != self.edges[b].u:
+                raise ValueError(f"Ruta no conectada: {a} -> {b}")
