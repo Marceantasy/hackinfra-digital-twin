@@ -4,6 +4,7 @@ import os
 os.environ["DATA_DIR"] = os.path.join(os.path.dirname(__file__), "..", "data", "mock")
 os.environ["SIM_TICK_S"] = "0.05"
 
+import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from api.main import app  # noqa: E402
@@ -42,9 +43,19 @@ def test_stream_entrega_frames_del_motor():
     assert any(f["vehicles"] for f in frames), "hay tráfico de fondo"
 
 
-def test_trip_mock_mientras_tanto():
+def test_trip_real_e_inyeccion_en_vivo():
     with TestClient(app) as client:
+        client.post("/sim/start", json={"seed": 2})
+        client.post("/sim/control", json={"action": "pause", "speed": 1})
         r = client.post("/trip", json={"vehicle_type": "bomberos", "origin": [-33.43, -70.62],
-                                       "dest": [-33.428, -70.617], "strategy": "prioridad"}).json()
-    assert r["strategy"] == "prioridad" and r["vehicle_type"] == "bomberos" and r["mock"] is True
-    assert r["delay_s"] == r["t_real_s"] - r["t_free_s"]
+                                       "dest": [-33.4273, -70.6168], "strategy": "ruteo"}).json()
+        assert r["strategy"] == "ruteo" and r["vehicle_type"] == "bomberos" and r["injected"]
+        assert r["origin_node"] == "n00" and r["dest_node"] == "n22"
+        assert r["delay_s"] == pytest.approx(r["t_real_s"] - r["t_free_s"], abs=0.11)
+        client.post("/sim/control", json={"action": "play", "speed": 100})
+        with client.websocket_connect("/sim/stream") as ws:
+            seen = any(any(v["special"] == "bomberos" for v in ws.receive_json()["vehicles"]) for _ in range(10))
+        assert seen, "el vehículo inyectado aparece en el stream"
+        assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168],
+                                          "strategy": "ola_verde"}).status_code == 501
+        assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.43, -70.62]}).status_code == 422

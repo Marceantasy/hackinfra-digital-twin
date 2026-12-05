@@ -35,7 +35,7 @@ pytest -q                                   # tests
 | `POST /sim/start` | `{demand_mult: 0–3, period: "punta"\|"valle", seed}`: reinicia la simulación |
 | `POST /sim/control` | `{action: "play"\|"pause", speed: 1–100}` |
 | `WS /sim/stream` | Un frame cada 0,25 s de reloj (`t`, `edges[occupancy, queue]`, `vehicles`, `signals`) |
-| `POST /trip` | Viaje de emergencia (**mock** hasta la Fase 3) |
+| `POST /trip` | `{vehicle_type: "ambulancia"\|"bomberos", origin: [lat, lon], dest: [lat, lon], strategy: "base"\|"ruteo", inject}`: mide el viaje sobre una copia del estado y lo inyecta en vivo (`prioridad`/`ola_verde` → 501 hasta la Fase 4) |
 
 ## Estructura
 | Carpeta | Contenido |

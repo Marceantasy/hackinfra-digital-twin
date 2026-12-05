@@ -45,7 +45,7 @@ class Edge:
     maxspeed_kmh: float = 50.0
     storage: int = 0
     queue: deque = field(default_factory=deque)  # ids de vehículos detenidos en la línea
-    count: int = 0  # vehículos en el arco (en movimiento + en cola)
+    count: int = 0  # espacio ocupado en el arco, en unidades de auto (en movimiento + en cola)
     next_free_t: float = 0.0  # próximo instante en que la cabeza puede descargar (headway)
     waiters: set = field(default_factory=set)  # arcos aguas arriba bloqueados por spillback
 
@@ -119,6 +119,8 @@ class Vehicle:
     t_stopline: float = 0.0  # llegada a la línea de detención del arco actual
     t_edge_enter: float = 0.0  # entrada al arco actual
     queued: bool = False  # está detenido en la cola del arco actual
+    units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
+    edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
     stops: int = 0
     waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
 
@@ -149,12 +151,12 @@ class Simulation:
         return copy.deepcopy(self)
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
-                    vid: str | None = None) -> str:
+                    vid: str | None = None, units: int = 1) -> str:
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
-        self.vehicles[vid] = Vehicle(vid, list(route), t, special)
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units)
         self._push(t, "spawn", (vid,))
         return vid
 
@@ -189,10 +191,10 @@ class Simulation:
     def _on_spawn(self, vid: str) -> None:
         veh = self.vehicles[vid]
         first = self.edges[veh.route[0]]
-        if first.count >= first.storage:  # el arco de origen está lleno: espera fuera de la red
+        if not self._has_room(first, veh):  # el arco de origen está lleno: espera fuera de la red
             self._push(self.t + SPAWN_RETRY_S, "spawn", (vid,))
             return
-        first.count += 1
+        first.count += veh.units
         veh.t_enter = self.t
         veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
@@ -200,7 +202,8 @@ class Simulation:
     def _on_arrive(self, eid: str, vid: str) -> None:
         edge, veh = self.edges[eid], self.vehicles[vid]
         if veh.idx == len(veh.route) - 1:  # fin del viaje: sale de la red al final del último arco
-            edge.count -= 1
+            edge.count -= veh.units
+            veh.edge_log.append((eid, veh.t_edge_enter, self.t))
             veh.t_end = self.t
             self.completed.append(vid)
             self._wake(edge)
@@ -238,19 +241,20 @@ class Simulation:
             if any(self.edges[m].queue for m in majors):  # la calle prioritaria tiene fila
                 self._push(self.t + GIVE_WAY_RETRY_S, "try", (eid,))
                 return
-        if nxt.count >= nxt.storage:  # spillback: espera aunque tenga verde
+        if not self._has_room(nxt, veh):  # spillback: espera aunque tenga verde
             nxt.waiters.add(eid)
             return
 
         # descarga
         edge.queue.popleft()
-        edge.count -= 1
+        edge.count -= veh.units
+        veh.edge_log.append((eid, veh.t_edge_enter, self.t))
         edge.next_free_t = self.t + edge.headway_s
         wait = self.t - veh.t_stopline
         if wait > 0.5:
             veh.stops += 1
             veh.waits.append((edge.v, wait))
-        nxt.count += 1
+        nxt.count += veh.units
         veh.idx += 1
         veh.queued = False
         veh.t_edge_enter = self.t
@@ -258,6 +262,11 @@ class Simulation:
         self._wake(edge)
         if edge.queue:
             self._push(edge.next_free_t, "try", (eid,))
+
+    @staticmethod
+    def _has_room(edge: Edge, veh: Vehicle) -> bool:
+        # un vehículo largo siempre cabe en un arco vacío (aunque sea más corto que él)
+        return edge.count == 0 or edge.count + veh.units <= edge.storage
 
     def _wake(self, edge: Edge) -> None:
         """Se liberó un espacio en `edge`: despierta a los arcos aguas arriba bloqueados."""
