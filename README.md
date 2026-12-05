@@ -5,7 +5,7 @@
 Proyecto de Marcelo, Consu y Mario para [Hack Infra Futuro 2026](https://hackinfrafuturo.cl).
 
 - 🗺️ Plan: [ROADMAP.md](ROADMAP.md)
-- 🤝 Cómo trabajamos (humanos y agentes): [AGENTS.md](AGENTS.md)
+- 🤝 Cómo trabajamos (humanos y agentes): [AGENTS.md](AGENTS.md), con un worktree por tarea
 - 🧭 Decisiones: [decisions/](decisions/)
 
 ## Setup

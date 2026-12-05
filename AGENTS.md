@@ -35,7 +35,7 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 ## Reglas de trabajo en paralelo
 
 1. **`main` siempre funciona.** Nadie hace push directo a `main` con cambios que rompan la demo.
-2. **Ramas cortas** con el nombre `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
+2. **Un worktree y una rama por tarea o feature** (ver "Worktrees" más abajo). Las ramas son cortas y se llaman `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
 3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). **No se requiere revisión:** quien abre el PR lo mergea con *squash* apenas los tests pasen (`pytest -q`) y su rama esté al día con `main`. Si el cambio toca el contrato (0006) o una decisión aceptada, avisa a los demás antes de mergear.
 4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
 5. **Carpetas por frente** (sin dueños fijos; el claim indica quién está trabajando en qué):
@@ -47,6 +47,69 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 6. **Contrato entre áreas:** `decisions/0006-stack-y-contrato.md` define `network.geojson`, `signals.json`, `demand.csv`, los frames de simulación, `trip_result` y la API. No se cambia sin avisar a los tres. Mientras falte la pieza de otro, se trabaja con los mocks de `data/mock/`.
 7. **Check-ins cada 2 h** (5 min): qué hice, qué sigue, qué me bloquea. Al terminar, se actualiza `ROADMAP.md`.
 8. **Si te bloqueas más de 30 min, pide ayuda.**
+
+## Worktrees: un worktree por tarea 🌳
+
+**Cada tarea o feature se trabaja en su propio worktree, con su propia rama** (decisión 0013). La carpeta del clon se queda siempre en `main` y solo se usa para sincronizar, hacer claims y crear o borrar worktrees; ahí no se programa.
+
+Los worktrees van fuera del repo, en `../hackinfra-worktrees/<tema>`.
+
+**Crear** (desde la carpeta del clon, después del claim):
+```bash
+git pull --rebase origin main
+git worktree add -b <persona>/<tema> ../hackinfra-worktrees/<tema> main
+cd ../hackinfra-worktrees/<tema>
+cp STATE.template.md STATE.md         # y complétalo antes de escribir código
+ln -s "$(git worktree list --porcelain | sed -n '1s/^worktree //p')/.env" .env   # si usas keys
+```
+
+- Lo que está en `.gitignore` (`.env`, `.venv/`, `node_modules/`, `data/raw/`) **no se copia** al worktree nuevo: enlázalo o instálalo de nuevo.
+- Si levantas la API o el frontend en dos worktrees a la vez, usa puertos distintos.
+- **Un agente trabaja en un solo worktree**, el de su tarea. No edita, no hace commit y no cambia de rama en el de otro.
+
+## `STATE.md`: el estado de cada worktree 📋
+
+Cada worktree tiene un `STATE.md` en su raíz, copiado de [`STATE.template.md`](STATE.template.md). Es **la única ventana** que tienen los demás a ese trabajo, así que tiene que bastar por sí solo.
+
+**Mantenerlo (en tu worktree):**
+- Actualízalo al empezar, al terminar cada paso relevante, al cambiar de plan, al bloquearte, antes de pausar y antes de cada push.
+- Que sea corto (menos de 40 líneas): estado actual, no una bitácora. Reescribe, no acumules.
+- Haz commit de `STATE.md` en tu rama y súbelo, al menos en cada check-in: así lo ven los que están en otro computador.
+- Nunca pongas secretos.
+
+**Antes de mergear, sácalo de la rama** para que nunca llegue a `main` (si llega, choca con el de todos los demás):
+```bash
+git rm STATE.md && git commit -m "quita STATE.md antes del merge" && git push
+```
+
+**Revisar a los demás (OBLIGATORIO):** mira de forma general todos los worktrees en los mismos momentos que revisas el repo (ver más abajo):
+```bash
+git fetch --all --prune
+# worktrees de este computador (incluye cambios sin commitear)
+git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r d; do
+  [ -f "$d/STATE.md" ] && { echo "=== $d"; cat "$d/STATE.md"; }
+done
+# ramas subidas, de los tres
+git for-each-ref --format='%(refname:short)' refs/remotes/origin | while read -r r; do
+  s=$(git show "$r:STATE.md" 2>/dev/null) && printf '=== %s\n%s\n' "$r" "$s"
+done
+```
+Si una rama sale en las dos listas, vale la local (es más reciente).
+
+**Regla para agentes: el trabajo en curso de otro worktree se conoce SOLO a través de su `STATE.md`.**
+- No leas sus archivos, diffs ni commits (ni por la ruta del worktree ni con `git show` o `git diff` sobre su rama).
+- Sí puedes ver qué worktrees, ramas y PRs existen, y leer todo lo que ya está mergeado en `main`.
+- Si su `STATE.md` falta, está desactualizado o no responde tu duda, **no investigues por tu cuenta**: dile a tu humano que le pregunte a esa persona.
+- Si su `STATE.md` muestra que toca los mismos archivos o una interfaz que usas, avisa a tu humano antes de seguir.
+
+**Cerrar** (tras el merge, desde la carpeta del clon):
+```bash
+git pull --rebase origin main
+git worktree remove ../hackinfra-worktrees/<tema>
+git branch -D <persona>/<tema>
+git push origin --delete <persona>/<tema>   # no, si otro PR depende de esta rama
+```
+Usa `gh pr merge --squash` sin `--delete-branch`, que falla desde un worktree porque `main` ya está abierto en la carpeta del clon.
 
 ## Revisar el estado del repo (OBLIGATORIO) 🔄
 
@@ -66,6 +129,7 @@ git log --oneline HEAD..origin/main # qué subieron los demás desde tu último 
 git pull --rebase origin main       # traer cambios (en tu rama: git rebase origin/main)
 gh pr list                          # PRs abiertos: qué está haciendo cada uno
 ```
+Además, revisa los `STATE.md` de todos los worktrees (comandos en la sección `STATE.md`).
 
 Si alguien cambió algo que afecta tu tarea (el contrato de datos, una decisión nueva en `decisions/`, archivos que estás tocando), **detente, lee esos cambios y ajústate** antes de seguir. No sobrescribas el trabajo de otra persona. Si hay un conflicto que no entiendes, pregúntale a quien hizo el cambio.
 
@@ -84,7 +148,8 @@ El tablero es `ROADMAP.md`. Cada tarea tiene un estado:
 
 **Flujo:**
 1. **Sincroniza** (`git pull --rebase origin main`) y revisa que nadie haya reclamado ya la tarea.
-2. **Reclámala:** edita la línea en `ROADMAP.md`, haz commit con el mensaje `claim: <tarea> (<persona>)` y **súbelo de inmediato a `main`**. Este tipo de commit (solo `ROADMAP.md`) es la única excepción a la regla de PRs. Si el push falla porque alguien subió algo antes, haz pull, vuelve a revisar y reintenta.
+2. **Reclámala:** desde la carpeta del clon (en `main`), edita la línea en `ROADMAP.md`, haz commit con el mensaje `claim: <tarea> (<persona>)` y **súbelo de inmediato a `main`**. Este tipo de commit (solo `ROADMAP.md`) es la única excepción a la regla de PRs. Si el push falla porque alguien subió algo antes, haz pull, vuelve a revisar y reintenta.
+   Después del claim, crea el worktree de la tarea (ver "Worktrees").
 3. **Reporta avances:** al hacer check-in o cuando haya un cambio relevante (avance importante, cambio de alcance, bloqueo), actualiza la línea con commit `status: ...`.
 4. **Cierra la tarea:** apenas mergees tu PR, márcala como terminada (`- [x]` con el número del PR) en un commit `done: <tarea>`.
 5. **Libera la tarea** si la abandonas o cambias de prioridad: borra el 🔒 con un commit `release: <tarea>` para que otra persona la pueda tomar.
