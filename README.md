@@ -17,13 +17,25 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Correr (modo mock, por ahora)
+## Correr
 ```bash
-python data/mock/make_mocks.py          # regenera los mocks del contrato (decisión 0006)
-uvicorn api.main:app --reload --port 8000
-# GET http://localhost:8000/network  ·  WS ws://localhost:8000/sim/stream
-pytest -q                               # tests
+uvicorn api.main:app --reload --port 8000   # API + simulación en vivo
+# usa data/ si existe data/network.geojson; si no, data/mock/ (o fija DATA_DIR=...)
+python -m sim.scenario --data data/mock --minutes 30 --out outputs/frames.jsonl   # simulación por CLI
+python data/mock/make_mocks.py              # regenera los mocks del contrato (decisión 0006)
+pytest -q                                   # tests
 ```
+
+### API (decisión 0006)
+| Endpoint | Qué hace |
+|---|---|
+| `GET /network` | Red (GeoJSON) |
+| `GET /signals` | Programación efectiva de los semáforos |
+| `GET /sim/state` | Parámetros, estado y resumen (viajes completados y pendientes, ocupación máxima) |
+| `POST /sim/start` | `{demand_mult: 0–3, period: "punta"\|"valle", seed}`: reinicia la simulación |
+| `POST /sim/control` | `{action: "play"\|"pause", speed: 1–100}` |
+| `WS /sim/stream` | Un frame cada 0,25 s de reloj (`t`, `edges[occupancy, queue]`, `vehicles`, `signals`) |
+| `POST /trip` | Viaje de emergencia (**mock** hasta la Fase 3) |
 
 ## Estructura
 | Carpeta | Contenido |
