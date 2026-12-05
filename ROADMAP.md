@@ -95,6 +95,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] **2. Prioridad semafórica:** verde anticipado en los cruces de la ruta cuando se acerca la emergencia, y luego retorno a la programación normal · ✅ **Marcelo** · 20:40 · PR #7 (decisión 0012)
 - [x] **3. Ruteo inteligente:** A* con colas en tiempo real vs. la ruta más corta estática · ✅ **Marcelo** · 20:33 · PR #6 (`strategy=ruteo`)
 - [ ] **4. Ola verde en el corredor:** desfases coordinados a lo largo de la ruta
+- [ ] Estrategia combinada `ruteo_prioridad`: ruta A* con colas + prioridad semafórica · 🔒 **Mario** (agente) · desde 20:58 · rama `mario/ruteo-prioridad`
 - [ ] Métricas del tráfico de fondo en cada estrategia: demora total, viajes completados/pendientes y ocupación de las **calles transversales** antes y después (¿se traslada el taco?)
 - [ ] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv`
 - [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen
