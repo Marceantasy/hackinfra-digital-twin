@@ -15,6 +15,7 @@ Instrucciones para humanos y agentes de IA (Claude Code, Codex, Cursor, etc.) qu
   4. **Muestra la demo:** una demo **reproducible** y una **ficha breve**.
   5. **Piensa en terreno:** costos, permisos e incentivos de la concesión.
   6. **El Cortijo (opcional):** ¿el acceso desde Vespucio Norte alivia el nudo o traslada la fila?
+- **Nuestro proyecto:** [`sandbox_simulador_trafico.md`](sandbox_simulador_trafico.md). Es un sandbox de tráfico de Santiago con la red real de OSM, un **simulador propio mesoscópico de eventos discretos** (no SUMO), un vehículo especial con medición de demora y la congestión como mapa de calor. El plan está en `ROADMAP.md` y las decisiones en `decisions/`.
 - **Rúbrica:** impacto en la vida de las personas · originalidad (¿novedoso o copia?) · **flujo principal funcionando de punta a punta** (no solo promesas en slides) · complejidad técnica (¿sistema real o capa superficial?).
 - **Evaluación el domingo:** en la Fase 1, 1 o 2 jueces pasan por la mesa a ver pitch y demo en vivo, comparándonos con el equipo siguiente (formato torneo). En la Fase 2, los mejores del ranking hacen pitch en vivo ante todo el panel, que puntúa con la rúbrica.
 - **Publícalo online:** hay que dejar evidencia pública de lo construido en alguna red social.
@@ -23,9 +24,9 @@ Instrucciones para humanos y agentes de IA (Claude Code, Codex, Cursor, etc.) qu
 
 | Persona | GitHub | Foco inicial (se puede cambiar) |
 |---|---|---|
-| **Marcelo** | `Marceantasy` | Motor de simulación / backend del gemelo digital |
-| **Consu** | `Consolo0` | Investigación del problema, datos, terreno (costos, permisos, concesión) y ficha |
-| **Mario** | `mariopedemonte12` | Visualización, frontend de la demo y pitch |
+| **Marcelo** | `Marceantasy` | Motor y backend: simulador de eventos discretos, reglas de tránsito, A*, estrategias, API FastAPI |
+| **Consu** | `Consolo0` | Datos y terreno: OSMnx, elección del área, Webster, OD sintética, calibración, UOCT, costos/permisos y ficha |
+| **Mario** | `mariopedemonte12` | Frontend y demo: deck.gl/MapLibre, calles coloreadas, heatmap, controles, panel, pitch y video |
 
 Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Mario) y respeta su área. Si vas a tocar el área de otra persona, avísale antes.
 
@@ -35,12 +36,12 @@ Para un agente de IA: pregunta con quién estás trabajando (Marcelo, Consu o Ma
 2. **Ramas cortas** con el nombre `<persona>/<tema>`, por ejemplo `marcelo/sim-baseline`, `consu/datos-conteos` o `mario/mapa-colas`.
 3. **PRs pequeños y frecuentes** (idealmente cada 1–2 h). Otra persona del equipo los revisa rápido y se mergean con *squash*.
 4. **Sincroniza constantemente** (ver "Revisar el estado del repo" más abajo).
-5. **Separación de carpetas** para no pisarnos (se ajustará cuando definamos el stack en `decisions/`):
-   - `sim/`: modelo y escenarios (Marcelo)
-   - `research/` y `data/`: investigación y datos (Consu)
-   - `app/`: visualización y demo (Mario)
-   - `docs/`: ficha breve y pitch (todos)
-6. **Contratos entre áreas:** el formato de salida de la simulación (métricas por escenario: demora, largo de cola, viajes completados y pendientes) se define en una decisión y no se cambia sin avisar.
+5. **Separación de carpetas** para no pisarnos:
+   - `sim/` y `api/`: motor del simulador y API FastAPI (Marcelo); `sim/signals.py` es de Consu
+   - `data/` y `research/`: extracción OSM, semáforos, demanda e investigación (Consu)
+   - `app/`: frontend Vite + React + deck.gl (Mario)
+   - `docs/`: ficha (Consu) y pitch (Mario)
+6. **Contrato entre áreas:** `decisions/0006-stack-y-contrato.md` define `network.geojson`, `signals.json`, `demand.csv`, los frames de simulación, `trip_result` y la API. No se cambia sin avisar a los tres. Mientras falte la pieza de otro, se trabaja con los mocks de `data/mock/`.
 7. **Check-ins cada 2 h** (5 min): qué hice, qué sigue, qué me bloquea. Al terminar, se actualiza `ROADMAP.md`.
 8. **Si te bloqueas más de 30 min, pide ayuda.**
 
@@ -111,8 +112,9 @@ Toda decisión que cueste revertir (caso de estudio, herramienta de simulación,
 ## Definición de "terminado" para la demo
 
 - [ ] Hay un comando documentado en el README que levanta la demo desde cero (**reproducible**).
-- [ ] Muestra el escenario actual vs. la propuesta con la misma demanda.
-- [ ] Reporta demora, colas y viajes completados/pendientes, e indica **si la congestión se traslada a otra calle**.
+- [ ] Muestra la red real con semáforos y pares, más un slider de demanda y la congestión como calles coloreadas o heatmap.
+- [ ] Permite elegir origen y destino del vehículo especial con clics y reporta `T_libre`, `T_real`, demora, detenciones y tramo más lento.
+- [ ] Compara las estrategias (base vs. prioridad) sobre **el mismo estado de tráfico** e indica **si la congestión se traslada a otra calle**.
 - [ ] La ficha breve (1 página) está en `docs/`.
 - [ ] Hay evidencia pública publicada.
 

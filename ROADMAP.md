@@ -1,92 +1,133 @@
-# ROADMAP: Digital Twins para la movilidad urbana (20 h)
+# ROADMAP: Sandbox de tráfico con simulador propio (Santiago)
 
-> **Pregunta del track:** ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
+> **Track 02:** ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
 >
-> **Entregable:** demo reproducible (actual vs. propuesta, misma demanda, métricas de demora, colas y viajes) + ficha breve + pitch.
+> **Nuestro proyecto** ([`sandbox_simulador_trafico.md`](sandbox_simulador_trafico.md)): un gemelo digital de un sector de Santiago. Tiene la red real de OSM con semáforos y pares, y un **simulador mesoscópico propio en Python**. Se puede ajustar el flujo de autos, lanzar un **vehículo especial** de un origen a un destino, medir su **demora (`T_real − T_libre`)** y ver la congestión como **mapa de calor por calle**. Cada estrategia se corre sobre una **copia del mismo estado de tráfico**, así que se comparan con la misma demanda.
+>
+> **Entregable:** demo reproducible + ficha breve + pitch.
 
 Las horas son relativas al inicio (H0). **Este archivo es el tablero de tareas:** antes de trabajar en una tarea, hay que reclamarla (🔒) y luego reportar su estado según el flujo de *Claim y reporte de tareas* en `AGENTS.md`. Ejemplo: `- [ ] Tarea · 🔒 **Mario** · desde 14:20 · rama `mario/mapa``
 
+Cada tarea tiene un **responsable sugerido** entre corchetes (`[Marcelo]`, `[Consu]`, `[Mario]`). Cualquiera puede tomar una tarea libre si la suya está bloqueada o terminada.
+
+## Resumen
+
 | Fase | Horas | Objetivo | Hito de salida |
 |---|---|---|---|
-| 0. Setup | H0–H1 | Repo, accesos, keys y entorno | Los 3 pueden hacer push y tienen `.env` |
-| **1. Investigación del problema** | **H1–H4** | Entender el problema y elegir el caso | Decisión 0002 (caso) y 0003 (herramienta) |
-| 2. Diseño | H4–H5 | Arquitectura, contrato de datos y alternativas a probar | Decisión 0004 (stack y contrato) |
-| 3. Gemelo base | H5–H10 | Escenario actual simulado y razonablemente calibrado | Baseline corre con un comando |
-| 4. Escenarios y métricas | H10–H14 | Propuesta(s) con la misma demanda y comparación | Tabla comparativa de métricas |
-| 5. Demo y visualización | H14–H17 | Demo visual reproducible | Demo end-to-end en `main` |
+| 0. Setup | H0–H1 | Repo, accesos, entorno y contratos | Los 3 tienen el entorno andando y leyeron la decisión 0006 |
+| **1. Investigación + elección del área** | **H1–H4** | Elegir el área con datos suficientes y validar supuestos | Decisión 0007 (área) y red real en el mapa |
+| 2. Tráfico de fondo + calles coloreadas | H4–H10 | El simulador corre con semáforos, pares y colas; la ocupación se ve en el mapa | **Hito A:** mapa de calor de ocupación en vivo |
+| 3. Vehículo especial + demora | H10–H14 | Origen y destino con clics, ruta, `T_libre`/`T_real`/demora | **Hito B:** viaje medido de punta a punta |
+| 4. Comparación de estrategias | H14–H16 | Misma demanda, distintas estrategias, ¿se traslada el taco? | **Hito C:** tabla y vista comparativa |
+| 5. Pulido de la demo | H16–H18 | UI completa, reproducible y estable | Demo en `main` con un solo comando |
 | 6. Ficha, pitch y publicación | H17–H19 | Ficha breve, pitch y post público | Ficha en `docs/` y post publicado |
-| 7. Buffer y ensayo | H19–H20 | Ensayar el pitch, congelar `main` y tener respaldo | Video de respaldo de la demo |
+| 7. Buffer y ensayo | H19–H20 | Congelar, grabar el respaldo y ensayar | Tag `v1-demo` y video de respaldo |
+
+Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (Mario)**. Para no esperarse entre sí, cada uno trabaja con **mocks del contrato de la decisión 0006** desde la hora 1.
 
 ---
 
 ## Fase 0: Setup (H0–H1)
-- [ ] Todos aceptan la invitación al repo y lo clonan
-- [ ] Cada uno crea su `.env` desde `.env.example` (keys por el chat privado)
-- [ ] Leer `AGENTS.md` y `decisions/`
-- [ ] Acordar el canal de comunicación y la hora de los check-ins
+- [ ] Aceptar las invitaciones, clonar y crear `.env` desde `.env.example` [todos]
+- [ ] Esqueleto de carpetas `sim/`, `data/`, `api/`, `app/` y `docs/`, más `requirements.txt` [Marcelo]
+- [ ] Esqueleto del frontend: Vite + deck.gl + MapLibre con un mapa base de Santiago [Mario]
+- [ ] Revisar y aceptar el contrato de datos (decisión 0006) y generar los archivos mock en `data/mock/` [Marcelo + Mario]
 
-## Fase 1: Investigación del problema (H1–H4) 🔍
-**Objetivo:** llegar con evidencia a la decisión del caso y de la herramienta. No se escribe código del producto todavía, salvo pruebas rápidas de herramientas.
+## Fase 1: Investigación + elección del área (H1–H4) 🔍
+**Datos y área** [Consu]
+- [ ] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`)
+- [ ] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md`
+- [ ] Elegir el área y el radio → **decisión 0007**
+- [ ] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO`
+- [ ] Enviar en paralelo la solicitud de programación de semáforos a la UOCT
 
-**Problema y caso** (Consu lidera; aportan todos)
-- [ ] ¿Qué es el "efecto traslado" del taco (demanda inducida, rutas alternativas)? ¿Cómo se mide?
-- [ ] Candidatos a caso: un cruce, un corredor o un acceso. Incluye evaluar **El Cortijo / acceso desde Vespucio Norte** (opcional, pero alinea con el sponsor)
-- [ ] Para cada candidato: ¿hay datos?, ¿se puede modelar en pocas horas?, ¿tiene impacto visible?
-- [ ] Intervenciones posibles: programación de semáforos, pistas reversibles o exclusivas, ramp metering, rediseño del acceso, tarificación o incentivos, cambios de horario
-- [ ] Terreno: costos aproximados, permisos (MOP, municipios, SEREMITT, UOCT) e incentivos o contrato de la concesión (Vespucio Norte)
+**Investigación del problema** [Consu, con aporte de todos]
+- [ ] Contexto: tiempos de respuesta de vehículos de emergencia en Santiago, costo de la congestión y casos de prioridad semafórica en el mundo → `research/problema.md`
+- [ ] Velocidades observadas en hora punta y valle en el área (Google/Waze/UOCT/papers) para calibrar → `research/calibracion.md`
+- [ ] Terreno: costo de equipar semáforos con prioridad, quién autoriza (UOCT, municipios, MTT), incentivos para la concesión y El Cortijo/Vespucio Norte si aplica → `research/terreno.md`
 
-**Datos** (Consu + Mario)
-- [ ] Red vial: OpenStreetMap (osmnx / netconvert)
-- [ ] Demanda y conteos: datos públicos del MTT/UOCT/SECTRA, GTFS de Red (DTPM), velocidades de Waze/Google si están disponibles; si no hay, `SUPUESTO` documentado
-- [ ] Revisar qué aporta la API de Croma (`CROMA_API_KEY`) y otros recursos de los sponsors
+**Validación técnica** [Marcelo]
+- [ ] Spike del motor: cola por arco + descarga en verde con 2 arcos y 1 semáforo, para validar el diseño de eventos discretos
+- [ ] Definir cómo se copia el estado (`deepcopy` o snapshot) para correr estrategias con el mismo tráfico
 
-**Herramienta de simulación** (Marcelo lidera)
-- [ ] Spike de 30–45 min en cada candidata: **SUMO** (microscópico, estándar, TraCI), **UXsim** (Python, mesoscópico, rápido de montar) y CityFlow
-- [ ] Criterios: tiempo hasta el primer resultado, métricas que entrega (demora, colas, viajes completados/pendientes) y facilidad para visualizar
+**Visualización con mock** [Mario]
+- [ ] Pintar `network.geojson` mock sobre el mapa, con semáforos y pares como íconos
+- [ ] Pintar arcos por `occupancy` (escala blanco → rojo) leyendo frames mock
 
-**Salida de la fase:** `research/` con notas y fuentes, más las decisiones **0002 (caso + intervención)** y **0003 (herramienta de simulación)**.
+## Fase 2: Tráfico de fondo + calles coloreadas (H4–H10)
+**Motor** [Marcelo] (`sim/`)
+- [ ] Grafo del simulador construido desde `network.geojson`, con capacidad de almacenamiento por arco = largo × pistas ÷ 7 m
+- [ ] Bucle de eventos discretos: entrada a un arco, llegada a la cola y descarga (~1 veh / 2 s por pista)
+- [ ] Reglas: rojo, pare (2 s + espacio), ceda el paso (calle prioritaria sin fila) y **spillback**
+- [ ] Generación de viajes de fondo desde la matriz OD + ruteo por camino más corto
+- [ ] Emisión de frames (ocupación por arco y posición de vehículos) según el contrato
+- [ ] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos)
 
-## Fase 2: Diseño (H4–H5)
-- [ ] Definir 1 escenario actual + 1–2 propuestas (máximo 3 en total)
-- [ ] Contrato de salida: JSON/CSV por escenario con `delay_mean`, `queue_max/mean` por tramo, `trips_completed`, `trips_pending` y métricas en **calles aledañas** (para detectar el traslado)
-- [ ] Stack de la demo (por ejemplo, Python + Streamlit/Deck.gl o web estática con los resultados)
-- [ ] Decisión 0004 (stack y contrato)
+**Semáforos y demanda** [Consu] (`data/`, `sim/signals.py`)
+- [ ] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json`
+- [ ] Matriz OD sintética + curva de hora punta/valle → `demand.csv`
+- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas
 
-## Fase 3: Gemelo base (H5–H10)
-- [ ] Red del caso importada y limpia (Marcelo)
-- [ ] Demanda base (OD o flujos) con la misma semilla y reproducible (Marcelo + Consu)
-- [ ] Calibración gruesa contra los datos disponibles (Consu)
-- [ ] Esqueleto de la demo leyendo el contrato con datos mock (Mario)
-- [ ] `make run` / script único que corre el baseline
+**API y frontend** [Mario] (`app/`), con apoyo de [Marcelo] (`api/`)
+- [ ] API FastAPI: `GET /network`, `POST /sim/start`, `WS /sim/stream` [Marcelo]
+- [ ] Frontend conectado al WebSocket: calles coloreadas en vivo [Mario]
+- [ ] Controles: slider de demanda (50–150 %), selector punta/valle, play/pausa y velocidad 1×/5×/20× [Mario]
+- [ ] **Hito A:** mapa de calor de ocupación en vivo sobre el área real
 
-## Fase 4: Escenarios y métricas (H10–H14)
-- [ ] Implementar la(s) propuesta(s) **con exactamente la misma demanda**
-- [ ] Varias semillas, para que no sea suerte
-- [ ] Tabla comparativa: demora, colas y viajes completados/pendientes, en el corredor **y en las calles aledañas**
-- [ ] Respuesta explícita: ¿alivia el nudo o traslada la fila?
+## Fase 3: Vehículo especial + demora (H10–H14)
+- [ ] Ruteo A* con costo = tiempo de viaje + tiempo esperado de fila según el estado actual [Marcelo]
+- [ ] Inyectar el vehículo especial en el estado de la simulación y seguirlo [Marcelo]
+- [ ] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` [Marcelo]
+- [ ] `POST /trip` en la API [Marcelo]
+- [ ] Selección de origen y destino con dos clics en el mapa, ruta dibujada y vehículo destacado [Mario]
+- [ ] Panel de resultados del viaje [Mario]
+- [ ] Validar que `T_libre` y `T_real` tengan sentido (comparar con Google Maps a la misma hora) [Consu]
+- [ ] **Hito B:** viaje medido de punta a punta en la UI
 
-## Fase 5: Demo y visualización (H14–H17)
-- [ ] Mapa o animación del actual vs. la propuesta lado a lado (Mario)
-- [ ] Panel de métricas (Mario + Marcelo)
-- [ ] README con instrucciones para reproducir desde cero
-- [ ] Probar la demo en un computador limpio
+## Fase 4: Comparación de estrategias (H14–H16)
+Estrategias a comparar (ver decisión 0002): **base** (sin prioridad) vs. **prioridad semafórica** en la ruta del vehículo especial (y **ola verde** si alcanza el tiempo).
+- [ ] Correr las estrategias sobre **copias del mismo estado** y con la misma semilla [Marcelo]
+- [ ] Métricas para el resto del tráfico: demora total de los autos de fondo y ocupación de las **calles transversales** antes y después, para ver si el taco se traslada [Marcelo + Consu]
+- [ ] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv` [Consu]
+- [ ] Vista comparativa lado a lado o con un toggle de estrategia, más una tabla resumen [Mario]
+- [ ] **Hito C:** respuesta con números a la pregunta "¿alivia o traslada el taco?"
+
+## Fase 5: Pulido de la demo (H16–H18)
+- [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor [Mario]
+- [ ] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado [Marcelo]
+- [ ] Escenarios precalculados de respaldo por si la simulación en vivo falla [Marcelo]
+- [ ] Probar en un computador limpio [Consu]
 
 ## Fase 6: Ficha, pitch y publicación (H17–H19)
-- [ ] Ficha breve de 1 página: problema, caso, intervención, resultados, costos, permisos e incentivos (Consu)
-- [ ] Pitch de 2–3 min centrado en la rúbrica: impacto, originalidad, funciona end-to-end y complejidad técnica (Mario)
-- [ ] Post público con video o capturas (todos)
+- [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados, costos, permisos e incentivos → `docs/ficha.md` [Consu]
+- [ ] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa [Mario]
+- [ ] Post público con video o GIF de la demo [todos]
 
 ## Fase 7: Buffer y ensayo (H19–H20)
-- [ ] Congelar `main` y crear el tag `v1-demo`
-- [ ] Grabar un video de respaldo de la demo
-- [ ] Ensayar el pitch 2 veces con cronómetro, incluyendo la versión corta para jueces en la mesa
+- [ ] Congelar `main` y crear el tag `v1-demo` [Marcelo]
+- [ ] Grabar el video de respaldo de la demo [Mario]
+- [ ] Ensayar el pitch 2 veces con cronómetro [todos]
 
 ---
+
+## Separación de tareas propuesta
+
+| | **Marcelo**: motor y backend | **Consu**: datos, calibración y terreno | **Mario**: frontend, demo y pitch |
+|---|---|---|---|
+| Carpetas | `sim/`, `api/` | `data/`, `research/`, `sim/signals.py`, `docs/ficha.md` | `app/`, `docs/pitch` |
+| Entrega a los demás | Frames y `trip_result` (contrato 0006), API | `network.geojson`, `signals.json`, `demand.csv` | UI que consume el contrato |
+| Depende de | Red de Consu (con el mock mientras tanto) | — | Frames de Marcelo (con el mock mientras tanto) |
+| Piezas clave | Eventos discretos, reglas de tránsito, spillback, A*, copia del estado, estrategias | OSMnx, elección del área, Webster, OD sintética, calibración, UOCT, costos y permisos | deck.gl/MapLibre, calles coloreadas, heatmap, clics de origen/destino, controles, panel, video |
+| Fase 6 | Tag, respaldo y README | Ficha breve | Pitch y video |
+
+**Puntos de integración** (los tres se juntan 10 min): el **Hito A** (~H10), el **Hito B** (~H14) y el **Hito C** (~H16).
 
 ## Riesgos y mitigación
 | Riesgo | Mitigación |
 |---|---|
-| No hay datos reales de demanda | Supuestos documentados y análisis de sensibilidad (±20 % de demanda) |
-| La herramienta de simulación toma demasiado tiempo | Timebox del spike; plan B con UXsim (Python puro) |
-| La demo falla en vivo | Video de respaldo y resultados precalculados |
-| Conflictos de merge | Carpetas por persona, PRs chicos y contrato de datos fijo |
+| El área elegida tiene pocos semáforos o pares en OSM | Comparar las 3 áreas en la Fase 1 y completar a mano los cruces principales, marcados como `SUPUESTO` |
+| La UOCT no responde a tiempo | Los tiempos de Webster son el plan principal; la UOCT es un bonus |
+| El motor queda lento con muchos autos | Radio chico (~1 km), eventos discretos (no por paso de tiempo) y frames cada N segundos simulados |
+| El motor no está listo para el Hito A | Mario sigue con el mock; recortar ceda el paso antes que spillback |
+| La demo falla en vivo | Escenarios precalculados y video de respaldo |
+| Conflictos de merge | Carpetas por persona, PRs chicos y contrato 0006 fijo |
