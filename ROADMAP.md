@@ -6,34 +6,36 @@
 >
 > **Entregable:** demo reproducible + ficha breve + pitch.
 
-Las horas son relativas al inicio (H0). **Este archivo es el tablero de tareas:** antes de trabajar en una tarea, hay que reclamarla (🔒) y luego reportar su estado según el flujo de *Claim y reporte de tareas* en `AGENTS.md`. Ejemplo: `- [ ] Tarea · 🔒 **Mario** · desde 14:20 · rama `mario/mapa``
+⏱️ **Quedan 17 h** (replanificado el sáb 5 dic a las 19:30; **cierre ~12:30 del dom 6 dic**). Las horas son del reloj. **Este archivo es el tablero de tareas:** antes de trabajar en una tarea, hay que reclamarla (🔒) y luego reportar su estado según el flujo de *Claim y reporte de tareas* en `AGENTS.md`. Ejemplo: `- [ ] Tarea · 🔒 **Mario** · desde 14:20 · rama `mario/mapa``
 
 Cada tarea tiene un **responsable sugerido** entre corchetes (`[Marcelo]`, `[Consu]`, `[Mario]`). Cualquiera puede tomar una tarea libre si la suya está bloqueada o terminada.
 
 ## Resumen
 
-| Fase | Horas | Objetivo | Hito de salida |
+| Fase | Horario | Objetivo | Hito de salida |
 |---|---|---|---|
-| 0. Setup | H0–H1 | Repo, accesos, entorno y contratos | Los 3 tienen el entorno andando y leyeron la decisión 0006 |
-| **1. Investigación + elección del área** | **H1–H4** | Elegir el área con datos suficientes y validar supuestos | Decisión 0007 (área) y red real en el mapa |
-| 2. Tráfico de fondo + calles coloreadas | H4–H10 | El simulador corre con semáforos, pares y colas; la ocupación se ve en el mapa | **Hito A:** mapa de calor de ocupación en vivo |
-| 3. Vehículo especial + demora | H10–H14 | Origen y destino con clics, ruta, `T_libre`/`T_real`/demora | **Hito B:** viaje medido de punta a punta |
-| 4. Comparación de estrategias | H14–H16 | Misma demanda, distintas estrategias, ¿se traslada el taco? | **Hito C:** tabla y vista comparativa |
-| 5. Pulido de la demo | H16–H18 | UI completa, reproducible y estable | Demo en `main` con un solo comando |
-| 6. Ficha, pitch y publicación | H17–H19 | Ficha breve, pitch y post público | Ficha en `docs/` y post publicado |
-| 7. Buffer y ensayo | H19–H20 | Congelar, grabar el respaldo y ensayar | Tag `v1-demo` y video de respaldo |
+| 0. Setup | 19:30–20:00 | Repo, accesos, entorno y contratos | Los 3 tienen el entorno andando y leyeron la decisión 0006 |
+| **1. Investigación + elección del área** | **20:00–22:00** | Elegir el área con datos suficientes y validar supuestos | Decisión 0007 (área) y red real en el mapa |
+| 2. Tráfico de fondo + calles coloreadas | 22:00–03:30 | El simulador corre con semáforos, pares y colas; la ocupación se ve en el mapa | **Hito A:** mapa de calor de ocupación en vivo |
+| 3. Vehículo especial + demora | 03:30–06:30 | Origen y destino con clics, ruta, `T_libre`/`T_real`/demora | **Hito B:** viaje medido de punta a punta |
+| 4. Comparación de estrategias | 06:30–08:30 | Misma demanda, distintas estrategias, ¿se traslada el taco? | **Hito C:** tabla y vista comparativa |
+| 5. Pulido de la demo | 08:30–10:30 | UI completa, reproducible y estable | Demo en `main` con un solo comando |
+| 6. Ficha, pitch y publicación | 09:30–11:30 | Ficha breve, pitch y post público | Ficha en `docs/` y post publicado |
+| 7. Buffer y ensayo | 11:30–12:30 | Congelar, grabar el respaldo y ensayar | Tag `v1-demo` y video de respaldo |
 
-Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (Mario)**. Para no esperarse entre sí, cada uno trabaja con **mocks del contrato de la decisión 0006** desde la hora 1.
+Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (Mario)**. Para no esperarse entre sí, cada uno trabaja con **mocks del contrato de la decisión 0006** desde las 20:00.
+
+**Descanso:** cada uno duerme por turnos ~2 h entre las 01:00 y las 07:00, sin coincidir los tres. Antes de dormir, deja tu estado actualizado en este archivo (⛔/🔒 + nota).
 
 ---
 
-## Fase 0: Setup (H0–H1)
+## Fase 0: Setup (19:30–20:00)
 - [ ] Aceptar las invitaciones, clonar y crear `.env` desde `.env.example` [todos]
 - [ ] Esqueleto de carpetas `sim/`, `data/`, `api/`, `app/` y `docs/`, más `requirements.txt` [Marcelo]
 - [ ] Esqueleto del frontend: Vite + deck.gl + MapLibre con un mapa base de Santiago [Mario]
 - [ ] Revisar y aceptar el contrato de datos (decisión 0006) y generar los archivos mock en `data/mock/` [Marcelo + Mario]
 
-## Fase 1: Investigación + elección del área (H1–H4) 🔍
+## Fase 1: Investigación + elección del área (20:00–22:00) 🔍
 **Datos y área** [Consu]
 - [ ] Script `data/extract_network.py` (OSMnx): dado `[lat, lon]` y un radio, exporta `network.geojson` con nodos, arcos, pistas, sentidos, velocidad máxima y control (`traffic_signals`, `stop`, `give_way`)
 - [ ] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md`
@@ -54,7 +56,7 @@ Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (
 - [ ] Pintar `network.geojson` mock sobre el mapa, con semáforos y pares como íconos
 - [ ] Pintar arcos por `occupancy` (escala blanco → rojo) leyendo frames mock
 
-## Fase 2: Tráfico de fondo + calles coloreadas (H4–H10)
+## Fase 2: Tráfico de fondo + calles coloreadas (22:00–03:30)
 **Motor** [Marcelo] (`sim/`)
 - [ ] Grafo del simulador construido desde `network.geojson`, con capacidad de almacenamiento por arco = largo × pistas ÷ 7 m
 - [ ] Bucle de eventos discretos: entrada a un arco, llegada a la cola y descarga (~1 veh / 2 s por pista)
@@ -74,7 +76,7 @@ Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (
 - [ ] Controles: slider de demanda (50–150 %), selector punta/valle, play/pausa y velocidad 1×/5×/20× [Mario]
 - [ ] **Hito A:** mapa de calor de ocupación en vivo sobre el área real
 
-## Fase 3: Vehículo especial + demora (H10–H14)
+## Fase 3: Vehículo especial + demora (03:30–06:30)
 - [ ] Ruteo A* con costo = tiempo de viaje + tiempo esperado de fila según el estado actual [Marcelo]
 - [ ] Inyectar el vehículo especial en el estado de la simulación y seguirlo [Marcelo]
 - [ ] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` [Marcelo]
@@ -84,7 +86,7 @@ Ruta crítica: **red (Consu) → motor (Marcelo) → frames (Marcelo) → mapa (
 - [ ] Validar que `T_libre` y `T_real` tengan sentido (comparar con Google Maps a la misma hora) [Consu]
 - [ ] **Hito B:** viaje medido de punta a punta en la UI
 
-## Fase 4: Comparación de estrategias (H14–H16)
+## Fase 4: Comparación de estrategias (06:30–08:30)
 Estrategias a comparar (ver decisión 0002): **base** (sin prioridad) vs. **prioridad semafórica** en la ruta del vehículo especial (y **ola verde** si alcanza el tiempo).
 - [ ] Correr las estrategias sobre **copias del mismo estado** y con la misma semilla [Marcelo]
 - [ ] Métricas para el resto del tráfico: demora total de los autos de fondo y ocupación de las **calles transversales** antes y después, para ver si el taco se traslada [Marcelo + Consu]
@@ -92,18 +94,18 @@ Estrategias a comparar (ver decisión 0002): **base** (sin prioridad) vs. **prio
 - [ ] Vista comparativa lado a lado o con un toggle de estrategia, más una tabla resumen [Mario]
 - [ ] **Hito C:** respuesta con números a la pregunta "¿alivia o traslada el taco?"
 
-## Fase 5: Pulido de la demo (H16–H18)
+## Fase 5: Pulido de la demo (08:30–10:30)
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor [Mario]
 - [ ] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado [Marcelo]
 - [ ] Escenarios precalculados de respaldo por si la simulación en vivo falla [Marcelo]
 - [ ] Probar en un computador limpio [Consu]
 
-## Fase 6: Ficha, pitch y publicación (H17–H19)
+## Fase 6: Ficha, pitch y publicación (09:30–11:30)
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados, costos, permisos e incentivos → `docs/ficha.md` [Consu]
 - [ ] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa [Mario]
 - [ ] Post público con video o GIF de la demo [todos]
 
-## Fase 7: Buffer y ensayo (H19–H20)
+## Fase 7: Buffer y ensayo (11:30–12:30)
 - [ ] Congelar `main` y crear el tag `v1-demo` [Marcelo]
 - [ ] Grabar el video de respaldo de la demo [Mario]
 - [ ] Ensayar el pitch 2 veces con cronómetro [todos]
@@ -120,7 +122,7 @@ Estrategias a comparar (ver decisión 0002): **base** (sin prioridad) vs. **prio
 | Piezas clave | Eventos discretos, reglas de tránsito, spillback, A*, copia del estado, estrategias | OSMnx, elección del área, Webster, OD sintética, calibración, UOCT, costos y permisos | deck.gl/MapLibre, calles coloreadas, heatmap, clics de origen/destino, controles, panel, video |
 | Fase 6 | Tag, respaldo y README | Ficha breve | Pitch y video |
 
-**Puntos de integración** (los tres se juntan 10 min): el **Hito A** (~H10), el **Hito B** (~H14) y el **Hito C** (~H16).
+**Puntos de integración** (los tres se juntan 10 min): el **Hito A** (~03:30), el **Hito B** (~06:30) y el **Hito C** (~08:30). **Freeze de features a las 10:30:** después de esa hora solo se corrigen bugs.
 
 ## Riesgos y mitigación
 | Riesgo | Mitigación |

@@ -5,7 +5,7 @@ Instrucciones para humanos y agentes de IA (Claude Code, Codex, Cursor, etc.) qu
 
 ## Contexto
 
-- **Evento:** Hack Infra Futuro 2026 (https://hackinfrafuturo.cl). Hay **20 horas** para construir el proyecto.
+- **Evento:** Hack Infra Futuro 2026 (https://hackinfrafuturo.cl). En total son 20 horas; **el cierre es ~12:30 del dom 6 dic** y los horarios están en `ROADMAP.md`.
 - **Track 02:** *Digital Twins para la movilidad urbana*, de Patagónica.
   > ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
 - **Qué pide el track:**
@@ -105,6 +105,16 @@ Toda decisión que cueste revertir (caso de estudio, herramienta de simulación,
 - **Cómo compartirlas:** por el chat privado del equipo, nunca en commits, issues, PRs, código ni logs.
 - **Variables actuales:**
   - `CROMA_API_KEY`: API de Croma.
+  - `MISTRAL_API_KEY`: API de Mistral AI (se crea al canjear los créditos, ver abajo).
+
+### APIs disponibles
+
+| API | Qué tenemos | Cómo se usa |
+|---|---|---|
+| **Croma** | API key | `CROMA_API_KEY` en `.env` |
+| **Mistral AI** | Créditos del evento, código **`HACKINFRAFUTURO26`** | Canjear el código en la consola de Mistral (console.mistral.ai), generar una API key y guardarla como `MISTRAL_API_KEY` en `.env` |
+
+Si aparecen más créditos o APIs de los sponsors, agrégalos a esta tabla (la key va en `.env`, nunca aquí).
 - **En el código:** se leen desde el entorno (`os.environ["CROMA_API_KEY"]` / `process.env.CROMA_API_KEY`, con `python-dotenv` o `dotenv`). Nunca se escriben en el código.
 - **Agentes de IA:** no impriman, copien ni hagan commit del contenido de `.env`. Antes de cada commit, revisen que no se cuele ningún secreto (`git diff --staged`).
 - Si una key se filtra, hay que rotarla de inmediato y avisar al equipo.
