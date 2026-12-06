@@ -209,7 +209,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] Post público con video o GIF de la demo
 - [x] Hoja de resultados de la `anticipada` (HTML) para tener a mano en el pitch → `docs/pitch-anticipada.html` · ✅ **Mario** (agente) · 08:55 · PR #71
 - [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
-- [ ] Casos de prueba que muestran los beneficios de la `anticipada` (fila en la ruta, salida llena, ruta obligada, control sin fila, costo en transversales, límite) → `tests/test_anticipada_casos.py` y `research/anticipada-casos.md` · 🔒 **Mario** (agente) · desde 07:36 · rama `mario/anticipada-casos`
+- [x] Casos de prueba que muestran los beneficios de la `anticipada` (fila en la ruta, salida llena, ruta obligada, control sin fila, costo en transversales, límite) → `tests/test_anticipada_casos.py` y `research/anticipada-casos.md` · ✅ **Mario** (agente) · PR #69
 
 - [x] Base realista: la emergencia cruza en rojo tras una pausa (estrategia `base_rojo`, `SUPUESTO`) y la comparación pasa a medirse contra ella → decisión 0028, `sim/engine.py`, `sim/emergency.py`, `research/` · ✅ **Mario** (agente) · PR #73
 
