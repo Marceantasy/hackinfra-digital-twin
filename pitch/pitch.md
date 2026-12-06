@@ -212,8 +212,11 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 ## E. Preguntas probables del jurado
 
 **1. ¿Once minutos contra tres no es injusto? Las ambulancias cruzan en rojo.**
-Sí, once es contra una que respeta el rojo. Contra una que cruza en rojo ganamos 22 s en saturación y 6 s en punta; la ventaja
-grande ahí es que llegamos igual o antes sin cruzar ningún rojo, y el modelo ni siquiera cuenta el riesgo de choque.
+Sí, once es contra una que respeta el rojo. Contra una que cruza en rojo ganamos 22 s en promedio en saturación (llega peor en 5 de
+12 viajes) y 6 s en punta; la ventaja ahí es llegar sin cruzar ningún rojo, y el modelo ni siquiera cuenta el riesgo de choque.
+
+*Para tener a mano:* esa ambulancia frena 8 s en cada rojo antes de cruzar, un `SUPUESTO` sin fuente. Con 4 s la ganancia en
+saturación baja a 14 s; con 15 s sube a 27 s (`docs/cifras.md`). Por eso mostramos el rango.
 
 **2. ¿Y en una hora punta normal?**
 Ahí la ganancia es chica: 6 s en promedio, y en el viaje típico (la mediana) la ambulancia que cruza en rojo llega antes.
@@ -225,7 +228,8 @@ fondo más quedan pendientes en 15 minutos, con la demora media dentro de 1 %.
 
 **4. ¿Veinte segundos salvan un órgano?**
 Solos no: un órgano aguanta horas y se pierde por la suma de todo el traslado. Nosotros medimos un tramo; el sistema va en cada
-tramo urbano y la misma ambulancia lleva paros cardíacos, donde cada minuto resta 7 a 10 % de supervivencia.
+tramo urbano y la misma ambulancia lleva paros cardíacos, donde cada minuto resta 7 a 10 % de supervivencia
+([Rev. Chilena de Medicina de Urgencia](https://rcem.uchile.cl/index.php/rcem/article/download/72589/74634), en `research/problema.md`).
 
 **5. ¿Cuánto cuesta y quién lo autoriza?**
 No requiere obra civil: un GPS en la ambulancia y semáforos conectados a la central de la UOCT, que depende del MTT y es quien
