@@ -1,6 +1,6 @@
 # STATE: mario/dosificacion
 
-- **Actualizado:** 22:52 (sáb)
+- **Actualizado:** 23:45 (sáb)
 - **Persona:** Mario (agente)
 - **Tarea (ROADMAP):** Fase 4 · dosificación móvil con "ambulancia futura" (k cruces adelante, radio r por BFS)
 - **Estado:** en curso
@@ -14,12 +14,10 @@
 - Si mejora: decisión nueva, PR con critic y aviso antes de tocar la API; si no, se documenta
 
 ## Hecho
-- Motor con dosificación (apagada por defecto), decaimiento exponencial, compensación; tests
-- sim/dose_sweep.py: grilla k × r × intensidad × compensación en 4 escenarios congestionados
+- Experimento 1 (frenar entradas) registrado en research/dosificacion.md: sin mejora fiable
 
 ## En curso / sigue
-- Grilla corriendo (red completa, código anterior al PR #17); falta analizar y elegir k, r
-- Después: decisión nueva, PR con critic. Visualización en el mapa pendiente
+- Experimento 2: "vaciado" (alargar el verde de la propia ruta en los k semáforos por delante)
 
 ## Archivos y carpetas que toco
 - sim/engine.py, sim/emergency.py, sim/metrics.py, sim/dose_sweep.py (nuevo), tests/
