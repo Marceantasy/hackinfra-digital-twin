@@ -8,3 +8,4 @@ Datos y análisis de la decisión 0024. Se compara por `t_real_s` (tiempo desde 
 - `analisis.py <csv>`: tabla por escenario y variante.
 
 Reproducir: `python -m sim.replan_sweep --seeds 5 6 7 8 9 10 11 12 --csv research/replan/barrido.csv`
+- `vs-anticipada.csv`, `anticipada-spill.csv`, `validacion-anticipada-spill.csv`: comparación con `anticipada_ruteo` (decisión 0023) y con el verde propagado encima (ajuste y validación).

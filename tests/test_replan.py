@@ -101,3 +101,9 @@ def test_verde_propagado_vacia_el_arco_lleno_antes_de_que_llegue_la_emergencia()
     sin, con = build(False), build(True)
     assert con.spill_log and not sin.spill_log
     assert con.vehicles["e"].t_end < sin.vehicles["e"].t_end - 5
+
+
+def test_anticipada_ruteo_spill_es_una_estrategia_del_motor():
+    from sim.emergency import CONTROLLED, PRIORITY, SMART_ROUTE, SPILL, STRATEGIES_READY, make_controller
+    assert "anticipada_ruteo_spill" in STRATEGIES_READY + SPILL + PRIORITY + SMART_ROUTE + CONTROLLED
+    assert make_controller("anticipada_ruteo_spill", 0.0)[0] is not None
