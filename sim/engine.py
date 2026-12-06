@@ -13,6 +13,14 @@ Modelo por arco ("point queue" con capacidad de almacenamiento):
 El estado completo vive en `Simulation`, incluido el RNG, así que `sim.copy()` (deepcopy)
 permite correr estrategias distintas desde exactamente el mismo tráfico (decisión 0010).
 
+Dosificación móvil (`add_vehicle(..., dose=(k, r))` o `(k, r, f0, lam)`): una "ambulancia futura" va `k` cruces por
+delante en la ruta. Desde ese cruce se expande un BFS de `r` cruces aguas arriba y, en los semáforos
+alcanzados, al movimiento que lleva hacia la ruta se le quita una fracción `f0 · e^(−d/lam)` de su
+verde (`d` = profundidad del BFS). Se levanta cuando la emergencia real pasa. Un corte total (f = 1)
+además vence a los `DOSE_MAX_S`.
+Compensación (`dose_compensation`): al liberarse, el acceso afectado alarga cada verde en `f × verde`
+durante lo mismo que estuvo restringido (tope `DOSE_COMP_MAX_S`); los otros accesos esperan.
+
 Pare y ceda el paso aplican solo a los accesos secundarios (`minor_edges`); si no se entrega
 esa información, el pare aplica a todos los accesos y el ceda el paso no exige nada.
 Grafo desde network.geojson: `sim/network.py`. Demanda: `sim/demand.py`. Frames: `sim/frames.py`.
@@ -21,6 +29,7 @@ from __future__ import annotations
 
 import copy
 import heapq
+import math
 import random
 from collections import deque
 from dataclasses import dataclass, field
@@ -32,6 +41,10 @@ GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
+DOSE_MAX_S = 90.0  # SUPUESTO: duración máxima de un corte total (una vez por emergencia y movimiento)
+DOSE_F0 = 0.8  # SUPUESTO: fracción del verde que se quita en el cruce de la ambulancia futura (d = 0)
+DOSE_LAMBDA = 2.0  # SUPUESTO: escala del decaimiento exponencial, en cruces
+DOSE_COMP_MAX_S = 120.0  # SUPUESTO: duración máxima de la compensación
 EPS = 1e-9
 
 Movement = tuple[str, str]  # (edge_id entrada, edge_id salida)
@@ -97,6 +110,15 @@ class Signal:
         i = self.phase_at(t)
         return i is not None and self._in_phase(mov, i)
 
+    def green_window(self, mov: Movement, t: float) -> tuple[float, float] | None:
+        """(inicio, fin) de la fase en curso en `t` si da verde a `mov`."""
+        i = self.phase_at(t)
+        if i is None or not self._in_phase(mov, i):
+            return None
+        x = (t - self.offset_s + EPS) % self.cycle_s
+        start = t + EPS - x + sum(g for g, _ in self.phases[:i])
+        return start, start + self.phases[i][0]
+
     def next_green(self, mov: Movement, t: float) -> float | None:
         """Primer instante >= t en que `mov` tiene verde (None si nunca lo tiene)."""
         base = t - ((t - self.offset_s) % self.cycle_s)
@@ -139,6 +161,8 @@ class Vehicle:
     queued: bool = False  # está detenido en la cola del arco actual
     units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
     priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
+    dose: tuple | None = None  # (k, r[, f0, lam]) de la dosificación móvil
+    dose_upto: int = -1  # último índice de la ruta por el que ya pasó la ambulancia futura
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
@@ -169,6 +193,13 @@ class Simulation:
         self.preempt: dict[str, tuple[str, float, str]] = {}
         self._preempt_waiters: dict[str, set[str]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
+        # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
+        self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
+        self._dose_waiters: dict[Movement, set[str]] = {}
+        self._dose_spent: set[tuple[str, Movement]] = set()  # ya agotaron DOSE_MAX_S: no se vuelven a cortar
+        self.dose_log: list[tuple[float, Movement]] = []  # (inicio, movimiento) para métricas
+        self.dose_compensation = True
+        self.comp: dict[str, dict[str, tuple[float, float]]] = {}  # nodo -> acceso -> (fracción extra, hasta)
         # anti-bloqueo circular (como el teleport de SUMO): None lo desactiva
         self.gridlock_release_s: float | None = GRIDLOCK_RELEASE_S
         self.gridlock_releases: list[tuple[float, str, str]] = []  # (t, arco, vehículo) entradas forzadas
@@ -208,12 +239,13 @@ class Simulation:
         return new
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
-                    vid: str | None = None, units: int = 1, priority: bool = False) -> str:
+                    vid: str | None = None, units: int = 1, priority: bool = False,
+                    dose: tuple | None = None) -> str:
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
-        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority)
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose)
         self._push(t, "spawn", (vid,))
         return vid
 
@@ -282,6 +314,7 @@ class Simulation:
         veh.t_enter = self.t
         veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
+        self._update_dosing(veh)
         self._maybe_preempt(veh, first)
         if oq:  # puede que quepa el siguiente que espera
             self._push(self.t, "spawn", (oq[0],))
@@ -293,6 +326,8 @@ class Simulation:
             veh.edge_log.append((eid, veh.t_edge_enter, self.t))
             veh.t_end = self.t
             self.completed.append(vid)
+            if veh.dose:
+                self._release_dosing(vid, veh.idx + 1)
             self._wake(edge)
             return
         veh.t_stopline = self.t
@@ -318,6 +353,10 @@ class Simulation:
 
         sig = self.signals.get(edge.v)
         pre = self.preempt.get(edge.v)
+        extended = self._extensions(edge.v) if pre is None and edge.v in self.comp else {}
+        if extended and eid not in extended:  # otro acceso está recuperando tiempo: este espera
+            self._push(max(extended.values()), "try", (eid,))
+            return
         if pre is not None:
             p_edge, p_start, _ = pre
             if eid != p_edge:  # otro acceso: rojo mientras dure la prioridad
@@ -326,12 +365,22 @@ class Simulation:
             if self.t + EPS < p_start:  # acceso de la emergencia: verde tras el despeje
                 self._push(p_start, "try", (eid,))
                 return
-        elif sig is not None and not sig.allows(mov, self.t):
+        elif sig is not None and eid not in extended and not sig.allows(mov, self.t):
             tg = sig.next_green(mov, self.t)
             if tg is None:
                 raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
             self._push(tg, "try", (eid,))
             return
+        if pre is None and mov in self.dosed:  # entrada hacia la ruta de una emergencia que viene
+            factor = self.dosed[mov][2]
+            if factor >= 1:
+                self._dose_waiters.setdefault(mov, set()).add(eid)
+                return
+            window = sig.green_window(mov, self.t)  # solo se usa la primera parte de cada verde
+            if window and self.t + EPS >= window[0] + (window[1] - window[0]) * (1 - factor):
+                tg = sig.next_green(mov, window[1] + 2 * EPS)
+                self._push(max(tg, window[1] + 2 * EPS), "try", (eid,))
+                return
         is_minor = self.minor_edges is None or eid in self.minor_edges
         if edge.v in self.stops and is_minor and self.t + EPS < veh.t_stopline + STOP_MIN_S:
             self._push(veh.t_stopline + STOP_MIN_S, "try", (eid,))
@@ -370,6 +419,7 @@ class Simulation:
         self._push(self.t + nxt.free_time_s, "arrive", (nxt.id, veh.id))
         if veh.priority and self.preempt.get(edge.v, (None, 0, None))[2] == veh.id:
             self._release_preempt(edge.v)
+        self._update_dosing(veh)
         self._maybe_preempt(veh, nxt)
         self._wake(edge)
         if edge.queue:
@@ -395,6 +445,127 @@ class Simulation:
         self.preempt_log.append((node, start, self.t))
         for w in sorted(self._preempt_waiters.pop(node, set())):
             self._push(self.t, "try", (w,))
+
+    # ---------- dosificación móvil ----------
+    def _update_dosing(self, veh: Vehicle) -> None:
+        """La emergencia avanzó: libera lo que ya pasó y mueve la ambulancia futura k cruces adelante."""
+        if not veh.dose:
+            return
+        self._release_dosing(veh.id, veh.idx)
+        k, r = veh.dose[:2]
+        if k <= 0:
+            return
+        # el cruce i es el final de route[i]; el próximo de la emergencia es el índice veh.idx
+        future = min(veh.idx + k - 1, len(veh.route) - 2)
+        # recorre también los cruces intermedios (al salir, la ambulancia futura "pasa" por los primeros k)
+        for i in range(max(veh.dose_upto + 1, veh.idx), future + 1):
+            f0, lam = veh.dose[2:] or (DOSE_F0, DOSE_LAMBDA)
+            self._dose_around(veh, i, r, f0, lam)
+        veh.dose_upto = max(veh.dose_upto, future)
+
+    def _dose_around(self, veh: Vehicle, i: int, r: int, f0: float, lam: float) -> None:
+        """BFS de `r` cruces aguas arriba desde el cruce `i` de la ruta y corte de lo que va hacia la ruta."""
+        center = self.edges[veh.route[i]].v
+        route_pos = {self.edges[e].v: j for j, e in enumerate(veh.route[:-1])}  # cruce -> índice
+        passed = {self.edges[e].v for e in veh.route[:veh.idx]}
+        ahead = set(veh.route[veh.idx:])
+        dist, frontier = {center: 0}, [center]
+        for d in range(1, r + 1):
+            nxt_frontier = []
+            for n in frontier:
+                for eid in self._incoming.get(n, []):
+                    u = self.edges[eid].u
+                    if u not in dist and u not in passed:
+                        dist[u] = d
+                        nxt_frontier.append(u)
+            frontier = nxt_frontier
+        outgoing: dict[str, list[str]] = {}
+        for e in self.edges.values():
+            if e.u in dist:
+                outgoing.setdefault(e.u, []).append(e.id)
+        for node, d in dist.items():
+            if node not in self.signals or node in passed:
+                continue  # solo se puede restringir donde hay semáforo
+            release = route_pos.get(node, i)
+            for a in self._incoming.get(node, []):
+                if a in veh.route:  # nunca se frena la fila que va delante de la emergencia
+                    continue
+                for b in outgoing.get(node, []):
+                    if self.edges[b].v == self.edges[a].u:
+                        continue  # sin vuelta en U
+                    toward = b in ahead or (node not in route_pos and dist.get(self.edges[b].v, d) < d)
+                    if toward:
+                        self._dose((a, b), veh.id, release, min(1.0, f0 * math.exp(-d / lam)))
+
+    def _dose(self, mov: Movement, vid: str, release: int, factor: float) -> None:
+        if (vid, mov) in self._dose_spent:
+            return
+        current = self.dosed.get(mov)
+        if current is not None:
+            if current[0] != vid:  # atiende a la primera, como la prioridad
+                return
+            release, factor, start = max(current[1], release), max(current[2], factor), current[3]
+            was_full = current[2] >= 1
+        else:
+            start, was_full = self.t, False
+            self.dose_log.append((self.t, mov))
+        self.dosed[mov] = (vid, release, factor, start)
+        if factor >= 1 and not was_full:
+            self._push(self.t + DOSE_MAX_S, "dose_expire", (mov, vid))
+
+    def _on_dose_expire(self, mov: Movement, vid: str) -> None:
+        current = self.dosed.get(mov)
+        if current is not None and current[0] == vid and current[2] >= 1:
+            self._dose_spent.add((vid, mov))
+            self._undose(mov)
+
+    def _release_dosing(self, vid: str, idx: int) -> None:
+        for mov, (owner, release, *_) in list(self.dosed.items()):
+            if owner == vid and release < idx:
+                self._undose(mov)
+
+    def _undose(self, mov: Movement) -> None:
+        _, _, factor, start = self.dosed.pop(mov)
+        if self.dose_compensation and self.t > start:
+            self._compensate(mov, factor, min(self.t - start, DOSE_COMP_MAX_S))
+        for w in sorted(self._dose_waiters.pop(mov, set())):
+            self._push(self.t, "try", (w,))
+
+    def _compensate(self, mov: Movement, factor: float, duration: float) -> None:
+        eid = mov[0]
+        node = self.edges[eid].v
+        old_factor, old_until = self.comp.setdefault(node, {}).get(eid, (0.0, 0.0))
+        until = max(old_until, self.t + duration)
+        self.comp[node][eid] = (max(old_factor, factor), until)
+        sig = self.signals[node]  # despierta al acceso cuando termine su próximo verde
+        base = self.t - ((self.t - sig.offset_s) % sig.cycle_s)
+        for k in range(int(duration // sig.cycle_s) + 2):
+            acc = 0.0
+            for i, (g, _) in enumerate(sig.phases):
+                acc += g
+                end = base + k * sig.cycle_s + acc
+                if eid in sig._in_edges[i] and self.t <= end < until:
+                    self._push(end + EPS, "try", (eid,))
+
+    def _extensions(self, node: str) -> dict[str, float]:
+        """Accesos que en este instante usan su tiempo de compensación -> fin de esa extensión."""
+        sig, active = self.signals[node], {}
+        x = (self.t - sig.offset_s + EPS) % sig.cycle_s
+        for eid, (factor, until) in list(self.comp[node].items()):
+            if self.t >= until:
+                del self.comp[node][eid]
+                continue
+            acc = 0.0
+            for i, (g, _) in enumerate(sig.phases):
+                acc += g
+                if eid not in sig._in_edges[i]:
+                    continue
+                since_end = (x - acc) % sig.cycle_s
+                now_phase = sig.phase_at(self.t)
+                if since_end < factor * g - 1e-3 and (  # sin este margen el redondeo reprograma en el mismo instante
+                        now_phase is None or eid not in sig._in_edges[now_phase]):
+                    active[eid] = self.t - since_end + factor * g
+        return active
 
     @staticmethod
     def _has_room(edge: Edge, veh: Vehicle) -> bool:

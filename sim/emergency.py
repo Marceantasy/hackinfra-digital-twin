@@ -107,10 +107,11 @@ def _background_stats(sim: Simulation, t0: float, t1: float) -> dict:
 background_stats = _background_stats  # API pública (la usa sim/metrics.py); misma firma
 
 
-def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str) -> None:
+def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str,
+                   dose: tuple | None = None) -> None:
     """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
     sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
-                    priority=strategy in PRIORITY)
+                    priority=strategy in PRIORITY, dose=dose)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,

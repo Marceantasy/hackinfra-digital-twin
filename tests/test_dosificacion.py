@@ -1,0 +1,101 @@
+"""Dosificación móvil: la ambulancia futura corta con anticipación las entradas hacia la ruta."""
+import math
+
+import pytest
+
+from sim.engine import DOSE_MAX_S, Edge, Signal, Simulation
+
+ROUTE = ["a", "b", "c", "d"]  # n0 → n1 → n2 → n3 → n4
+
+
+def _net(length: float = 700) -> tuple[list[Edge], dict[str, Signal]]:
+    edges = [Edge("a", "n0", "n1", length, 1, 50), Edge("b", "n1", "n2", length, 1, 50),
+             Edge("c", "n2", "n3", length, 1, 50), Edge("d", "n3", "n4", length, 1, 50),
+             # calle lateral que llega al cruce n3 pasando por el semáforo m1, y cruce directo en n3
+             Edge("l2", "m2", "m1", 140, 1, 50), Edge("l1", "m1", "n3", 140, 1, 50),
+             Edge("x", "n3", "p0", 140, 1, 50), Edge("y", "m1", "p1", 140, 1, 50)]
+    green = lambda n, movs: Signal(n, 100, [(100, movs)])  # siempre verde: solo actúa la dosificación
+    signals = {"n3": green("n3", {("c", "d"), ("l1", "d"), ("l1", "x")}),
+               "m1": green("m1", {("l2", "l1"), ("l2", "y")})}
+    return edges, signals
+
+
+FULL = (1.0, float("inf"))  # corte total, sin decaimiento
+
+
+def _sim(dose, length: float = 700) -> Simulation:
+    sim = Simulation(*_net(length))
+    sim.add_vehicle(ROUTE, t=0, special="ambulancia", vid="amb", dose=dose)
+    return sim
+
+
+def test_k_define_cuando_se_corta():
+    sim = _sim((1, 0) + FULL)
+    sim.run(1)
+    assert not sim.dosed, "n3 es el tercer cruce: con k=1 todavía no se corta"
+    sim = _sim((3, 0) + FULL)
+    sim.run(1)
+    assert set(sim.dosed) == {("l1", "d")}, "corta solo el viraje hacia la ruta; el cruce hacia x sigue"
+
+
+def test_r_expande_aguas_arriba():
+    sim = _sim((3, 1) + FULL)
+    sim.run(1)
+    assert set(sim.dosed) == {("l1", "d"), ("l2", "l1")}, "en m1 corta lo que va hacia la ruta, no hacia y"
+
+
+def test_se_libera_cuando_pasa_la_emergencia():
+    sim = _sim((3, 1) + FULL, length=140)  # la emergencia cruza n3 a los ~30 s
+    side = sim.add_vehicle(["l1", "d"], t=0)
+    sim.run(600)
+    left_l1 = sim.vehicles[side].edge_log[0][2]
+    assert left_l1 == pytest.approx(3 * 140 / (50 / 3.6), abs=0.01)
+    assert left_l1 < DOSE_MAX_S
+    assert not sim.dosed
+
+
+def test_rojo_maximo():
+    sim = _sim((3, 0) + FULL)
+    side = sim.add_vehicle(["l1", "d"], t=0)
+    sim.run(600)
+    assert sim.vehicles[side].edge_log[0][2] == pytest.approx(min(DOSE_MAX_S, 3 * 700 / (50 / 3.6)), abs=0.01)
+
+
+def test_sin_dosificacion_no_cambia_nada():
+    sim = _sim(None)
+    side = sim.add_vehicle(["l1", "d"], t=0)
+    sim.run(600)
+    assert not sim.dose_log
+    assert sim.vehicles[side].edge_log[0][2] == pytest.approx(140 / (50 / 3.6), abs=0.01)
+
+
+def test_decae_exponencialmente_con_la_distancia():
+    sim = _sim((3, 1, 0.8, 2.0))
+    sim.run(1)
+    assert sim.dosed[("l1", "d")][2] == pytest.approx(0.8)
+    assert sim.dosed[("l2", "l1")][2] == pytest.approx(0.8 * math.exp(-0.5))
+
+
+def test_corte_parcial_deja_pasar_al_inicio_del_verde():
+    sim = _sim((3, 0, 0.8, 2.0))  # verde de 100 s: quedan útiles los primeros 20 s
+    early = sim.add_vehicle(["l1", "d"], t=0)
+    late = sim.add_vehicle(["l1", "d"], t=30)
+    sim.run(600)
+    assert sim.vehicles[early].edge_log[0][2] < 20
+    assert sim.vehicles[late].edge_log[0][2] == pytest.approx(100, abs=0.01), "espera al siguiente verde"
+
+
+def test_compensacion_alarga_el_verde_y_frena_al_otro_acceso():
+    edges = [Edge("a", "m0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 140, 1, 50),
+             Edge("c", "m1", "n1", 140, 1, 50), Edge("d", "n1", "n3", 140, 1, 50)]
+    sig = Signal("n1", 100, [(40, {("a", "b")}), (60, {("c", "d")})])
+    sim = Simulation(edges, {"n1": sig})
+    sim.dosed[("a", "b")] = ("amb", 0, 0.5, 0.0)
+    sim.run(30)
+    sim._undose(("a", "b"))  # compensa 30 s: el verde de `a` se alarga de 40 a 60 s en el ciclo siguiente
+    sim.comp["n1"]["a"] = (0.5, 200.0)
+    car = sim.add_vehicle(["a", "b"], t=40)  # llega a la línea en rojo (t≈50), dentro de la extensión
+    other = sim.add_vehicle(["c", "d"], t=35)  # verde normal desde t=40, pero espera la extensión
+    sim.run(400)
+    assert sim.vehicles[car].edge_log[0][2] == pytest.approx(40 + 140 / (50 / 3.6), abs=0.01)
+    assert sim.vehicles[other].edge_log[0][2] == pytest.approx(60, abs=0.01)

@@ -50,13 +50,14 @@ def _queue(sim: Simulation, edges: tuple[str, ...]) -> int:
 
 def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Corridor, origin: str, dest: str,
                      strategy: str, vehicle_type: str = "ambulancia", window_s: float = BG_WINDOW_S,
-                     vid: str = "emergencia") -> dict:
+                     vid: str = "emergencia", dose: tuple | None = None) -> dict:
     t0 = sim.t
     route = plan_route(sim, net, router, origin, dest, strategy)
     sc = sim.copy()
     sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     n_rel0 = len(sc.gridlock_releases)
-    inject_vehicle(sc, route, vehicle_type, strategy, vid)
+    inject_vehicle(sc, route, vehicle_type, strategy, vid, dose=dose)
+    n_dose0 = len(sc.dose_log)
 
     cross_q, route_q, net_q = [], [], []
     all_edges = tuple(sc.edges)
@@ -83,4 +84,5 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
         "cross_queue_mean": round(sum(cross_q) / n, 2), "cross_queue_max": max(cross_q, default=0),
         "route_queue_mean": round(sum(route_q) / n, 2), "net_queue_mean": round(sum(net_q) / n, 2),
         "gridlock_releases": releases,
+        "dosed_movements": len(sc.dose_log) - n_dose0,
     }
