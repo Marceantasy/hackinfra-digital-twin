@@ -182,6 +182,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [ ] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · 🔒 **Conso** (agente) · desde 06:38 · rama `conso/sin-impactbar`
+- [ ] El cartel de la calle (tooltip) desaparece al quitar el mouse, arrastrar o hacer zoom; ya no se queda pegado en la última calle · 🔒 **Conso** (agente) · desde 06:51 · rama `conso/tooltip-calle`
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
 - [x] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`) · ✅ **Marcelo** · 01:33 · PR #30
 - [x] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`) · ✅ **Conso** (agente) · 00:21 · PR #22
