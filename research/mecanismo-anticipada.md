@@ -136,7 +136,7 @@ Es el **mismo mecanismo y despeje que la prioridad** (decisión 0012):
 - Si el movimiento ya está en verde, queda en verde. Si está en rojo, recibe verde tras 4 s de despeje (amarillo + todo rojo).
 - **Todo el acceso** tiene verde, así que la fila avanza, no solo el primer auto.
 - Los **demás accesos del cruce quedan en rojo** mientras dure (en `_on_try`, cualquier acceso distinto del `p_edge` espera en `_preempt_waiters`). Ese es el costo para las transversales.
-- `_promote` aplica la decisión 0027 (la emergencia adelanta a los autos de la fila de su acceso). Se llama solo si la ambulancia ya está en el motor (`vid in self.vehicles`).
+- `_promote` aplica la decisión 0027 (la emergencia adelanta a los autos de la fila de su acceso). Solo tiene efecto si la ambulancia ya está en la fila de ese acceso y es dueña de la prioridad; en una salida, o con la ambulancia aún lejos, no hace nada. Va detrás de las emergencias que ya iban adelante.
 - Si el cruce ya está en `preempt` (verde forzado o prioridad normal, de esta u otra emergencia), `force_green` devuelve `False` y no hace nada; el controlador no anota ese verde.
 
 ### 5.2 Cómo se suelta
