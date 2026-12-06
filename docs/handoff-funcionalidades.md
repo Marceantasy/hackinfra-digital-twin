@@ -69,11 +69,11 @@ Reglas de siempre: claim en el `ROADMAP.md`, un worktree por tarea con `STATE.md
 **Umbral (`SUPUESTO`, decisión nueva 0023):** nuestra área mide ~1,6 km, así que un viaje dura 2–4 min. La meta del SAMU de 8 min incluye el despacho y la salida. Propuesta: medir el **tramo de viaje urbano ≤ 4 min** (la mitad del presupuesto de 8 min) y además la **demora por congestión**. En el pitch se dice así: *"de los 8 min que exige el SAMU, cuánto se come el tráfico de este barrio"*.
 
 ### Contrato
-- `POST /calls/start {"rate_per_h": 12, "strategy": "ruteo_prioridad", "mix": {"ambulancia": 0.7, "bomberos": 0.3}, "seed": 7}`
+- `POST /calls/start {"rate_per_h": 12, "strategy": "anticipada_ruteo", "mix": {"ambulancia": 0.7, "bomberos": 0.3}, "seed": 7}`
 - `POST /calls/stop`
 - `GET /calls/stats` →
 ```json
-{ "running": true, "strategy": "ruteo_prioridad", "threshold_s": 240,
+{ "running": true, "strategy": "anticipada_ruteo", "threshold_s": 240,
   "n_called": 9, "n_arrived": 7,
   "chosen": { "pct_under": 85.7, "mean_delay_s": 12.4, "p90_travel_s": 228 },
   "base":   { "pct_under": 42.9, "mean_delay_s": 71.0, "p90_travel_s": 301 },

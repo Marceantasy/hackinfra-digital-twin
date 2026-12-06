@@ -11,7 +11,8 @@ export default function Coverage({ coverage }) {
   const c = coverage;
   const ths = c.thresholds;
   const sum = c.data?.summary;
-  const key = (th) => `pct_len_${Math.round(th / 60)}min`;
+  // misma clave que el backend (f"{th/60:g}"): 2.5 min → pct_len_2.5min
+  const key = (th) => `pct_len_${Number((th / 60).toFixed(4))}min`;
   return (
     <section className="block" aria-labelledby="cover-h">
       <h2 id="cover-h" className="label">Cobertura desde una base</h2>

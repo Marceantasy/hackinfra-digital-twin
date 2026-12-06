@@ -30,3 +30,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0022 | [Varias emergencias en un cruce y tolerancia de ETA](0022-varias-emergencias-y-tolerancia-eta.md) | Propuesta |
 | 0023 | [La mejor regla y el agente en la API y el frontend](0023-mejor-metodo-en-la-api.md) | Aceptada |
 | 0024 | [Verde propagado contra el spillback, replanificación y aviso previo](0024-ruta-adaptativa-y-verde-propagado.md) | Aceptada |
+| 0025 | [Umbral del turno de llamadas SAMU](0025-umbral-turno-samu.md) | Aceptada |

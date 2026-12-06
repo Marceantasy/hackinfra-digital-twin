@@ -15,6 +15,7 @@ import { mmss } from './ui/format.js';
 import { useImpact } from './data/useImpact.js';
 import ImpactBar from './ui/ImpactBar.jsx';
 import { useCoverage } from './data/useCoverage.js';
+import { useShift } from './data/useShift.js';
 
 export default function App() {
   const sim = useSimulation();
@@ -33,7 +34,9 @@ export default function App() {
   const cases = useScenarios(sim, trip);
   const loading = trip.status === 'loading';
   // Contador de impacto de la sesión (F4): minutos devueltos a emergencias con la vista comparativa.
-  const impact = useImpact(trip);
+  // Turno de llamadas SAMU (F2): sus llamadas que ya llegaron también suman al contador.
+  const shift = useShift(sim.mode);
+  const impact = useImpact(trip, shift.impactExtra);
   // Isócronas de cobertura (F1).
   const coverage = useCoverage(sim.mode);
 
@@ -68,7 +71,7 @@ export default function App() {
         <ImpactBar impact={impact} />
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
-      <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} coverage={coverage} onHighlight={setHighlightId} />
+      <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} shift={shift} coverage={compare ? null : coverage} onHighlight={setHighlightId} />
     </div>
   );
 }
