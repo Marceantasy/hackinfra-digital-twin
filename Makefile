@@ -3,13 +3,16 @@ PYTHON ?= python3
 VENV   ?= .venv
 PY     := $(VENV)/bin/python
 
-.PHONY: help demo demo-mock api test sweep mocks clean
+.PHONY: help demo demo-recorte demo-mock api test sweep mocks clean
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
 demo: ## Levanta todo desde cero: venv + deps + API (red real) + frontend
 	@PYTHON=$(PYTHON) VENV=$(VENV) bash scripts/demo.sh
+
+demo-recorte: ## Igual que demo, con el recorte de Irarrázaval (data/demo, decisión 0016): mapa más chico
+	@PYTHON=$(PYTHON) VENV=$(VENV) bash scripts/demo.sh --recorte
 
 demo-mock: ## Igual que demo, pero con la red mock (data/mock)
 	@PYTHON=$(PYTHON) VENV=$(VENV) bash scripts/demo.sh --mock

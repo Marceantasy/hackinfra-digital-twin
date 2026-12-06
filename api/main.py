@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 
 from sim.demand import load_demand, load_profile, schedule_background
 from sim.emergency import MAX_TRIP_S, TripError, inject_vehicle, run_trip
-from sim.frames import build_frame
+from sim.frames import SmoothFrames
 from sim.scenario import build_scenario, summary
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +37,9 @@ CHUNK_S = 900.0  # bloque de demanda agendada (15 min simulados)
 PURGE_S = 300.0  # los viajes terminados hace más de esto se borran de memoria (quedan en los contadores)
 # En vivo, la punta no dura para siempre: 1 h de punta + 1 h de valle y luego la simulación se reinicia sola.
 # Con la demanda calibrada (100 % = punta real), una punta sostenida por horas satura la red (research/calibracion.md).
-LIVE_RESET_S = 7200.0
+LIVE_RESET_MAX_WAIT_S = 1800.0  # si hay una emergencia en camino, el reinicio la espera hasta esto
+# La red se precalienta al iniciar (y al mover el slider): sin esto parte vacía y tarda ~30 min simulados en cargarse.
+WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 30 min de punta antes del valle
 
 Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
@@ -89,7 +91,12 @@ class SimManager:
         if params.period == "punta":  # en vivo: después de la punta viene el valle (la red se descarga)
             valle, _ = load_profile(self.data_dir / "demand_profile.json", "valle")
             self._profile = self._profile + valle
+        # ciclo en vivo = largo del perfil (1 h de punta + 1 h de valle con los datos reales)
+        self.cycle_s = len(self._profile) * self._bin_s
         self.scheduled_until = CHUNK_S
+        self.frames = SmoothFrames(self.sc.net)
+        self._ensure_demand(WARMUP_S)
+        self.sc.sim.run(WARMUP_S)
         self.running = True
 
     def _ensure_demand(self, until: float) -> None:
@@ -103,8 +110,13 @@ class SimManager:
     def step(self, wall_dt: float) -> None:
         if not self.running or self.busy:
             return
-        if self.sc.sim.t >= LIVE_RESET_S:  # fin del ciclo punta + valle: se reinicia con los mismos parámetros
-            self.start(self.params)
+        sim = self.sc.sim
+        if sim.t >= self.cycle_s:  # fin del ciclo punta + valle: se reinicia con los mismos parámetros...
+            en_camino = any(v.special and v.t_end is None for v in sim.vehicles.values())
+            if not en_camino or sim.t >= self.cycle_s + LIVE_RESET_MAX_WAIT_S:  # ...salvo que haya una emergencia en camino
+                running = self.running
+                self.start(self.params)
+                self.running = running
         target = self.sc.sim.t + wall_dt * self.speed
         self._ensure_demand(target)
         self.sc.sim.run(target)
@@ -135,7 +147,7 @@ class SimManager:
             return {**result, "origin_node": o, "dest_node": d, "injected": injected}
 
     def frame(self) -> dict:
-        return build_frame(self.sc.sim, self.sc.net)
+        return self.frames.build(self.sc.sim)
 
     def state(self) -> dict:
         return {"running": self.running, "speed": self.speed, "params": self.params.model_dump(),

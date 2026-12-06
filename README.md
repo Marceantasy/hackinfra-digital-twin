@@ -20,6 +20,7 @@ pip install -r requirements.txt
 ## Demo en un comando
 ```bash
 make demo          # crea .venv, instala dependencias, levanta la API (red real) y el frontend
+make demo-recorte  # lo mismo, con el recorte de Irarrázaval (data/demo, un semáforo por cruce; mapa más chico)
 make demo-mock     # lo mismo, pero con la red mock
 make api           # solo la API
 make help          # todos los atajos (test, sweep, mocks, clean)

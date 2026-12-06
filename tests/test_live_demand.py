@@ -20,12 +20,12 @@ def test_reinicio_automatico_conserva_parametros_y_controles():
     m = am.SimManager(MOCK)
     m.start(am.SimStart(demand_mult=0.8, period="punta", seed=7))
     m.speed = 100
-    while m.sc.sim.t < am.LIVE_RESET_S:
+    while m.sc.sim.t < m.cycle_s:
         m.step(1.0)
     old = m.sc
     m.step(1.0)
     assert m.sc is not old, "se reinició al terminar el ciclo"
-    assert m.sc.sim.t < 200
+    assert m.sc.sim.t < am.WARMUP_S + 200
     assert m.params.demand_mult == 0.8 and m.params.seed == 7 and m.speed == 100 and m.running
 
 
@@ -36,9 +36,9 @@ def test_red_real_estable_varias_horas():
     m = am.SimManager(data)
     m.speed = 100
     worst = 0
-    while m.sc.sim.t < am.LIVE_RESET_S - 1:
+    while m.sc.sim.t < m.cycle_s - 1:
         m.step(1.0)
-    for _ in range(3 * int(am.LIVE_RESET_S / 100)):  # 3 ciclos más (6 h simuladas)
+    for _ in range(3 * int(m.cycle_s / 100)):  # 3 ciclos más (6 h simuladas)
         m.step(1.0)
         worst = max(worst, sum(1 for e in m.sc.sim.edges.values() if e.count >= e.storage))
     assert worst < 60, f"la red no se satura con las horas (máx. {worst} arcos llenos)"
