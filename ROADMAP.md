@@ -140,6 +140,9 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
   - **Criterio:** se despachan 2 emergencias que se cruzan y en el mapa se entiende cuál pasa primero y por qué.
 - [ ] **C2. Escenarios de casos borde con un clic** *(sugerido: Conso o Marcelo)*. Botones del tipo "Dos ambulancias se cruzan en Irarrázaval / Pedro de Valdivia", "Ambulancia que llega 20 s tarde" y "Bomberos de la 2.ª Cía. → oriente". Usan las bases reales (`research/bases-emergencia.md`). También sirve como guion para el pitch. · 🔒 **Conso** (agente) · desde 02:46 · rama `conso/casos-borde` (después de C1)
 
+### E. Verde anticipado justo a tiempo
+- [ ] **E1. Margen proporcional a la distancia y recálculo en cada tramo** · 🔒 **Mario** (agente) · desde 03:30 · rama `mario/jit-margen`. Pedir el verde lo más tarde posible: el margen del `vaciado_adaptativo` crece con el tiempo que falta (la ETA lejana es más incierta) y el `t_set` se recalcula al entrar a cada cuadra y al llegar a la línea (hoy solo se reprograma si va más lenta). **Criterio:** con error de ETA proporcional a la distancia, mismo o menor demora de la ambulancia que el margen fijo de 9 s y menos verde forzado sin uso (costo a las transversales); la ETA exacta no empeora.
+
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
 - [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**.
