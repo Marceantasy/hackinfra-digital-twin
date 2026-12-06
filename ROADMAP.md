@@ -72,7 +72,7 @@
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
 - [x] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · ✅ **Mario** · 20:45 · PR #9
-- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas · ⚠️ **Mario: revisar `research/calibracion.md`** (PR de investigación de Marcelo): la demanda actual es ~2× la real; punto de partida ×0,50–0,55 (tabla verificada con 3 semillas en PR #19)
+- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas · 🔒 **Marcelo** (agente) · desde 00:24 · rama `marcelo/calibracion` (100 % del slider = punta real)
 
 **API y frontend** (`api/`, `app/`)
 - [x] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream` · ✅ **Marcelo** · 20:24 · PR #5
