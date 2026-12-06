@@ -121,6 +121,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
   - **Spillback:** si el arco siguiente libera espacio de a poco, la fila de atrás se compacta de a poco.
   - **Criterio:** en una fila con spillback, ningún vehículo dibujado queda >15 s detenido mientras la fila de adelante avanza; no hay saltos >3 m por frame en filas (hoy son de 7 m); y las demoras medidas por el motor no cambian (test de equivalencia contra el barrido).
 - [x] **A2. Una emergencia nunca adelanta a otra** *(sugerido: Marcelo)*. · ✅ **Marcelo** · 02:56 · PR #35 (la 2.ª ambulancia no re-pide prioridad: es B1)
+  - [ ] 🐞 Bug A2: una ambulancia se dibuja adelantando a otra cuando la de adelante ya cruzó en el motor (base+base+prioridad: 34 frames) · 🔒 **Marcelo** (agente) · desde 03:32 · rama `marcelo/fix-adelanta`
   - **Motor:** ya es FIFO en la fila; falta garantizarlo en la prioridad. Si dos emergencias van en la misma cuadra, la de atrás no puede pedir el verde para pasar primero.
   - **Dibujo:** `SmoothFrames` hoy puede reordenarlas (alcance hasta 2× o salto al cruzar). Se agrega una restricción de orden en la misma cuadra.
   - **Criterio:** test con 2 ambulancias en la misma ruta separadas por 3–10 s, en las 6 estrategias. En ningún frame la de atrás se dibuja delante y siempre llega después o a la par.
