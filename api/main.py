@@ -283,8 +283,8 @@ async def trip(req: TripRequest):
 async def coverage(lat: float, lon: float, vehicle_type: VehicleType = "ambulancia", thresholds: str = ""):
     """Tiempo de llegada a cada arco desde el cruce más cercano a (lat, lon), sin y con prioridad. `vehicle_type`
     se acepta por contrato; hoy ambos tipos usan los mismos costos. `thresholds`: umbrales en segundos separados por
-    coma (opcional, hasta 4, entre 30 y 1800; por defecto 240,480). El área mide ~1,6 km, así que a 8 min ya se cubre
-    toda la red: para ver diferencias conviene 120,180,240."""
+    coma (opcional, hasta 4, entre 30 y 1800; por defecto 120,180,240). El área mide ~1,6 km, así que a 8 min ya se cubre
+    toda la red."""
     try:
         ths = tuple(sorted(float(x) for x in thresholds.split(",") if x.strip()))
     except ValueError:

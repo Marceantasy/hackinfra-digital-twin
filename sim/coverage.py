@@ -13,7 +13,7 @@ from sim.emergency import dynamic_cost
 from sim.engine import Simulation
 
 PRIO_QUEUE_FRAC = 0.5  # SUPUESTO (ver arriba)
-THRESHOLDS_S = (240.0, 480.0)  # 4 y 8 min
+THRESHOLDS_S = (120.0, 180.0, 240.0)  # 2, 3 y 4 min: el área mide ~1,6 km y a 8 min ya cubre el 100 %
 
 
 def edge_costs(sim: Simulation) -> tuple[dict[str, float], dict[str, float]]:

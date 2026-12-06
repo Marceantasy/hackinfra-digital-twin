@@ -24,12 +24,12 @@ def test_prioridad_nunca_es_mas_lenta_y_contrato():
     m = _mgr(1.5)
     m.step(60)
     r = _cov(m)
-    assert r["origin_node"] and r["thresholds_s"] == [240.0, 480.0] and r["edges"]
+    assert r["origin_node"] and r["thresholds_s"] == [120.0, 180.0, 240.0] and r["edges"]
     assert all(e["t_prio_s"] <= e["t_base_s"] for e in r["edges"])
     s = r["summary"]
-    assert s["prioridad"]["pct_len_4min"] >= s["base"]["pct_len_4min"]
-    assert s["prioridad"]["pct_len_8min"] >= s["base"]["pct_len_8min"]
-    assert s["base"]["pct_len_8min"] >= s["base"]["pct_len_4min"]
+    for k in ("pct_len_2min", "pct_len_3min", "pct_len_4min"):
+        assert s["prioridad"][k] >= s["base"][k]
+    assert s["base"]["pct_len_4min"] >= s["base"]["pct_len_3min"] >= s["base"]["pct_len_2min"]
 
 
 def test_red_vacia_ambos_costos_son_el_tiempo_libre():
