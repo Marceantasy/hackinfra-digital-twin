@@ -208,6 +208,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados por estrategia, costos, permisos e incentivos → `docs/ficha.md`
 - [x] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa · ✅ **Conso** (agente) · 10:47 · PR #78 · versión de 4 min en `pitch/pitch.md`
 - [x] Pitch de 3 min (`pitch/pitch-3min.md`) y sacar la línea del equipo del de 4 min · ✅ **Conso** (agente) · 11:13 · PR #83
+- [ ] Pitch de 4 y 3 min: el agente que gestiona los semáforos, sin tecnicismos, y la presentación (`pitch/presentacion.pptx`) con la paleta de la app, consistente con el guion · 🔒 **Marcelo** (agente) · desde 11:31 · rama `marcelo/pitch-agente`
 - [ ] Post público con video o GIF de la demo
 - [x] Hoja de resultados de la `anticipada` (HTML) para tener a mano en el pitch → `docs/pitch-anticipada.html` · ✅ **Mario** (agente) · 08:55 · PR #71
 - [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
