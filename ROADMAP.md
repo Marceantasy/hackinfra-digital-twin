@@ -106,7 +106,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Mejoras del vaciado: alargue proporcional a la fila (con tope en `MIN_GREEN_S`), adelantar el verde recortando la fase anterior cuando la ambulancia llega en rojo, y k adaptativo según el tiempo de descarga (`sim/`; evaluación con semillas distintas a las de ajuste) · ✅ **Mario** (agente) · PR #28 (estrategia `vaciado_adaptativo`, decisión 0020)
 - [ ] Agente (LLM Mistral) que regula los semáforos para despejar el paso a la ambulancia, recibiendo la recomendación del algoritmo; compararlo con las estrategias actuales (`sim/`) · 🔒 **Mario** (agente) · desde 23:50 · rama `mario/agente-semaforos`
 - [x] Luces coherentes en el mapa: la emergencia nunca se ve pasando en rojo (el mapa muestra el verde de la prioridad y el dibujo no cruza tarde) · ✅ **Marcelo** · 01:28 · PR #29 (240/242 pasos en verde)
-- [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen
+- [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen · 🔒 **Conso** (agente) · desde 01:33 · rama `conso/vista-comparativa`
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
