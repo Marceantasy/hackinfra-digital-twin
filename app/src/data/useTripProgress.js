@@ -10,18 +10,17 @@ const MARGIN_S = 3;
 const OFFLINE_TICK_MS = 100;
 
 export function useTripProgress(result, frame, { playing = true, speed = 1 } = {}) {
-  const [phase, setPhase] = useState(null); // null | 'en-ruta' | 'llego'
-  const [offT, setOffT] = useState(0);
-  const seen = useRef(false);
+  // La fase y el reloj se guardan junto al resultado al que pertenecen: si llega un resultado nuevo, se parte
+  // de cero en el mismo render (sin arrastrar el reloj ni la fase del viaje anterior).
+  const initialPhase = result ? (result.injected || result.estimate ? 'en-ruta' : 'llego') : null;
+  const [st, setSt] = useState({ result: null, phase: null, t: 0 });
+  const cur = st.result === result ? st : { result, phase: initialPhase, t: 0 };
+  const { phase, t: offT } = cur;
+  const seen = useRef({ result: null, value: false });
   const clock = useRef({ playing, speed });
   clock.current = { playing, speed };
 
-  useEffect(() => {
-    seen.current = false;
-    setOffT(0);
-    setPhase(result ? (result.injected || result.estimate ? 'en-ruta' : 'llego') : null);
-  }, [result]);
-
+  // Sin API: reloj propio (× velocidad, detenido en pausa) hasta T_real.
   useEffect(() => {
     if (!result?.estimate || phase !== 'en-ruta') return undefined;
     let last = performance.now();
@@ -30,25 +29,27 @@ export function useTripProgress(result, frame, { playing = true, speed = 1 } = {
       const { playing: on, speed: s } = clock.current;
       const dt = ((now - last) / 1000) * (on ? s : 0);
       last = now;
-      setOffT((t) => t + dt);
+      setSt((prev) => {
+        const base = prev.result === result ? prev : { result, phase: 'en-ruta', t: 0 };
+        if (base.phase !== 'en-ruta') return base;
+        const t = base.t + dt;
+        return { result, phase: t >= result.t_real_s ? 'llego' : 'en-ruta', t };
+      });
     }, OFFLINE_TICK_MS);
     return () => clearInterval(id);
   }, [result, phase]);
 
-  useEffect(() => {
-    if (result?.estimate && phase === 'en-ruta' && offT >= result.t_real_s) setPhase('llego');
-  }, [offT, phase, result]);
-
+  // En vivo: llegó cuando sale de los frames, o ya pasó su T_real (respaldo por si nunca se vio en un frame).
   useEffect(() => {
     if (!result || phase !== 'en-ruta' || !frame || result.estimate) return;
+    if (seen.current.result !== result) seen.current = { result, value: false };
     const inFrame = frame.vehicles?.some((v) => v.id === result.vehicle_id);
-    if (inFrame) seen.current = true;
+    if (inFrame) seen.current.value = true;
     const end = (result.t_start ?? 0) + (result.t_real_s ?? 0) + MARGIN_S;
-    if ((seen.current && !inFrame) || frame.t >= end) setPhase('llego');
+    if ((seen.current.value && !inFrame) || frame.t >= end) setSt({ result, phase: 'llego', t: 0 });
   }, [frame, phase, result]);
 
-  // Sin resultado (p. ej. "Otro viaje" mientras va en camino) no hay nada que seguir: en ese render
-  // `phase` todavía puede valer 'en-ruta' porque el efecto que la reinicia corre después.
+  // Sin resultado (p. ej. "Otro viaje" mientras va en camino) no hay nada que seguir.
   if (!result) return { phase: null, elapsed: null, ghost: null };
   if (result.estimate) {
     const pos = phase === 'en-ruta' ? positionAt(result.timeline, offT) : null;
