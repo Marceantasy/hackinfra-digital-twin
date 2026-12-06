@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sim.demand import Router
-from sim.emergency import BG_WINDOW_S, MAX_TRIP_S, _background_stats, inject_vehicle, plan_route
+from sim.emergency import BG_WINDOW_S, MAX_TRIP_S, background_stats, inject_vehicle, plan_route
 from sim.engine import Simulation
 from sim.network import Network
 
@@ -66,7 +66,7 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
         cross_q.append(_queue(sc, corridor.cross))
         route_q.append(_queue(sc, corridor.route))
         net_q.append(_queue(sc, all_edges))
-    background = _background_stats(sc, t0, t0 + window_s)
+    background = background_stats(sc, t0, t0 + window_s)
     releases = sum(1 for r in sc.gridlock_releases[n_rel0:] if r[0] <= t0 + window_s)
     while sc.vehicles[vid].t_end is None and sc.t < t0 + MAX_TRIP_S:
         sc.run(sc.t + 60)

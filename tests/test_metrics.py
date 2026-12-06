@@ -48,3 +48,14 @@ def test_summarize_pareado_y_no_llegadas():
     assert base["not_arrived"] == 1 and meta["not_arrived"] == 1
     assert prio["delay_vs_base_s"] == -80.0, "solo el par donde llegaron ambas"
     assert prio["cross_queue_vs_base_pct"] == 25.0
+
+
+def test_trayectos_siguen_la_avenida_y_no_se_repiten():
+    from sim.sweep import corridor_endpoints, default_trips
+    sc = _sc()
+    ends = {sense: (o, d) for sense, o, d in corridor_endpoints(sc.net, "Central")}
+    assert ends == {"O→P": ("n10", "n12"), "P→O": ("n12", "n10")}
+    trips = default_trips(sc.net, sc.router, n_random=0, name_key="Central", label="Central")
+    assert [t[0] for t in trips] == ["Central O→P", "Central P→O"]
+    pairs = [(o, d) for _, o, d in trips]
+    assert len(pairs) == len(set(pairs))

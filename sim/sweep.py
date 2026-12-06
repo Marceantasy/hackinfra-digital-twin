@@ -17,31 +17,53 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
+import networkx as nx
+
 from sim import emergency
 from sim.metrics import corridor_of, measure_strategy
 from sim.network import Network
 from sim.scenario import ROOT, build_scenario
 
 
-def default_trips(net: Network, router, n_random: int = 2, seed: int = 0) -> list[tuple[str, str, str]]:
-    """Av. Irarrázaval de punta a punta en ambos sentidos (si existe) + trayectos aleatorios largos fijos."""
-    trips = []
-    corr = [e for e in net.edges.values() if "Irarr" in net.names.get(e.id, "")]
-    if corr:
-        west = min(corr, key=lambda e: net.node_xy[e.u][0]).u
-        east = max(corr, key=lambda e: net.node_xy[e.v][0]).v
-        for o, d, name in ((west, east, "Irarrázaval O→P"), (east, west, "Irarrázaval P→O")):
-            if router.route(o, d):
-                trips.append((name, o, d))
+def corridor_endpoints(net: Network, name_key: str = "Irarr") -> list[tuple[str, str, str]]:
+    """Extremos de la cadena continua más larga de arcos cuyo nombre contiene `name_key`, en cada sentido.
+    Así el trayecto sigue la avenida aunque sus arcos no formen una sola línea (PR #14, observación del critic)."""
+    g = nx.DiGraph()
+    for e in net.edges.values():
+        if name_key in net.names.get(e.id, ""):
+            g.add_edge(e.u, e.v, w=e.length_m)
+    best = {"O→P": (0.0, None, None), "P→O": (0.0, None, None)}
+    for src in sorted(g.nodes):
+        for dst, length in nx.single_source_dijkstra_path_length(g, src, weight="w").items():
+            sense = "O→P" if net.node_xy[dst][0] > net.node_xy[src][0] else "P→O"
+            if length > best[sense][0]:
+                best[sense] = (length, src, dst)
+    return [(sense, o, d) for sense, (_, o, d) in best.items() if o is not None]
+
+
+def route_share(net: Network, route: list[str], name_key: str) -> float:
+    total = sum(net.edges[e].length_m for e in route)
+    on = sum(net.edges[e].length_m for e in route if name_key in net.names.get(e, ""))
+    return round(100 * on / total, 1) if total else 0.0
+
+
+def default_trips(net: Network, router, n_random: int = 2, seed: int = 0,
+                  name_key: str = "Irarr", label: str = "Irarrázaval") -> list[tuple[str, str, str]]:
+    """La avenida de punta a punta en ambos sentidos (si existe) + trayectos aleatorios largos, fijos y sin repetir."""
+    trips = [(f"{label} {sense}", o, d) for sense, o, d in corridor_endpoints(net, name_key) if router.route(o, d)]
+    seen = {(o, d) for _, o, d in trips}
     rng = random.Random(seed)
     nodes = sorted(net.node_xy)
     target, tries, k = len(trips) + n_random, 0, 0
     while len(trips) < target and tries < 5000:
         tries += 1
         o, d = rng.sample(nodes, 2)
+        if (o, d) in seen:
+            continue
         r = router.route(o, d)
         if r and sum(net.edges[e].length_m for e in r) > 1000:
             k += 1
+            seen.add((o, d))
             trips.append((f"aleatorio {k}", o, d))
     return trips
 
@@ -54,10 +76,13 @@ def run_sweep(data_dir: Path, demands: list[float], seeds: list[int], t0: float,
             sc = build_scenario(data_dir, demand_mult=mult, period=period, seed=seed, horizon_s=t0 + 3600)
             sc.sim.run(t0)
             for name, o, d in default_trips(sc.net, sc.router):
-                corridor = corridor_of(sc.net, sc.router.route(o, d))
+                base_route = sc.router.route(o, d)
+                corridor = corridor_of(sc.net, base_route)
+                share = route_share(sc.net, base_route, "Irarr")
                 for st in strategies:
                     r = measure_strategy(sc.sim, sc.net, sc.router, corridor, o, d, st, vehicle_type)
-                    rows.append({"demand_mult": mult, "seed": seed, "trip": name, **r})
+                    rows.append({"demand_mult": mult, "seed": seed, "trip": name,
+                                 "base_route_on_irarrazaval_pct": share, **r})
     return rows
 
 
@@ -87,7 +112,8 @@ def summarize(rows: list[dict]) -> tuple[list[dict], dict]:
             "cross_queue_max_vs_base": round(mean(r["cross_queue_max"] - x["cross_queue_max"] for r, x in zip(rs, b)), 1),
             "gridlock_releases": round(mean(r["gridlock_releases"] for r in rs), 1),
         })
-    meta = {"runs": len(rows), "not_arrived": sum(1 for r in rows if not r["arrived"])}
+    meta = {"runs": len(rows), "not_arrived": sum(1 for r in rows if not r["arrived"]),
+            "trip_share": {r["trip"]: r.get("base_route_on_irarrazaval_pct") for r in rows}}
     return out, meta
 
 
@@ -105,8 +131,12 @@ def to_markdown(summary: list[dict], meta: dict, args: argparse.Namespace, secs:
         "mismo estado de tráfico. Ventana de medición: 900 s desde que sale la emergencia. "
         "Transversales = accesos que llegan a los cruces de la ruta base sin ser parte de ella.",
         "",
-        "Demora de la emergencia: promedio de las que llegaron (por eso puede no ser comparable entre filas si "
-        "llegaron conjuntos distintos); **Δ vs base: solo pares donde llegaron ambas** (es la cifra a citar).",
+        "**Cómo se calcula cada columna:**",
+        "- *Demora emergencia*: promedio de las que llegaron (puede no ser comparable entre filas si llegaron conjuntos distintos).",
+        "- *Δ vs base* (emergencia): **media de las diferencias pareadas**, solo en los pares donde llegaron ambas; "
+        "las corridas en que alguna no llegó quedan fuera y se cuentan en *No llegaron*. Es la cifra a citar.",
+        "- *Δ demora fondo* y *Δ cola transversales* (%): **cociente de sumas** (Σ estrategia / Σ base − 1) sobre todas las corridas del grupo.",
+        "- *Δ pendientes fondo* y *Δ cola máx. transversales*: media de las diferencias pareadas.",
         "",
         "| Demanda | Estrategia | No llegaron (de n) | Demora emergencia | Δ vs base | Δ demora fondo | Δ pendientes fondo | Cola media transversales | Δ cola transversales | Δ cola máx. transversales | Entradas forzadas |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
@@ -117,6 +147,8 @@ def to_markdown(summary: list[dict], meta: dict, args: argparse.Namespace, secs:
             f"{f(s['bg_total_delay_vs_base_pct'], ' %')} | {f(s['bg_pending_vs_base'], '')} | {s['cross_queue_mean']} veh | "
             f"{f(s['cross_queue_vs_base_pct'], ' %')} | {f(s['cross_queue_max_vs_base'], ' veh')} | {s['gridlock_releases']} |")
     lines += ["", f"Emergencias que no llegaron en {emergency.MAX_TRIP_S:.0f} s: {meta['not_arrived']}.",
+              "", "Trayectos (ruta base, % del largo sobre Av. Irarrázaval): "
+              + ", ".join(f"{k} {v} %" for k, v in meta.get("trip_share", {}).items()) + ".",
               "", "Las entradas forzadas son del anti-bloqueo (PR #11) y son una limitación del modelo.", ""]
     return "\n".join(lines)
 
