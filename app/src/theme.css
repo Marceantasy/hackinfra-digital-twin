@@ -318,3 +318,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
 }
+
+/* 5 estrategias en una línea: sin cortes de palabra y con menos relleno */
+.segmented button { white-space: nowrap; }
+.segmented--wide button { padding: 0 4px; }

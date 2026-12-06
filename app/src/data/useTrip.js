@@ -15,6 +15,7 @@ export const STRATEGIES = [
   { value: 'base', label: 'Sin prioridad', short: 'Base' },
   { value: 'prioridad', label: 'Prioridad semafórica', short: 'Prioridad' },
   { value: 'ruteo', label: 'Ruteo inteligente', short: 'Ruteo' },
+  { value: 'ruteo_prioridad', label: 'Ruteo + prioridad', short: 'Ruteo+P' },
   { value: 'ola_verde', label: 'Ola verde', short: 'Ola verde', disabled: true },
 ];
 

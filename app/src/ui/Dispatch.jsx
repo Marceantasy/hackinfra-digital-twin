@@ -6,6 +6,7 @@ const HELP = {
   base: 'La emergencia espera en los rojos y en las filas como cualquier auto: el escenario actual.',
   prioridad: 'Cada semáforo de la ruta le da verde anticipado al acercarse y luego vuelve a su ciclo.',
   ruteo: 'Elige la ruta con A* según las colas del momento, en vez del camino más corto.',
+  ruteo_prioridad: 'Combina las dos: ruta con A* según las colas del momento y prioridad semafórica en cada cruce (decisión 0015).',
   ola_verde: 'Desfases coordinados a lo largo del corredor (Fase 4).',
 };
 
