@@ -151,3 +151,17 @@ def test_estrategia_prioridad_vaciado_en_escenario():
     assert vac["route"] == prio["route"]
     assert vac["t_real_s"] is not None and vac["delay_s"] <= prio["delay_s"] + 1e-6
     assert vac["preempted_signals"]
+
+
+def test_la_extension_solo_deja_pasar_los_movimientos_de_la_fase_alargada():
+    """Un acceso con dos fases (a→b en la 1ª, a→e en la 3ª): el alargue de la 1ª no libera a→e."""
+    edges = [Edge("a", "m0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 700, 1, 50),
+             Edge("c", "m1", "n1", 140, 1, 50), Edge("d", "n1", "n3", 140, 1, 50),
+             Edge("e", "n1", "n4", 140, 1, 50)]
+    sig = Signal("n1", 100, [(40, {("a", "b")}), (30, {("c", "d")}), (30, {("a", "e")})])
+    sim = Simulation(edges, {"n1": sig})
+    sim.dose_compensation = False
+    sim._compensate(("a", "b"), 0.5, 90.0)  # 20 s más para a→b: verde hasta 60
+    left = sim.add_vehicle(["a", "e"], t=35)  # llega a la línea a ~45 s: a→e no tiene verde hasta el 70
+    sim.run(400)
+    assert sim.vehicles[left].edge_log[0][2] >= 70 - 0.01

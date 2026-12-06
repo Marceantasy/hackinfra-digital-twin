@@ -38,3 +38,7 @@ descartada (`dose=`) y para reproducir los experimentos.
 - Simplificaciones (`SUPUESTO`): el alargue se suma al verde sin adelantar el inicio; la ruta se fija al salir; k y w se
   eligieron con los mismos datos que se midieron; no se probó con `ruteo_prioridad`.
 - Numeración: si otra decisión ya tomó el 0018, renumerar al mergear.
+- El alargue deja pasar solo los movimientos con verde en la fase alargada, no todo el acceso (corregido tras la
+  revisión: antes, en `data/demo` pasaban movimientos de otra fase en 21 de 46 semáforos; en `data/`, 0 de 70). Con los
+  70 semáforos reales las cifras no cambian (re-medido: k=5, w=0,6, 8 semillas, punta calibrada −5,3 s de promedio,
+  mediana −1,6 s, red +0,42 %).

@@ -383,7 +383,9 @@ class Simulation:
         sig = self.signals.get(edge.v)
         pre = self.preempt.get(edge.v)
         extended, hold = self._extensions(edge.v) if pre is None and edge.v in self.comp else ({}, None)
-        if hold is not None and eid not in extended:  # otro acceso tiene el verde alargado (o hay despeje)
+        # el alargue solo deja pasar los movimientos que tienen verde en la fase alargada (no todo el acceso)
+        ext_ok = any(sig._in_phase(mov, i) for i in extended.get(eid, ()))
+        if hold is not None and not ext_ok:  # otro acceso (u otro movimiento) tiene el verde alargado, o hay despeje
             self._push(hold, "try", (eid,))
             return
         if pre is not None:
@@ -394,7 +396,7 @@ class Simulation:
             if self.t + EPS < p_start:  # acceso de la emergencia: verde tras el despeje
                 self._push(p_start, "try", (eid,))
                 return
-        elif sig is not None and eid not in extended and not sig.allows(mov, self.t):
+        elif sig is not None and not ext_ok and not sig.allows(mov, self.t):
             tg = sig.next_green(mov, self.t)
             if tg is None:
                 raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
@@ -577,8 +579,8 @@ class Simulation:
                 if eid in sig._in_edges[i] and self.t <= end < until:
                     self._push(end + EPS, "try", (eid,))
 
-    def _extensions(self, node: str) -> tuple[dict[str, float], float | None]:
-        """Estado de las extensiones del cruce ahora: (accesos con verde alargado -> fin del alargue,
+    def _extensions(self, node: str) -> tuple[dict[str, list[int]], float | None]:
+        """Estado de las extensiones del cruce ahora: (accesos con verde alargado -> fases que se alargan,
         hasta cuándo esperan los demás, que incluye el despeje posterior)."""
         sig, active, hold = self.signals[node], {}, None
         x = (self.t - sig.offset_s + EPS) % sig.cycle_s
@@ -601,7 +603,7 @@ class Simulation:
                 if length <= 0 or since_end >= length + clearance - 1e-3:
                     continue
                 if since_end < length - 1e-3:
-                    active[eid] = self.t - since_end + length
+                    active.setdefault(eid, []).append(i)
                 hold = max(hold or 0.0, self.t - since_end + length + clearance)
         return active, hold
 
