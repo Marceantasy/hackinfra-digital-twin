@@ -7,7 +7,8 @@
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
-  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad` y `ruteo` (`ola_verde` → 501).
+  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad`, `ruteo` y
+  `ruteo_prioridad` (`ola_verde` → 501).
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -34,7 +35,7 @@ MOCK = ROOT / "data" / "mock"
 TICK_S = float(os.environ.get("SIM_TICK_S", 0.25))  # segundos de reloj entre pasos/frames
 CHUNK_S = 900.0  # bloque de demanda agendada (15 min simulados)
 
-Strategy = Literal["base", "prioridad", "ruteo", "ola_verde"]
+Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
 
 
