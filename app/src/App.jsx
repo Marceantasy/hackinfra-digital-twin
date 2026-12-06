@@ -8,6 +8,8 @@ import CompareStage from './ui/CompareStage.jsx';
 import CompareCard from './ui/CompareCard.jsx';
 import { useTripProgress } from './data/useTripProgress.js';
 import { useFleet } from './data/useFleet.js';
+import { useScenarios } from './data/scenarios.js';
+import { CaseBanner } from './ui/Cases.jsx';
 import { VEHICLES } from './data/useTrip.js';
 import { mmss } from './ui/format.js';
 
@@ -24,6 +26,8 @@ export default function App() {
   const compare = Boolean(r && trip.baseResult);
   // Varias emergencias en la red (C1): estado de cada una en el frame actual.
   const fleet = useFleet(trip, sim.frame, sim.network);
+  // Casos borde con un clic (C2).
+  const cases = useScenarios(sim, trip);
   const loading = trip.status === 'loading';
 
   return (
@@ -53,9 +57,10 @@ export default function App() {
         {compare && progress.phase === 'llego' && baseProgress.phase === 'llego' && !loading && (
           <CompareCard trip={trip} network={sim.network} />
         )}
+        <CaseBanner cases={cases} />
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
-      <Rail sim={sim} trip={trip} fleet={fleet} onHighlight={setHighlightId} />
+      <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} onHighlight={setHighlightId} />
     </div>
   );
 }
