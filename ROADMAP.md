@@ -107,7 +107,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [ ] Agente (LLM Mistral) que regula los semáforos para despejar el paso a la ambulancia, recibiendo la recomendación del algoritmo; compararlo con las estrategias actuales (`sim/`) · 🔒 **Mario** (agente) · desde 23:50 · rama `mario/agente-semaforos`
 - [x] Luces coherentes en el mapa: la emergencia nunca se ve pasando en rojo (el mapa muestra el verde de la prioridad y el dibujo no cruza tarde) · ✅ **Marcelo** · 01:28 · PR #29 (240/242 pasos en verde)
 - [x] 🚑 Hotfix: el bucle en vivo moría (y /trip fallaba) si se movía el slider durante el precalentamiento · ✅ **Marcelo** · 01:50 · PR #32
-- [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen · 🔒 **Conso** (agente) · desde 01:33 · rama `conso/vista-comparativa`
+- [x] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen · ✅ **Conso** · 02:09 · PR #31
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
