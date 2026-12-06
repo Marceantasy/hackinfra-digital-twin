@@ -20,8 +20,8 @@ export default function ImpactBar({ impact }) {
         </span>
       </div>
       {!neg && hi >= 0.5 && (
-        <p className="impactbar__note" title="Supervivencia en paro cardiorrespiratorio: −7 a −10 % por minuto sin atención (research/problema.md)">
-          ≈ +{lo.toFixed(0)}–{hi.toFixed(0)} % de supervivencia por despacho en un paro cardíaco
+        <p className="impactbar__note" title="En un paro cardiorrespiratorio, cada minuto sin atención reduce la probabilidad de sobrevivir entre 7 y 10 % (research/problema.md)">
+          En un paro cardíaco, cada minuto resta 7–10 % de supervivencia: este ahorro promedio evita ≈ {lo.toFixed(0)}–{hi.toFixed(0)} % de esa caída por despacho
         </p>
       )}
       <button type="button" className="impactbar__reset" onClick={impact.reset} aria-label="Reiniciar el contador">
