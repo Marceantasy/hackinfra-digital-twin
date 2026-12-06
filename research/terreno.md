@@ -7,9 +7,9 @@
 | Sistema GPS (Palm Beach, Florida) | **USD 4.000 por cruce + USD 2.000 por vehículo** | [USDOT ITS](https://www.itskrs.its.dot.gov/its/benecost.nsf/ID/ed6eebfbdc56ecf4852570ba0075d8d7) |
 
 **Estimación para nuestro caso (`SUPUESTO`, sin instalación local ni IVA):**
-- Av. Irarrázaval dentro del área: **23 cruces con semáforo** × USD 4.000 ≈ **USD 92.000**.
-- Flota cercana (ver `bases-emergencia.md`): p. ej. 10 vehículos × USD 2.000 = USD 20.000.
-- Total del orden de **USD 110.000 (~CLP 100 millones)**, sin contar la integración con el sistema central.
+- Av. Irarrázaval dentro del área: **24 nodos con semáforo** (OSM, decisión 0007 y `research/comparacion-areas.md`) × USD 4.000 ≈ **USD 96.000**. Pueden ser menos cruces reales, porque algunas intersecciones grandes tienen 2 nodos con semáforo a pocos metros.
+- Flota cercana (ver [`bases-emergencia.md`](bases-emergencia.md): 1.ª, 2.ª y 5.ª Cía. de Bomberos de Ñuñoa dentro del área, más ambulancias): p. ej. 10 vehículos × USD 2.000 = USD 20.000 (`SUPUESTO`, el número de vehículos no tiene fuente).
+- Total del orden de **USD 115.000 (~CLP 105 millones)**, sin contar la integración con el sistema central.
 - **Variante sin hardware en los vehículos:** la prioridad se puede activar desde la central con el GPS que ya tienen las ambulancias (como propone la UOCT de Concepción), sin emisores por vehículo.
 
 ## Quién decide y autoriza
@@ -17,7 +17,7 @@
 |---|---|---|
 | **UOCT** (Unidad Operativa de Control de Tránsito, MTT) | Opera y programa los semáforos de las vías no concesionadas del Gran Santiago. Sería quien implementa la prioridad en su sistema central | [ChileAtiende, información de tránsito](https://chileatiende.gob.cl/fichas/4426-informacion-de-transito-de-santiago); [Guía ciudadana MTT](https://www.transporteinforma.cl/content/uploads/2025/09/Guia-ciudadana-para-conocer-sobre-la-gestion-de-transito.pdf) |
 | **MTT / Subsecretaría de Transportes** | Regula. Ya autoriza a los vehículos de emergencia a usar las vías exclusivas de buses | [BCN, resolución vías exclusivas](https://www.bcn.cl/leychile/navegar?idNorma=258205) |
-| **Municipalidad de Ñuñoa** | Dueña de la vialidad local; coordina obras y permisos en la calzada | — |
+| **Municipalidad de Ñuñoa** | Administra la vialidad local y autoriza obras en la calzada (`SUPUESTO`: rol general de los municipios, sin fuente específica para este caso) | — |
 | **SAMU / Servicio de Salud y Cuerpo de Bomberos de Ñuñoa** | Usuarios: aportan el GPS de la flota y los despachos | [Bomberos de Ñuñoa: 11 compañías](https://www.emol.com/noticias/Nacional/2024/08/22/1140466/polemica-medidas-bomberos-nunoa.html) |
 
 ## Incentivos y concesiones
@@ -27,5 +27,5 @@
 
 ## Piloto propuesto
 1. Simular en el gemelo la avenida y la flota reales (hecho).
-2. Piloto en los 23 cruces de Irarrázaval con prioridad activada desde la central de la UOCT usando el GPS del SAMU (sin hardware en los vehículos).
+2. Piloto en los cruces semaforizados de Irarrázaval (24 nodos) con prioridad activada desde la central de la UOCT usando el GPS del SAMU (sin hardware en los vehículos).
 3. Medir antes y después: tiempo de llegada, colas de las transversales, reclamos.
