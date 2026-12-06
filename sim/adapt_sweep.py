@@ -15,6 +15,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+from sim import engine
 from sim.dose_sweep import SCENARIOS, build
 from sim.metrics import corridor_of, measure_strategy
 from sim.scenario import ROOT
@@ -44,8 +45,14 @@ def main() -> None:
     ap.add_argument("--trips", type=int, nargs="+", default=[0, 1, 2, 3])
     ap.add_argument("--margins", type=float, nargs="+", default=[0.0, 3.0, 6.0])
     ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--uncert", type=float, default=None, help="ADAPT_UNCERT: margen extra por segundo que falta (E1)")
+    ap.add_argument("--no-rearm", action="store_true", help="desactiva el recálculo del verde en cada tramo (E1)")
     ap.add_argument("--csv", required=True)
     a = ap.parse_args()
+    if a.uncert is not None:  # los procesos hijos (fork) heredan estos valores
+        engine.ADAPT_UNCERT = a.uncert
+    if a.no_rearm:
+        engine.ADAPT_REARM = False
     jobs = list(itertools.product(a.scenarios, a.seeds, a.trips))
     start, rows = time.perf_counter(), []
     with ProcessPoolExecutor(a.jobs) as pool:

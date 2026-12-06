@@ -1,6 +1,6 @@
 # STATE: mario/jit-margen
 
-- **Actualizado:** 03:35 (dom 6 dic)
+- **Actualizado:** 04:35 (dom 6 dic)
 - **Persona:** Mario (con agente)
 - **Tarea (ROADMAP):** Fase 4b · E1 (verde anticipado justo a tiempo)
 - **Estado:** en curso
@@ -10,9 +10,7 @@
 - Claim de E1 en `main`; worktree creado.
 
 ## En curso / sigue
-- Medir (corredor de B2) margen fijo vs. margen creciente con error de ETA proporcional a la distancia.
-- Recalcular `t_set` al entrar a cada cuadra y al llegar a la línea (con generación de eventos para no duplicarlos).
-- Dejar el resultado en la decisión 0020 o en una nueva si cambia el margen por defecto.
+- Implementado y medido (0020, sección E1): margen 9 + 0,05·falta y recálculo por tramo. Falta: PR y critic.
 
 ## Archivos y carpetas que toco
 - `sim/engine.py` (`_adapt_set_time`, `_arm_adaptive`, `_on_adapt`), `sim/emergency.py` (margen), `tests/`, `research/`.
