@@ -18,7 +18,7 @@ function clock(t = 0) {
 function SourceBadge({ mode, link }) {
   let tone = 'sodio';
   let text = 'Buscando la API…';
-  if (mode === 'mock') text = 'Mock · contrato 0006';
+  if (mode === 'mock') text = 'Respaldo · sin API';
   if (mode === 'live') {
     if (link === 'open') [tone, text] = ['paso', 'En vivo · motor'];
     else if (link === 'retrying') [tone, text] = ['freno', 'Reconectando…'];
@@ -201,7 +201,7 @@ export default function Rail({ sim, trip, onHighlight }) {
           />
         </div>
         {!live && mode !== 'probing' && (
-          <p className="hint">Demanda y periodo reinician el motor: requieren la API en vivo.</p>
+          <p className="hint">Respaldo precalculado del motor (data/demo). Demanda y periodo requieren la API en vivo.</p>
         )}
       </section>
 

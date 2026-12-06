@@ -189,7 +189,9 @@ def sim_control(req: SimControl):
 
 
 @app.post("/trip")
-def trip(req: TripRequest):
+async def trip(req: TripRequest):
+    # async: corre en el mismo bucle que la simulación (_sim_loop). Como función síncrona FastAPI la
+    # ejecutaba en otro hilo y copiaba el estado mientras el bucle lo avanzaba (IndexError en el motor).
     try:
         return mgr.trip(req)
     except NotImplementedError as e:

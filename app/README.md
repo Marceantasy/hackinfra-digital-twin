@@ -13,7 +13,8 @@ npm run dev          # http://localhost:5173
 
 **Fuente de datos:**
 - Si la API responde en `http://localhost:8000` (`uvicorn api.main:app --port 8000` en la raíz), el mapa usa `GET /network` y el WebSocket `/sim/stream` (**en vivo**).
-- Si no responde, reproduce en bucle los mocks del contrato 0006 (`data/mock/network.geojson` y `frames.jsonl`).
+- Si no responde, reproduce en bucle el respaldo precalculado del recorte de la demo (`data/demo/network.geojson` y `frames.jsonl`, generados con el motor real por `data/build_demo.py`). El despacho sin API sigue respondiendo con `data/mock/trip_results.json`.
+- Para la demo, levanta la API con el recorte: `DATA_DIR=data/demo uvicorn api.main:app --port 8000` (decisión 0016).
 - Para forzar una fuente: `?fuente=mock` o `?fuente=vivo`. Para otra URL de la API: `VITE_API_URL=http://... npm run dev` (y opcionalmente `VITE_WS_URL=ws://.../sim/stream`; por defecto se deriva de `VITE_API_URL`).
 
 La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así que solo funcionan en vivo. Play/pausa y la velocidad llaman a `POST /sim/control`.
@@ -35,6 +36,7 @@ La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así 
 ## Diseño
 Sigue la skill `interface-design` (`.claude/skills/interface-design/`). La dirección es una sala de control de tránsito de noche: fondo de asfalto cálido, un solo acento (luz de sodio) y las calles que se encienden de tiza a rojo de freno a medida que se llenan. Fuente Barlow (inspirada en la señalética vial). La profundidad se marca solo con bordes y el espaciado usa una base de 4 px.
 
+- En el mapa, los semáforos a menos de 35 m se dibujan como un solo ícono por cruce (`CLUSTER_M` en `src/data/network.js`, igual que en `data/build_demo.py`).
 - `SUPUESTO`: se cuenta un arco como "saturado" con ocupación ≥ 85 % (`src/map/colors.js`).
 - Los clics para elegir A/B se escuchan en el contenedor del mapa y no con `onClick` de deck.gl, porque su reconocedor de gestos perdía clics mientras llegaban frames.
 - Los sentidos de una calle de doble sentido se dibujan desplazados a su derecha (se maneja por la derecha en Chile).

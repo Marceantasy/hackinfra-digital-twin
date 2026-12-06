@@ -33,6 +33,8 @@ En **Windows** (sin `make`): `powershell -ExecutionPolicy Bypass -File scripts\d
 ## Correr
 ```bash
 uvicorn api.main:app --reload --port 8000   # API + simulación en vivo
+DATA_DIR=data/demo uvicorn api.main:app --port 8000   # la demo: recorte de Irarrázaval con un semáforo por cruce (decisión 0016)
+python data/build_demo.py                   # regenera data/demo/ (red recortada, semáforos, demanda y frames de respaldo)
 # usa data/ si existe data/network.geojson; si no, data/mock/ (o fija DATA_DIR=...)
 python -m sim.scenario --data data/mock --minutes 30 --out outputs/frames.jsonl   # simulación por CLI
 python data/mock/make_mocks.py              # regenera los mocks del contrato (decisión 0006)
