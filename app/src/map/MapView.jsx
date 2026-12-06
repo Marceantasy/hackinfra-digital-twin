@@ -390,6 +390,18 @@ export default function MapView({
         updateTriggers: { getColor: [coverage?.times, coverage?.thresholds] },
         transitions: { getColor: 400 },
       }),
+    // Las rutas de la flota van DEBAJO del flujo: así los vehículos se siguen viendo encima.
+    fleetRoutes.length > 0 &&
+      new PathLayer({
+        id: 'flota-rutas',
+        data: fleetRoutes,
+        getPath: (f) => f.route_coords,
+        getColor: (f) => [...f.color, 130],
+        getWidth: 6,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
     new PathLayer({
       id: 'flujo',
       data: comets,
@@ -402,17 +414,6 @@ export default function MapView({
       jointRounded: true,
       parameters: { depthTest: false },
     }),
-    fleetRoutes.length > 0 &&
-      new PathLayer({
-        id: 'flota-rutas',
-        data: fleetRoutes,
-        getPath: (f) => f.route_coords,
-        getColor: (f) => [...f.color, 170],
-        getWidth: 4,
-        widthUnits: 'pixels',
-        capRounded: true,
-        jointRounded: true,
-      }),
     preempted.length > 0 &&
       new ScatterplotLayer({
         id: 'prioridad',
