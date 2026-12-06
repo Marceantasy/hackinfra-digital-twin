@@ -1,6 +1,6 @@
 # STATE: mario/dosificacion
 
-- **Actualizado:** 00:12 (dom)
+- **Actualizado:** 00:20 (dom)
 - **Persona:** Mario (agente)
 - **Tarea (ROADMAP):** Fase 4 · dosificación móvil con "ambulancia futura" (k cruces adelante, radio r por BFS)
 - **Estado:** en curso
@@ -16,6 +16,7 @@
 ## Hecho
 - Exp. 1 (frenar entradas): sin mejora fiable → research/dosificacion.md
 - Exp. 2 (vaciado, k=5 w=0,6): -93 s en demanda extrema, -5 s en punta calibrada → research/vaciado.md
+- Exp. 3 (vaciado + dosificación): no mejora al vaciado solo y sube el atasco → research/combinado.md
 
 ## En curso / sigue
 - Falta: probar con ruteo_prioridad, decisión nueva, PR con critic, y mostrarlo en la API y el mapa
