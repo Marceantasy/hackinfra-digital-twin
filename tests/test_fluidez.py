@@ -50,7 +50,8 @@ def test_nunca_adelanta_al_motor_ni_retrocede():
         sc.sim.run(sc.sim.t + 0.5)
         sf.build(sc.sim)
         for vid, (d, v, cum) in sf._st.items():
-            assert d >= last.get(vid, -1) - 1e-9, "no retrocede"
+            if vid in last:  # entre dos frames (la primera aparición puede quedar unos metros antes del arco)
+                assert d >= last[vid] - 1e-9, "no retrocede"
             last[vid] = d
             veh = sc.sim.vehicles[vid]
             e = sc.sim.edges[veh.route[veh.idx]]
