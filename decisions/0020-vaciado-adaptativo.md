@@ -37,3 +37,26 @@ Margen elegido con semillas 1-4; evaluado con 5-12 (otras). Frente a `prioridad`
 - El mapa en vivo sigue mostrando la fase normal durante el verde forzado (pendiente de `sim/frames.py`).
 - Margen, `ADAPT_MAX_S` y `ADAPT_COOLDOWN_S` son SUPUESTOS ajustados con la demanda sintética calibrada.
 - Reproducir: `python -m sim.adapt_sweep --seeds 5 6 7 8 9 10 11 12 --scenarios calibrado general125 general150 avenida entradas --margins 9 --csv ...`
+
+## Actualización E1 (dom 6 dic, ~04:30): margen creciente y recálculo en cada tramo
+Dos cambios al `vaciado_adaptativo` (Fase 4b, E1; ver también 0022):
+- **Margen = `adapt` + `ADAPT_UNCERT` × (tiempo que falta)**, con `ADAPT_UNCERT` = 0,05 (SUPUESTO). Los cruces lejanos tienen una ETA más incierta, así que se pide con más holgura; los cercanos conservan los 9 s.
+- **Recálculo del `t_set`** al entrar a cada cuadra y al llegar a la línea (`ADAPT_REARM`). Antes solo se reprogramaba si la emergencia iba más lenta. Los eventos llevan una generación (`Vehicle.adapt_gen`) para no acumular duplicados.
+
+Medición (`research/jit-margen/*.csv`; `python -m sim.adapt_sweep --margins M --uncert U [--no-rearm]`; trips 0-3, `calibrado` y `general125`, 16 viajes por celda):
+
+| Variante | calibrado media (s) | general125 media (s) | general125 red vs `prioridad` |
+|---|---|---|---|
+| A: 9 fijo, sin recálculo (antes), semillas 5-8 | 1,1 | 54,3 | −20 210 s |
+| D: 9 fijo + recálculo | 1,1 | 53,5 | −20 262 s |
+| **E: 9 + 0,05·falta + recálculo (elegida)** | 1,1 | 51,2 | −20 064 s |
+| F: 6 + 0,05·falta | 1,3 | 54,1 | −20 074 s |
+| B: 3 + 0,10·falta | 1,3 | **84,1** | −13 730 s |
+| C: 0 + 0,15·falta | 3,6 | 80,4 | −23 545 s |
+
+Con otras semillas (9-12, no usadas para elegir): A 17,7 s → E 14,7 s en `general125` (red −13 525 → −12 159 s); en `calibrado` igual (0,9 s).
+
+Hallazgos:
+- **No bajar la base del margen.** Con 3 s o 0 s de base, los cruces cercanos quedan sin holgura y en congestión la ambulancia llega más tarde que la ETA (cota inferior): 54 → 84 s de demora media.
+- **Con ETA exacta (la del motor) la ganancia es pequeña** (dentro del ruido de 16 viajes). Donde sí se nota es con error de ETA proporcional a la distancia (corredor sintético, `tests/test_jit_margen.py`): con +25 % de error el recálculo baja la demora de 8,1 s a 2,9 s y el margen creciente a 0,3 s.
+- Costo: algo más de verde forzado en cruces lejanos (la red gana ~10 % menos en la 2.ª tanda de semillas).
