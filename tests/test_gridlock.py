@@ -69,10 +69,12 @@ def test_plazo_se_reinicia_si_hubo_espacio_durante_un_rojo():
 @pytest.mark.skipif(not (DATA / "network.geojson").exists(), reason="sin red real")
 def test_red_real_no_se_atasca():
     from sim.scenario import build_scenario, summary
-    sc = build_scenario(DATA, demand_mult=1.0, horizon_s=1800, seed=42)
+    # demanda saturada (150 % de la punta calibrada): es donde aparecían los bloqueos circulares
+    sc = build_scenario(DATA, demand_mult=1.5, horizon_s=1800, seed=42)
     sc.sim.run(2100)
     done_2100 = summary(sc.sim)["trips_completed"]
     sc.sim.run(3600)
     s = summary(sc.sim)
+    assert sc.sim.gridlock_releases, "el escenario sí ejercita la regla anti-bloqueo"
     assert s["trips_completed"] > done_2100 + 100, "sigue drenando después de que para la demanda"
     assert s["trips_pending"] < 0.05 * s["trips_started"]
