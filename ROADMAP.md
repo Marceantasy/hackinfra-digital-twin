@@ -172,6 +172,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · ✅ **Mario** (agente) · 06:37 · PR #52
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
+- [ ] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · 🔒 **Conso** (agente) · desde 06:38 · rama `conso/sin-impactbar`
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
 - [x] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`) · ✅ **Marcelo** · 01:33 · PR #30
 - [x] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`) · ✅ **Conso** (agente) · 00:21 · PR #22
