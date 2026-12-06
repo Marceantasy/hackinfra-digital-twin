@@ -30,7 +30,8 @@ SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
 GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
-GRIDLOCK_RELEASE_S = 120.0  # bloqueo por spillback más largo que esto ⇒ se fuerza la entrada (anti-bloqueo circular)
+# SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
+GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
 SPAWN_RETRY_S = 1.0
 EPS = 1e-9
 
@@ -236,6 +237,10 @@ class Simulation:
         veh = self.vehicles[edge.queue[0]]
         nxt = self.edges[veh.route[veh.idx + 1]]
         mov = (edge.id, nxt.id)
+        # el plazo anti-bloqueo cuenta tiempo continuo SIN espacio aguas abajo: si hay espacio, se reinicia
+        # (aunque la cabeza no pueda cruzar ahora por un rojo, un pare, un ceda el paso o una prioridad)
+        if veh.blocked_since is not None and self._has_room(nxt, veh):
+            veh.blocked_since = None
 
         sig = self.signals.get(edge.v)
         pre = self.preempt.get(edge.v)
@@ -263,13 +268,13 @@ class Simulation:
                 self._push(self.t + GIVE_WAY_RETRY_S, "try", (eid,))
                 return
         if not self._has_room(nxt, veh):  # spillback: espera aunque tenga verde
+            limit = self.gridlock_release_s
             if veh.blocked_since is None:
                 veh.blocked_since = self.t
-            limit = self.gridlock_release_s
+                if limit is not None:  # revisar de nuevo cuando venza el plazo, por si es un ciclo (1 evento por bloqueo)
+                    self._push(self.t + limit, "try", (eid,))
             if limit is None or self.t + EPS < veh.blocked_since + limit:
                 nxt.waiters.add(eid)
-                if limit is not None:  # revisar de nuevo cuando venza el plazo, por si es un ciclo
-                    self._push(veh.blocked_since + limit, "try", (eid,))
                 return
             # bloqueo demasiado largo (probable ciclo de arcos llenos): entra aunque exceda la capacidad
             self.gridlock_releases.append((self.t, nxt.id, veh.id))

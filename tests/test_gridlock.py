@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from sim.engine import GRIDLOCK_RELEASE_S, Edge, Simulation
+from sim.engine import GRIDLOCK_RELEASE_S, Edge, Signal, Simulation
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -46,6 +46,24 @@ def test_regla_no_actua_en_spillback_corto():
         sim.add_vehicle(["a", "b", "c"], t=k)
     sim.run(1000)
     assert len(sim.completed) == 10 and sim.gridlock_releases == []
+
+
+def test_plazo_se_reinicia_si_hubo_espacio_durante_un_rojo():
+    """Caso del critic (PR #11): v1 sin espacio de t≈10 a t=70; en t=70 se libera c pero n2 está en rojo
+    hasta t=200 y c se vuelve a llenar. El plazo debe contar desde t=200 (entrada forzada en t≈320), no desde t≈10."""
+    edges = [Edge("b", "n1", "n2", 140, 1, 50), Edge("e", "m1", "n2", 140, 1, 50),
+             Edge("c", "n2", "n3", 7, 1, 50), Edge("d", "n3", "n4", 140, 1, 50)]
+    sigs = {"n2": Signal("n2", 1000, [(70, {("b", "c")}), (130, {("e", "c")}), (800, {("b", "c")})]),
+            "n3": Signal("n3", 1000, [(70, set()), (2, {("c", "d")}), (928, set())])}
+    sim = Simulation(edges, sigs)
+    sim.add_vehicle(["c", "d"], t=0)  # X: ocupa c y espera el rojo en n3 hasta t=70
+    v1 = sim.add_vehicle(["b", "c", "d"], t=0)  # llega a n2 en t≈10, sin espacio en c
+    sim.add_vehicle(["e", "c", "d"], t=60)  # Y: vuelve a llenar c en t≈70 (n2 en verde para e→c)
+    sim.run(319)
+    assert not [r for r in sim.gridlock_releases if r[2] == v1], "no se fuerza antes de 120 s continuos sin espacio"
+    sim.run(400)
+    (t_forced, _, _), = [r for r in sim.gridlock_releases if r[2] == v1]
+    assert t_forced == pytest.approx(200 + GRIDLOCK_RELEASE_S, abs=0.5)
 
 
 @pytest.mark.skipif(not (DATA / "network.geojson").exists(), reason="sin red real")
