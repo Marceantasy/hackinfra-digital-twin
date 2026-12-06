@@ -27,6 +27,15 @@ Opción 2. Las emergencias que no logran el cruce quedan en una **cola de espera
 - Aplica a `prioridad` (`_maybe_preempt`) y al verde anticipado (`_on_adapt`). `force_green` (agente LLM) sigue
   devolviendo `False` si el cruce está ocupado; el agente reintenta por su cuenta.
 
+## Revisión (G4): el umbral para quitarle el cruce
+Con la regla de arriba, la que pedía primero se quedaba el cruce aunque la otra llegara antes por menos de `PREEMPT_CLEAR_S`
+(4 s). En la red real, en el escenario "dos ambulancias se cruzan" (llegan a ~16,1 y ~17,9 s a flujo libre), la que llegaba
+antes esperaba +5,8 s (la otra, +2,2 s si se ordenaba por ETA). Ahora quien pide le quita el cruce a la dueña **siempre que
+llegue antes**, con un margen de `PRIO_STEAL_MARGIN_S` = 0,5 s (SUPUESTO, solo evita oscilar en empates). En esa corrida el
+extra baja de +5,8 a +3,2 s; en una prueba de cruce en X con 1,9 s de ventaja, la segunda ya no espera (14,1 → 8,2 s) y la
+primera pierde 2,1 s en vez de 4. Test: `tests/test_dos_emergencias.py`. Sigue valiendo que la ETA es cota inferior (flujo
+libre): una emergencia atrapada en una fila puede "llegar antes" solo en el papel.
+
 ## Tolerancia de la ETA (B2)
 Medido en un corredor sintético de 2 semáforos con tráfico transversal, inyectando un error en la ETA
 (`Simulation.eta_error_s` = estimada − real; negativo = la emergencia llega tarde). 15 fases del ciclo, demora media de la ambulancia:
