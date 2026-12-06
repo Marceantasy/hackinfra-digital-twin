@@ -1,21 +1,21 @@
 # Pitch de 3 minutos
 
-> **LA FRASE:** *La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.*
+> **LA FRASE:** *La ambulancia de Luis cruza el taco de Ñuñoa en menos de tres minutos, y sin pasar ni un rojo.*
 
 Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y demo. De ahí salen también las **fuentes**, el
 **plan de demo** (sección C), el **plan B** y las **preguntas del jurado** (sección E): valen igual para esta versión.
 
 - **Persona:** Luis, paro cardíaco en Ñuñoa. Es **ilustrativo** (no es un caso real).
 - **Cifras:** [`docs/cifras.md`](../docs/cifras.md), red completa, tiempo total de viaje.
-- **Qué se cortó respecto de la de 4 min:** el detalle de OpenStreetMap, el «viernes malo», la cifra de los 10 viajes
-  pendientes en saturación (queda solo «un costo pequeño», con el número en la pregunta 3 del jurado) y el tercer paso de
+- **Qué se cortó respecto de la de 4 min:** el detalle de OpenStreetMap, las filas «en cada semáforo del camino», las cifras
+  del resto del tráfico (queda «no empeora», con los números en la pregunta 3 del jurado) y el tercer paso de
   «qué sigue» (turno SAMU).
 
 ---
 
 ## A. Guion con tiempos
 
-**Total: 346 palabras ≈ 2:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:55. Lo que va entre
+**Total: 344 palabras ≈ 2:39 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:54. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -26,15 +26,15 @@ minuto sin reanimación resta entre siete y diez por ciento de probabilidad de s
 Piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. En cada rojo, el chofer de su ambulancia elige: esperar, o cruzar y
 arriesgar un choque.
 
-### 2. Demo · 70 s + 15 s de espera · 153 palabras
+### 2. Demo · 70 s + 15 s de espera · 149 palabras
 
 [Pantalla: la app en vivo, red completa al 100 %.]
 
 Esto es Irarrázaval, con sus calles y semáforos reales. Lo que se mueve es nuestro simulador, calculando cada auto en vivo.
 
-[Clic en «Verde anticipado · ambulancia atrapada».]
+[Clic en «Verde anticipado · filas en la ruta».]
 
-Pongo el barrio al ciento cincuenta por ciento, y sale la ambulancia hacia Luis.
+Es la hora punta, con filas en el camino, y sale la ambulancia hacia Luis.
 
 Miren delante de ella: los semáforos se ponen verdes antes de que llegue. La fila alcanza a vaciarse, y la ambulancia pasa sin
 frenar.
@@ -47,30 +47,30 @@ Arriba, la de hoy. Abajo, la nuestra.
 
 [Slide 4.]
 
-En doce viajes con este taco: si respeta el rojo, tarda once minutos. La nuestra, tres. Y en hora punta, le ganamos
+Con el barrio saturado: si respeta el rojo, tarda más de diez minutos. La nuestra, menos de dos y medio. Y le ganamos
 incluso a la que cruza en rojo. Sin cruzar ninguno.
 
 [Slide 5.]
 
-¿Y el taco se va a otra calle? En hora punta, las colas de las transversales cambian menos de un uno por ciento. En saturación
-hay un costo pequeño, y lo mostramos: para eso sirve un gemelo digital.
+¿Y el taco se va a otra calle? No: el resto del tráfico no empeora. Las transversales cargan algo más en hora punta, y lo
+mostramos: para eso sirve un gemelo digital.
 
 ### 3. El agente · 30 s · 60 palabras
 
-Detrás hay un agente que gestiona los semáforos de la ruta y de las calles vecinas. No sigue un plan fijo: cada pocos
-segundos mira cómo viene el tráfico, decide qué semáforos cambiar y se reajusta cuando el tráfico reacciona. Cuando la ambulancia
-pasa, les devuelve el turno a las demás calles. Por eso el resto casi no lo nota.
+Detrás hay un agente que gestiona los semáforos de la ruta. No sigue un plan fijo: estima cuándo llega la ambulancia a cada
+semáforo y cuántos autos tiene delante, agenda cada verde y vuelve a calcular en cada cuadra. Si el verde normal ya alcanza, no
+le corta el turno a nadie. Por eso el resto del tráfico no empeora.
 
 ### 4. Qué sigue · 20 s · 36 palabras
 
 ¿Qué sigue? Llevarlo a la UOCT, que ya opera los semáforos desde una central. No es obra civil: es un GPS en la ambulancia y
 semáforos conectados. Y calibrarlo con conteos reales en un corredor piloto.
 
-### 5. La frase otra vez · 15 s · 33 palabras
+### 5. La frase otra vez · 15 s · 35 palabras
 
 La meta son ocho minutos. Y cada semáforo que la ambulancia no frena, la acerca.
 
-La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.
+La ambulancia de Luis cruza el taco de Ñuñoa en menos de tres minutos, y sin pasar ni un rojo.
 
 ---
 
@@ -94,7 +94,7 @@ Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B) y la misma presentaci
 ## C. Plan de demo
 
 El mismo de [`pitch.md`](pitch.md), sección C: red completa, velocidad 5×, demanda al 100 % y el caso «Verde anticipado ·
-ambulancia atrapada» corrido una vez antes y reiniciado. Con plan B (video y capturas) y la misma checklist antes de presentar.
+filas en la ruta» corrido una vez antes y reiniciado (no «ambulancia atrapada»: con la semilla del front pierde). Con plan B (video y capturas) y la misma checklist antes de presentar.
 
 En esta versión no hay frase de relleno larga: si la ambulancia tarda en llegar, se repite la idea de la copia exacta del
 tráfico («misma hora, mismos autos, misma fila») mientras se espera.
@@ -112,11 +112,11 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   | Sección | Meta | Palabras | Tiempo a 130 ppm |
   |---|---|---|---|
   | Problema | 30 s | 64 | 30 s |
-  | Demo | 70 s + 15 s | 153 | 71 s (+ ~15 s de espera) |
+  | Demo | 70 s + 15 s | 149 | 69 s (+ ~15 s de espera) |
   | El agente | 30 s | 60 | 28 s |
   | Qué sigue | 20 s | 36 | 17 s |
-  | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **180 s** | **346** | **≈ 160 s (2:40) + ~15 s de espera = 2:55** |
+  | La frase otra vez | 15 s | 35 | 16 s |
+  | **Total** | **180 s** | **344** | **≈ 159 s (2:39) + ~15 s de espera = 2:54** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».
@@ -127,5 +127,5 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
 ## E. Preguntas del jurado
 
 Las mismas 6 de [`pitch.md`](pitch.md), sección E (la 6: ¿el agente es inteligencia artificial?). En esta versión importa más la **pregunta 3** (¿el taco se va a otra calle?),
-porque el guion dice solo «un costo pequeño» en saturación: el número son unos 10 viajes de fondo más pendientes en 15 minutos,
-con la demora y las colas dentro de 1 %. Y la **pregunta 1**: a 150 % no le ganamos a la ambulancia que cruza en rojo.
+porque el guion dice solo que el resto del tráfico no empeora: la demora baja 0,2–1,4 %, en saturación quedan 6 viajes menos
+pendientes y las transversales suben hasta 3,7 % en punta. Y la **pregunta 1**: contra la que cruza en rojo ganamos 25–29 s.
