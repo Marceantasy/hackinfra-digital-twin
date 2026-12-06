@@ -223,6 +223,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 - [x] Corregir las cifras del pitch: la ganancia se mide en tiempo total de viaje (T_real), no solo en demora → `docs/cifras.md`, `docs/pitch-anticipada.html`, decisión 0028, `research/ganancia-por-pausa.csv` · ✅ **Mario** (agente) · PR #77
 - [x] Calibrar el A* de la `anticipada` (medido y desactivado); `base_rojo` pasa a la ruta A*; API y front comparan contra `base_rojo`; cifras regeneradas · ✅ **Mario** (agente) · PR #81
+- [ ] La propuesta pasa de `anticipada_ruteo` a `vaciado_adaptativo` (mejor en las 3 demandas con semillas nuevas): cifras, pitch, API y front · 🔒 **Mario** (agente) · desde 13:00 · rama `mario/propuesta-vaciado-adaptativo`
 
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
