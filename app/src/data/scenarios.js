@@ -12,6 +12,13 @@ const P = {
   alvaroPuga: [-70.60506, -33.45198], // Pedro de Valdivia / Álvaro Puga (norte del cruce)
   dubleAlmeyda: [-70.60519, -33.45564], // Pedro de Valdivia / Dublé Almeyda (sur del cruce)
   segundaCia: [-70.60892, -33.45264], // 2.ª Cía. Bomberos de Ñuñoa, Av. Antonio Varas 2778 (OSM)
+  // Extremos de los trayectos de sim/anticipada_casos.py (los nombres de research/anticipada-casos.md), en [lon, lat].
+  irarrazavalOesteExtremo: [-70.61247, -33.45326], // Irarrázaval, extremo oeste
+  irarrazavalEsteExtremo: [-70.59639, -33.45504], // Irarrázaval, extremo este
+  aleatorio1Origen: [-70.59741, -33.44933], // trayecto "aleatorio 1" (2,7 km), norte-este → sur-oeste
+  aleatorio1Destino: [-70.61172, -33.45766],
+  aleatorio2Origen: [-70.61113, -33.45222], // trayecto "aleatorio 2" (1,5 km), norte-oeste → sur-este
+  aleatorio2Destino: [-70.60573, -33.45888],
 };
 
 // wait: segundos simulados que se esperan antes de despachar ese paso (desde el paso anterior).
@@ -52,6 +59,43 @@ export const SCENARIOS = [
       { vehicleType: 'bomberos', strategy: 'anticipada_ruteo', from: P.segundaCia, to: P.suecia, compare: true, select: true },
     ],
   },
+  // Casos de la `anticipada` (research/anticipada-casos.md). El front compara contra la ruta de un GPS con tráfico y sin
+  // prioridad (decisión 0026), no contra la prioridad sola: aquí se muestra el contraste con el escenario actual, y el
+  // aporte aislado del verde anticipado está en el informe. `demand` reinicia la simulación con ese multiplicador. Medido en
+  // vivo el 6 dic con la semilla 42 (demora sin prioridad → con anticipada): control 4 s → 4 s; filas 238 s → 2 s; atrapada 135 s → 5 s.
+  {
+    id: 'ant-control',
+    title: 'Anticipada · sin fila (control)',
+    where: 'Irarrázaval, de este a oeste · punta observada',
+    demand: 0.55,
+    story:
+      'Punta observada y la avenida casi libre: no hay fila que vaciar, así que el verde anticipado no tiene nada que adelantar y el viaje demora lo mismo con o sin él. La anticipada no empeora cuando no hace falta.',
+    steps: [
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
+    ],
+  },
+  {
+    id: 'ant-filas',
+    title: 'Anticipada · filas en la ruta',
+    where: 'Trayecto de 2,7 km · demanda 100 %',
+    demand: 1.0,
+    story:
+      'Un viaje largo cruza varios semáforos con fila. Sin prioridad, la ambulancia espera cada fila completa; con el verde anticipado, cada semáforo empieza a vaciar su fila justo antes de que llegue, y la ruta evita las calles llenas. Se compara contra la ruta que haría un GPS con tráfico.',
+    steps: [
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.aleatorio1Origen, to: P.aleatorio1Destino, compare: true, select: true },
+    ],
+  },
+  {
+    id: 'ant-atrapada',
+    title: 'Anticipada · ambulancia atrapada',
+    where: 'Trayecto de 1,5 km · demanda 150 %',
+    demand: 1.5,
+    story:
+      'Con 150 % de demanda las calles están llenas y una ambulancia sin prioridad puede quedar atrapada cientos de segundos en filas que no avanzan. El verde anticipado vacía las filas de la ruta y de las calles de salida llenas antes de que llegue.',
+    steps: [
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.aleatorio2Origen, to: P.aleatorio2Destino, compare: true, select: true },
+    ],
+  },
 ];
 
 // Ejecuta un escenario: limpia el viaje mostrado, pone la simulación en marcha y despacha cada paso a su hora.
@@ -78,6 +122,11 @@ export function useScenarios(sim, trip) {
       const id = ++runId.current;
       trip.clear();
       setActive(sc);
+      // Los casos de la anticipada fijan la demanda: se reinicia con ese multiplicador (si ya es ese, no se toca).
+      if (sc.demand != null && sim.params?.demand_mult !== sc.demand) {
+        await sim.restart({ demand_mult: sc.demand });
+        if (runId.current !== id) return;
+      }
       setRunning(true);
       // together: todas parten en el mismo instante simulado (se despachan con la simulación en pausa).
       await sim.setPlaying(!sc.together);
@@ -91,7 +140,7 @@ export function useScenarios(sim, trip) {
       if (runId.current === id) setRunning(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sim.playing, sim.setPlaying, trip.clear, trip.launch],
+    [sim.playing, sim.setPlaying, sim.params, sim.restart, trip.clear, trip.launch],
   );
 
   const dismiss = useCallback(() => {
