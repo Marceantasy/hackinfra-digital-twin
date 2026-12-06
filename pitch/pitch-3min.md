@@ -15,7 +15,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 ## A. Guion con tiempos
 
-**Total: 346 palabras ≈ 2:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:55. Lo que va entre
+**Total: 351 palabras ≈ 2:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:57. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -55,9 +55,9 @@ incluso a la que cruza en rojo. Sin cruzar ninguno.
 ¿Y el taco se va a otra calle? En hora punta, las colas de las transversales cambian menos de un uno por ciento. En saturación
 hay un costo pequeño, y lo mostramos: para eso sirve un gemelo digital.
 
-### 3. El agente · 30 s · 60 palabras
+### 3. El agente · 30 s · 65 palabras
 
-Detrás hay un agente que gestiona los semáforos de la ruta. Ve venir la ambulancia, calcula cuándo llega a cada cruce contando
+Detrás hay un agente que gestiona los semáforos de la ruta y de las calles vecinas. Ve venir la ambulancia, calcula cuándo llega a cada cruce contando
 los autos que tiene delante, y abre el verde justo antes, para que la fila alcance a salir. Apenas pasa, les devuelve el verde a
 las demás calles. Por eso el resto del tráfico casi no lo nota.
 
@@ -113,10 +113,10 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   |---|---|---|---|
   | Problema | 30 s | 64 | 30 s |
   | Demo | 70 s + 15 s | 153 | 71 s (+ ~15 s de espera) |
-  | El agente | 30 s | 60 | 28 s |
+  | El agente | 30 s | 65 | 30 s |
   | Qué sigue | 20 s | 36 | 17 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **180 s** | **346** | **≈ 160 s (2:40) + ~15 s de espera = 2:55** |
+  | **Total** | **180 s** | **351** | **≈ 162 s (2:42) + ~15 s de espera = 2:57** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».

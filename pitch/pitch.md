@@ -16,7 +16,7 @@
 
 ## A. Guion con tiempos
 
-**Total: 483 palabras ≈ 3:43 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:58. Lo que va entre corchetes es una acción, no se dice.
+**Total: 486 palabras ≈ 3:44 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:59. Lo que va entre corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 69 palabras
 
@@ -58,14 +58,14 @@ Ahora, la pregunta del desafío: ¿le pasamos el taco a otra calle? Medimos las 
 cambian menos de un uno por ciento. En saturación sí hay un costo: unos diez autos más quedan sin terminar su viaje en quince
 minutos. Lo mostramos igual. Para eso sirve un gemelo digital: para ver el costo antes de instalar nada.
 
-### 3. El agente · 45 s · 91 palabras
+### 3. El agente · 45 s · 94 palabras
 
-Detrás hay un agente que gestiona los semáforos de la ruta.
+Detrás hay un agente que gestiona los semáforos de la ruta y de las calles vecinas.
 
 Ve venir la ambulancia y calcula cuándo llega a cada cruce, contando los autos que tiene delante. Abre el verde justo
 antes, para que la fila alcance a salir. Apenas pasa, les devuelve el verde a las demás calles.
 
-Si el verde llega con la ambulancia, es tarde: la fila sigue ahí. Si llega un minuto antes, castiga a la transversal por nada. El agente busca el momento justo, y por eso el resto del tráfico casi no lo nota.
+Si el verde llega con la ambulancia, es tarde: la fila sigue ahí. Si llega un minuto antes, castiga a la transversal por nada. Busca el momento justo, y por eso el resto del tráfico casi no lo nota.
 
 ### 4. Qué sigue · 30 s · 63 palabras
 
@@ -118,9 +118,11 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 - **Digo:** que en saturación hay un costo y que lo mostramos a propósito, porque para eso sirve el gemelo.
 
 ### Slide 6 · El agente
-- **Texto:** «Un agente que gestiona los semáforos.»
+- **Texto:** «Un agente que gestiona los semáforos.» Debajo: «Coordina los semáforos de la ruta y de las calles vecinas: le abre
+  paso a la ambulancia y mantiene en movimiento el tráfico del barrio.»
 - **Visual:** tres pasos con ícono: «Ve venir la ambulancia» (calcula cuándo llega a cada cruce) · «Abre el verde justo antes»
-  (la fila alcanza a salir) · «Devuelve el verde apenas pasa» (las demás calles casi no lo notan).
+  (en la ruta y en las calles vecinas llenas, para que la fila alcance a salir) · «Devuelve el verde apenas pasa» (las demás
+  calles casi no lo notan).
 - **Digo:** qué hace el agente y por qué el momento justo importa (sección 3), sin términos técnicos.
 
 ### Slide 7 · Qué sigue
@@ -195,10 +197,10 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   |---|---|---|---|
   | Problema | 30 s | 69 | 32 s |
   | Demo | 120 s | 227 | 105 s (+ ~15 s de espera) |
-  | El agente | 45 s | 91 | 42 s |
+  | El agente | 45 s | 94 | 43 s |
   | Qué sigue | 30 s | 63 | 29 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **240 s** | **483** | **≈ 223 s (3:43) + ~15 s de espera = 3:58** |
+  | **Total** | **240 s** | **486** | **≈ 224 s (3:44) + ~15 s de espera = 3:59** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
