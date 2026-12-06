@@ -14,7 +14,7 @@ export const VEHICLES = [
 // Solo se ofrecen los dos métodos finales (decisión 0023). La base ("escenario actual") no se elige: es contra lo que
 // se compara, con la misma demanda.
 export const STRATEGIES = [
-  { value: 'anticipada_ruteo', label: 'Mejor método: ruteo + verde anticipado', short: 'Anticipada' },
+  { value: 'anticipada_ruteo', label: 'Verde anticipado inteligente', short: 'Anticipada' },
   { value: 'agente_ruteo', label: 'Agente (Velum Labs)', short: 'Agente' },
 ];
 // La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0026).
