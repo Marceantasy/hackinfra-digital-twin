@@ -17,6 +17,8 @@ Estrategias:
 - `ruteo_prioridad`: ruta A* con colas + prioridad semafórica.
 - `prioridad_vaciado`: ruta estática + prioridad semafórica + vaciado (decisión 0018): en los `FLUSH_K`
   semáforos por delante, el acceso de la ruta alarga su verde en `FLUSH_W × verde`.
+- `vaciado_adaptativo`: ruta estática + prioridad semafórica anticipada (decisión 0020): el verde del acceso de la
+  ruta se fuerza solo cuando hace falta, `ETA − fila × headway − margen`, en vez de al entrar al arco.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
@@ -33,11 +35,14 @@ VEHICLE_TYPES: dict[str, dict] = {
     "ambulancia": {"units": 1},
     "bomberos": {"units": 2},
 }
-STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado")
+STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
+                    "vaciado_adaptativo")
 SMART_ROUTE = ("ruteo", "ruteo_prioridad")  # eligen la ruta con A* y colas
-PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado")  # reciben verde en los semáforos
+PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo")  # reciben verde en los semáforos
 FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
 STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
+ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
+STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S}
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -112,11 +117,13 @@ background_stats = _background_stats  # API pública (la usa sim/metrics.py); mi
 
 
 def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str,
-                   dose: tuple | None = None, flush: tuple[int, float] | None = None) -> None:
+                   dose: tuple | None = None, flush: tuple[int, float] | None = None,
+                   adapt: float | None = None) -> None:
     """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
     flush = flush if flush is not None else STRATEGY_FLUSH.get(strategy)
+    adapt = adapt if adapt is not None else STRATEGY_ADAPT.get(strategy)
     sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
-                    priority=strategy in PRIORITY, dose=dose, flush=flush)
+                    priority=strategy in PRIORITY, dose=dose, flush=flush, adapt=adapt)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,

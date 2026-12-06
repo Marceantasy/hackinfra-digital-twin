@@ -8,7 +8,7 @@
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
   a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad`, `ruteo` y
-  `ruteo_prioridad` y `prioridad_vaciado` (`ola_verde` → 501).
+  `ruteo_prioridad`, `prioridad_vaciado` y `vaciado_adaptativo` (`ola_verde` → 501).
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -41,7 +41,8 @@ LIVE_RESET_MAX_WAIT_S = 1800.0  # si hay una emergencia en camino, el reinicio l
 # La red se precalienta al iniciar (y al mover el slider): sin esto parte vacía y tarda ~30 min simulados en cargarse.
 WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 30 min de punta antes del valle
 
-Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "ola_verde"]
+Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo",
+                  "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
 
 

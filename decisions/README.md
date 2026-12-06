@@ -24,3 +24,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0016 | [Recorte de la demo con un semáforo por cruce](0016-recorte-demo-semaforo-por-cruce.md) | Propuesta |
 | 0018 | [Vaciado de la ruta (`prioridad_vaciado`)](0018-vaciado-de-la-ruta.md) | Aceptada |
 | 0019 | [Calibración de la demanda y demanda en vivo](0019-calibracion-demanda.md) | Aceptada |
+| 0020 | [Vaciado adaptativo (`vaciado_adaptativo`)](0020-vaciado-adaptativo.md) | Aceptada |

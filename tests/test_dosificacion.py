@@ -165,3 +165,53 @@ def test_la_extension_solo_deja_pasar_los_movimientos_de_la_fase_alargada():
     left = sim.add_vehicle(["a", "e"], t=35)  # llega a la línea a ~45 s: a→e no tiene verde hasta el 70
     sim.run(400)
     assert sim.vehicles[left].edge_log[0][2] >= 70 - 0.01
+
+
+# ---------- vaciado adaptativo ----------
+def test_phase_elapsed():
+    sig = Signal("n1", 100, [(40, {("a", "b")}), (5, set()), (50, {("c", "d")}), (5, set())])
+    assert sig.phase_elapsed(0) == pytest.approx(0, abs=1e-6)
+    assert sig.phase_elapsed(12) == pytest.approx(12)
+    assert sig.phase_elapsed(60) == pytest.approx(15)  # fase 3 empezó en 45
+    assert sig.phase_elapsed(97) == pytest.approx(2, abs=1e-6)  # el despeje también es una fase
+
+
+def test_adaptativo_adelanta_el_verde_si_llega_en_rojo():
+    edges, sig = _cruce()  # a→b verde 0-40; c→d 40-100; a mide 140 m (10 s a velocidad libre)
+    sim = Simulation(edges, {"n1": sig})
+    sim.add_vehicle(["a", "b"], t=50, special="ambulancia", vid="amb", priority=True, adapt=0.0)
+    sim.run(400)
+    # llega a la línea a los 60 s: el verde forzado empieza a los 60 y cruza sin detenerse
+    assert sim.vehicles["amb"].edge_log[0][2] == pytest.approx(60.08, abs=0.01)
+    assert sim.vehicles["amb"].stops == 0
+
+
+def test_sin_adaptativo_espera_el_rojo():
+    edges, sig = _cruce()
+    sim = Simulation(edges, {"n1": sig})
+    sim.add_vehicle(["a", "b"], t=50, special="ambulancia", vid="amb")
+    sim.run(400)
+    assert sim.vehicles["amb"].edge_log[0][2] == pytest.approx(100, abs=0.01)
+
+
+def test_adaptativo_no_corta_a_nadie_si_el_verde_natural_alcanza():
+    edges, sig = _cruce()
+    sim = Simulation(edges, {"n1": sig})
+    other = sim.add_vehicle(["c", "d"], t=35)  # llega a las 45, verde de c→d
+    sim.add_vehicle(["a", "b"], t=10, special="ambulancia", vid="amb", priority=True, adapt=3.0)  # llega a los 20: verde
+    sim.run(400)
+    assert not sim.preempt_log, "el verde natural ya cubre la llegada: no se fuerza nada"
+    assert sim.vehicles[other].edge_log[0][2] == pytest.approx(45.08, abs=0.01)
+
+
+def test_adaptativo_la_fila_adelanta_mas_el_verde():
+    edges, sig = _cruce()
+    sim = Simulation(edges, {"n1": sig})
+    for _ in range(4):  # fila de 4 autos en el acceso, en rojo
+        sim.add_vehicle(["a", "b"], t=42)
+    sim.add_vehicle(["a", "b"], t=50, special="ambulancia", vid="amb", priority=True, adapt=0.0)
+    sim.run(400)
+    # sin fila el verde forzado empezaría a los 60 s; con 4 autos delante (8 s de descarga) se adelanta: la
+    # emergencia nace a los 50 s, así que el verde llega a los 54 (50 + 4 s de despeje) y la fila sale primero
+    assert sim.preempt_log and sim.preempt_log[0][1] == pytest.approx(54, abs=0.2)
+    assert sim.vehicles["amb"].edge_log[0][2] == pytest.approx(62, abs=0.2)

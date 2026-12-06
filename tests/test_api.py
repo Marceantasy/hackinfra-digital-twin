@@ -85,3 +85,12 @@ def test_trip_acepta_prioridad_vaciado():
         r = client.post("/trip", json={"vehicle_type": "ambulancia", "origin": [-33.43, -70.62],
                                        "dest": [-33.4273, -70.6168], "strategy": "prioridad_vaciado"})
         assert r.status_code == 200 and r.json()["strategy"] == "prioridad_vaciado"
+
+
+def test_trip_acepta_vaciado_adaptativo():
+    with TestClient(app) as client:
+        client.post("/sim/start", json={"seed": 2})
+        client.post("/sim/control", json={"action": "pause", "speed": 1})
+        r = client.post("/trip", json={"vehicle_type": "ambulancia", "origin": [-33.43, -70.62],
+                                       "dest": [-33.4273, -70.6168], "strategy": "vaciado_adaptativo"})
+        assert r.status_code == 200 and r.json()["strategy"] == "vaciado_adaptativo"
