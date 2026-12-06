@@ -28,6 +28,7 @@ Estrategias:
   espera en la fila; se cambia solo si la ruta nueva ahorra al menos `REPLAN_MIN_S` y `REPLAN_GAIN` del costo.
 - `adaptativo_ruteo_spill` (E4): `adaptativo_ruteo` + verde propagado: si un arco de la ruta por delante está lleno, se
   fuerza el verde al final de ese arco para que se vacíe (la fila no avanza aunque haya verde si no hay espacio aguas abajo).
+- `anticipada_ruteo_spill` (E4, la mejor medida en bloqueo, decisión 0024): `anticipada_ruteo` + verde propagado.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
