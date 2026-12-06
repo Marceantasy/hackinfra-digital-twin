@@ -9,14 +9,14 @@
   Ambos en `research/problema.md`. Ese tiempo incluye despacho y disponibilidad de ambulancias, no solo el tráfico.
 - **Cada minuto en un paro** resta 7 a 10 % de supervivencia ([Rev. Chilena de Medicina de Urgencia](https://rcem.uchile.cl/index.php/rcem/article/download/72589/74634), en `research/problema.md`).
 - **Cifras:** todas salen de [`docs/cifras.md`](../docs/cifras.md) (red completa de Irarrázaval, 12 viajes por celda, mismo
-  tráfico para cada estrategia), en **tiempo total de viaje**, tras la corrección de la PR #77.
+  tráfico para cada estrategia), en **tiempo total de viaje**, regeneradas en la PR #81 (la referencia que cruza en rojo usa la misma ruta A* que la propuesta).
 - **Demo:** red completa (`make demo`).
 
 ---
 
 ## A. Guion con tiempos
 
-**Total: 477 palabras ≈ 3:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:55. Lo que va entre corchetes es una acción, no se dice.
+**Total: 481 palabras ≈ 3:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:57. Lo que va entre corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 69 palabras
 
@@ -26,7 +26,7 @@ cardíaco, cada minuto sin reanimación resta entre siete y diez por ciento de p
 Ahora piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. La ambulancia viene por Irarrázaval. En cada rojo, el chofer
 elige: esperar, o cruzar y arriesgar un choque.
 
-### 2. Demo · 120 s · 223 palabras (+ ~15 s de espera a que llegue la ambulancia)
+### 2. Demo · 120 s · 227 palabras (+ ~15 s de espera a que llegue la ambulancia)
 
 [Pantalla: la app en vivo, red completa al 100 %.]
 
@@ -49,13 +49,13 @@ Acá están las dos. La de arriba es la de hoy. La de abajo, la nuestra.
 
 [Slide 4.]
 
-Medido en doce viajes con este nivel de taco: si la ambulancia respeta el rojo, tarda once minutos. La nuestra, tres. Y si se
-arriesga a cruzar en rojo, igual llegamos veinte segundos antes. Sin cruzar ninguno.
+Medido en doce viajes con este nivel de taco: si la ambulancia respeta el rojo, tarda once minutos. La nuestra, tres. Y en hora
+punta, llegamos doce segundos antes que una que se arriesga a cruzar en rojo. Sin cruzar ninguno.
 
 [Slide 5.]
 
 Ahora, la pregunta del desafío: ¿le pasamos el taco a otra calle? Medimos las calles transversales. En hora punta, sus colas
-cambian menos de un uno por ciento. En saturación sí hay un costo: unos treinta autos más quedan sin terminar su viaje en quince
+cambian menos de un uno por ciento. En saturación sí hay un costo: unos diez autos más quedan sin terminar su viaje en quince
 minutos. Lo mostramos igual. Para eso sirve un gemelo digital: para ver el costo antes de instalar nada.
 
 ### 3. La parte difícil · 45 s · 89 palabras
@@ -107,16 +107,16 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 - **Digo:** «Esto es Irarrázaval…» y sigo con la demo en la app.
 
 ### Slide 4 · El resultado
-- **Texto:** «3 minutos, no 11.» Abajo, chico: *contra una ambulancia que respeta el rojo · y 22 s antes que una que cruza en rojo ·
-  12 viajes a 150 % de demanda*.
+- **Texto:** «3 minutos, no 11.» Abajo, chico: *contra una ambulancia que respeta el rojo · 12 viajes a 150 % de demanda ·
+  en hora punta, 12 s antes que una que cruza en rojo por la misma ruta*.
 - **Visual:** dos barras horizontales: «Respeta el rojo: 10:44» (larga, gris) y «Con nuestro verde: 2:58» (corta, color de la
-  marca). Una tercera barra delgada: «Cruza en rojo: 3:20».
-- **Digo:** once contra tres, y que aun contra la ambulancia que se arriesga llegamos antes sin cruzar ningún rojo.
+  marca). Sin barra de la ambulancia que cruza en rojo: a 150 % no le ganamos (ver pregunta 1).
+- **Digo:** once contra tres, y que en hora punta le ganamos incluso a la ambulancia que se arriesga, sin cruzar ningún rojo.
 
 ### Slide 5 · ¿Se traslada el taco?
 - **Texto:** «Las calles transversales casi no lo notan.»
-- **Visual:** tres semáforos de nivel, uno por demanda: 50 % «+0,4 % de cola», 100 % «+0,4 % de cola», 150 % «−0,4 % de cola ·
-  30 viajes más pendientes» (el tercero en ámbar).
+- **Visual:** tres semáforos de nivel, uno por demanda: 50 % «+0,3 % de cola», 100 % «+0,3 % de cola», 150 % «−0,2 % de cola ·
+  10 viajes más pendientes» (el tercero en ámbar).
 - **Digo:** que en saturación hay un costo y que lo mostramos a propósito, porque para eso sirve el gemelo.
 
 ### Slide 6 · La parte difícil
@@ -149,9 +149,9 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 3. Velocidad en **5×**, para que el viaje de 1,5 km dure unos 40 s de reloj. Demanda al **100 %** de inicio.
 4. Correr el caso **«Verde anticipado · ambulancia atrapada»** una vez completo, para confirmar que llega y aparece la comparación.
    Después, **«Reiniciar simulación»**.
-5. Revisar cómo se llama la barra de referencia en la comparación. Si la rama de Mario (`base_rojo`) ya está en `main`, la barra
-   de arriba es la ambulancia que cruza en rojo; si no, es la ruta de un GPS con tráfico. En los dos casos sirve la frase «la de
-   arriba es la de hoy», sin dar la cifra de la pantalla: la cifra que se dice es la de la slide 4.
+5. La barra de referencia en la comparación es la ambulancia que cruza en rojo por la misma ruta (`base_rojo`, PR #81). En
+   el caso de la demo, con la semilla 42, la nuestra llega 16 s antes (138 s → 122 s, `docs/cifras.md`). Se dice «la de arriba
+   es la de hoy», sin leer la cifra de la pantalla: la cifra que se dice es la de la slide 4.
 6. Tener abierta en otra pestaña la hoja de resultados `docs/pitch-anticipada.html`, por si un juez pide el detalle.
 
 ### Pasos en vivo (nada se escribe; todo es un clic)
@@ -177,7 +177,7 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 - [ ] La demo corre en el computador que se va a usar, con la red completa y «Simulación en tiempo real».
 - [ ] El caso «Verde anticipado · ambulancia atrapada» se corrió una vez y la simulación quedó limpia.
 - [ ] Velocidad en 5× y demanda al 100 %.
-- [ ] Revisado el nombre de la barra de referencia (paso 5 de la preparación).
+- [ ] Revisado que la comparación muestre la ambulancia que cruza en rojo como referencia (paso 5 de la preparación).
 - [ ] Video de respaldo y capturas a mano.
 - [ ] Cargador conectado, notificaciones y Wi-Fi innecesario apagados, brillo al máximo.
 - [ ] Slides en modo presentador, con el guion en las notas.
@@ -197,11 +197,11 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   | Sección | Meta | Palabras | Tiempo a 130 ppm |
   |---|---|---|---|
   | Problema | 30 s | 69 | 32 s |
-  | Demo | 120 s | 223 | 103 s (+ ~15 s de espera) |
+  | Demo | 120 s | 227 | 105 s (+ ~15 s de espera) |
   | La parte difícil | 45 s | 89 | 41 s |
   | Qué sigue | 30 s | 63 | 29 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **240 s** | **477** | **≈ 220 s (3:40) + ~15 s de espera = 3:55** |
+  | **Total** | **240 s** | **481** | **≈ 222 s (3:42) + ~15 s de espera = 3:57** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
@@ -212,19 +212,21 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 ## E. Preguntas probables del jurado
 
 **1. ¿Once minutos contra tres no es injusto? Las ambulancias cruzan en rojo.**
-Sí, once es contra una que respeta el rojo. Contra una que cruza en rojo ganamos 22 s en promedio en saturación (llega peor en 5 de
-12 viajes) y 6 s en punta; la ventaja ahí es llegar sin cruzar ningún rojo, y el modelo ni siquiera cuenta el riesgo de choque.
+Sí, once es contra una que respeta el rojo. Contra una que cruza en rojo por la misma ruta ganamos 12 s en punta y 15 s con poca
+demanda, sin perder en ningún viaje. En saturación no: llegamos 7 s después en promedio (peor en 3 de 12 viajes). Ahí la ventaja
+es no cruzar ningún rojo, algo que el modelo no valora porque no cuenta el riesgo de choque.
 
 *Para tener a mano:* esa ambulancia frena 8 s en cada rojo antes de cruzar, un `SUPUESTO` sin fuente. Con 4 s la ganancia en
-saturación baja a 14 s; con 15 s sube a 27 s (`docs/cifras.md`). Por eso mostramos el rango.
+punta baja a 6 s; con 15 s sube a 14 s. En saturación perdemos con las tres pausas (+4 a +11 s), y con 24 viajes la diferencia
+crece a +31 s (`docs/cifras.md`). Por eso mostramos el rango.
 
 **2. ¿Y en una hora punta normal?**
-Ahí la ganancia es chica: 6 s en promedio, y en el viaje típico (la mediana) la ambulancia que cruza en rojo llega antes.
-Lo decimos tal cual: el verde anticipado rinde cuando hay filas largas, y siempre evita el cruce en rojo.
+Contra la que cruza en rojo por la misma ruta, llegamos 12 s antes, y en ninguno de los 12 viajes llegamos peor. Contra la que
+respeta el rojo, 67 s antes (3:46 → 2:39).
 
 **3. ¿El taco se va a otra calle?**
-En 50 % y 100 % de demanda, las colas de las transversales cambian menos de 1 %. En saturación hay un costo: unos 30 viajes de
-fondo más quedan pendientes en 15 minutos, con la demora media dentro de 1 %.
+En 50 % y 100 % de demanda, las colas de las transversales cambian menos de 1 %. En saturación hay un costo: unos 10 viajes de
+fondo más quedan pendientes en 15 minutos, con la demora y las colas dentro de 1 %.
 
 **4. ¿Cuánto de esos 16 minutos es tráfico?**
 No lo sabemos con precisión: el tiempo suma despacho, disponibilidad de ambulancias y viaje. Nuestro gemelo mide justo la parte
