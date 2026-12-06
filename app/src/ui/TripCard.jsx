@@ -38,7 +38,7 @@ export default function TripCard({ trip, network }) {
       <header className="tripcard__head">
         <p className="eyebrow">
           {vehicle} · {strategy}
-          {result.mock && <span className="tag">mock</span>}
+          {result.estimate && <span className="tag">estimación sin motor</span>}
         </p>
         <button type="button" className="icon-btn" onClick={trip.clear} aria-label="Cerrar resultado">
           <svg viewBox="0 0 16 16" aria-hidden="true">

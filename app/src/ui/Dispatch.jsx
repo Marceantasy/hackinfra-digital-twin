@@ -63,8 +63,8 @@ export default function Dispatch({ trip, ready, offline }) {
 
       {offline && (
         <p className="hint" role="note">
-          Sin conexión con la API: el despacho no se simula (no se ve el recorrido y se muestra un resultado de
-          ejemplo). Levanta la API y la página se reconecta sola.
+          Sin conexión con la API: la ruta y la demora se estiman en el navegador sobre la red real (sin el
+          motor ni el efecto en el resto del tráfico). Levanta la API y la página se reconecta sola.
         </p>
       )}
       {trip.error && (
