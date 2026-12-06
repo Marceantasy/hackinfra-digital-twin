@@ -11,7 +11,7 @@ async function call(path, body) {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `la API respondió ${res.status}`);
+  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `el servidor respondió ${res.status}`);
   return data;
 }
 

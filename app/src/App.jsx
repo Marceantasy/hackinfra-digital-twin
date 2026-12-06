@@ -46,12 +46,12 @@ export default function App() {
         )}
         {trip.picking && (
           <p className="stage__hint" role="status">
-            {trip.picking === 'origin' ? 'Clic en el mapa para elegir el origen (A)' : 'Ahora el destino (B)'}
+            {trip.picking === 'origin' ? 'Haz clic en el mapa para elegir el origen (A)' : 'Ahora haz clic en el destino (B)'}
           </p>
         )}
         {loading && (
           <p className="stage__hint" role="status">
-            {trip.comparing ? 'Midiendo la base y la estrategia…' : 'Despachando…'}
+            {trip.comparing ? 'Midiendo el escenario actual y la propuesta…' : 'Despachando…'}
           </p>
         )}
         {!compare && progress.phase === 'en-ruta' && !loading && (

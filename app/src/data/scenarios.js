@@ -65,18 +65,18 @@ export const SCENARIOS = [
   // vivo el 6 dic con la semilla 42 (demora sin prioridad → con anticipada): control 4 s → 4 s; filas 238 s → 2 s; atrapada 135 s → 5 s.
   {
     id: 'ant-control',
-    title: 'Anticipada · sin fila (control)',
-    where: 'Irarrázaval, de este a oeste · punta observada',
+    title: 'Verde anticipado · avenida sin fila',
+    where: 'Irarrázaval, de oriente a poniente · demanda 55 %',
     demand: 0.55,
     story:
-      'Punta observada y la avenida casi libre: no hay fila que vaciar, así que el verde anticipado no tiene nada que adelantar y el viaje demora lo mismo con o sin él. La anticipada no empeora cuando no hace falta.',
+      'Punta observada y la avenida casi libre: no hay fila que vaciar, así que el verde anticipado no tiene nada que adelantar y el viaje demora lo mismo con o sin él. El verde anticipado no empeora el viaje cuando no hace falta.',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
     ],
   },
   {
     id: 'ant-filas',
-    title: 'Anticipada · filas en la ruta',
+    title: 'Verde anticipado · filas en la ruta',
     where: 'Trayecto de 2,7 km · demanda 100 %',
     demand: 1.0,
     story:
@@ -87,7 +87,7 @@ export const SCENARIOS = [
   },
   {
     id: 'ant-atrapada',
-    title: 'Anticipada · ambulancia atrapada',
+    title: 'Verde anticipado · ambulancia atrapada',
     where: 'Trayecto de 1,5 km · demanda 150 %',
     demand: 1.5,
     story:

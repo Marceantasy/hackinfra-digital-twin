@@ -40,7 +40,7 @@ export default function Fleet({ fleet }) {
   return (
     <section className="block" aria-labelledby="fleet-h">
       <h2 id="fleet-h" className="label">
-        Emergencias en la red <span className="num">· {items.filter((f) => f.status !== 'llego').length}</span>
+        Emergencias en curso <span className="num">· {items.filter((f) => f.status !== 'llego').length}</span>
       </h2>
       <ol className="fleet">
         {items.map((f) => {

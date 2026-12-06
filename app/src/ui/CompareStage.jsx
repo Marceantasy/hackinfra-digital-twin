@@ -23,7 +23,7 @@ function PaneHead({ side, label, progress, result }) {
   return (
     <header className={`pane__head pane__head--${side}`}>
       <span className="pane__label">
-        <span className="pane__side">{side === 'base' ? 'Actual' : 'Propuesta'}</span>
+        <span className="pane__side">{side === 'base' ? 'Escenario actual' : 'Propuesta'}</span>
         {label}
       </span>
       <span className={`pane__chip${enRuta ? ' pane__chip--sirena' : ' pane__chip--llego'}`} role="status">

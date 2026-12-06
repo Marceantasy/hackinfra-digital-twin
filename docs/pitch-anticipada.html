@@ -135,13 +135,13 @@
 
   <h2>En vivo: tres botones</h2>
   <div class="card">
-    <p style="margin-top:0">En el riel, sección <b>Casos borde · un clic</b>. Cada botón reinicia la simulación con su demanda y despacha la ambulancia comparando contra la ruta de un GPS con tráfico y sin prioridad. Tiempo total hasta llegar:</p>
+    <p style="margin-top:0">En el riel, sección <b>Casos de ejemplo · un clic</b>. Cada botón reinicia la simulación con su demanda y despacha la ambulancia comparando contra la ruta de un GPS con tráfico y sin prioridad. Tiempo total hasta llegar:</p>
     <table>
       <thead><tr><th>Botón</th><th class="n">Demanda</th><th class="n">GPS sin prioridad</th><th class="n">Anticipada</th></tr></thead>
       <tbody>
-        <tr><td>Anticipada · sin fila (control)</td><td class="n">55 %</td><td class="n">179 s</td><td class="n">179 s</td></tr>
-        <tr><td>Anticipada · filas en la ruta</td><td class="n">100 %</td><td class="n">456 s</td><td class="n">221 s</td></tr>
-        <tr><td>Anticipada · ambulancia atrapada</td><td class="n">150 %</td><td class="n">253 s</td><td class="n">123 s</td></tr>
+        <tr><td>Verde anticipado · avenida sin fila</td><td class="n">55 %</td><td class="n">179 s</td><td class="n">179 s</td></tr>
+        <tr><td>Verde anticipado · filas en la ruta</td><td class="n">100 %</td><td class="n">456 s</td><td class="n">221 s</td></tr>
+        <tr><td>Verde anticipado · ambulancia atrapada</td><td class="n">150 %</td><td class="n">253 s</td><td class="n">123 s</td></tr>
       </tbody>
     </table>
     <p class="sub" style="margin-top:10px">Medido con la semilla 42; los segundos pueden variar un poco según el instante del despacho. El GPS respeta el rojo; <b>contra la ambulancia que cruza en rojo</b> (la referencia de arriba) las cifras serían 131 s, 245 s y 208 s, y en el control la anticipada llegaría 48 s <b>después</b> porque elige una ruta más larga.</p>

@@ -31,7 +31,7 @@ export function useCoverage(mode) {
         const q = new URLSearchParams({ lat: origin.lat, lon: origin.lon, vehicle_type: origin.vehicle_type });
         const res = await fetch(`${API_URL}/coverage?${q}`);
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `la API respondió ${res.status}`);
+        if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `el servidor respondió ${res.status}`);
         if (!cancelled) {
           setData(body);
           setError(null);
