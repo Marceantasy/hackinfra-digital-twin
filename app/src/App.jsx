@@ -4,22 +4,36 @@ import Rail from './ui/Rail.jsx';
 import { useSimulation } from './data/useSimulation.js';
 import { useTrip } from './data/useTrip.js';
 import TripCard from './ui/TripCard.jsx';
+import { useTripProgress } from './data/useTripProgress.js';
+import { VEHICLES } from './data/useTrip.js';
+import { mmss } from './ui/format.js';
 
 export default function App() {
   const sim = useSimulation();
   const trip = useTrip({ mode: sim.mode, network: sim.network });
   const [highlightId, setHighlightId] = useState(null);
+  const progress = useTripProgress(trip.result, sim.frame);
+  const r = trip.result;
+  const vehicleLabel = r && (VEHICLES.find((v) => v.value === r.vehicle_type)?.label ?? r.vehicle_type);
 
   return (
     <div className="shell">
       <main className="stage" aria-label="Mapa de la red">
-        <MapView network={sim.network} frame={sim.frame} highlightId={highlightId} trip={trip} />
+        <MapView network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} arrived={progress.phase !== "en-ruta"} />
         {trip.picking && (
           <p className="stage__hint" role="status">
             {trip.picking === 'origin' ? 'Clic en el mapa para elegir el origen (A)' : 'Ahora el destino (B)'}
           </p>
         )}
-        <TripCard trip={trip} network={sim.network} />
+        {trip.status === 'loading' && (
+          <p className="stage__hint" role="status">Despachando…</p>
+        )}
+        {progress.phase === 'en-ruta' && trip.status !== 'loading' && (
+          <p className="stage__hint stage__hint--sirena" role="status">
+            {vehicleLabel} en camino · <span className="num">{mmss(progress.elapsed)}</span>
+          </p>
+        )}
+        {progress.phase === 'llego' && trip.status !== 'loading' && <TripCard trip={trip} network={sim.network} />}
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
       <Rail sim={sim} trip={trip} onHighlight={setHighlightId} />

@@ -3,15 +3,16 @@
 // - Por defecto intenta la API en VITE_API_URL (http://localhost:8000). Si no responde, usa los mocks.
 // - Se puede forzar con ?fuente=mock o ?fuente=vivo en la URL.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import mockNetworkRaw from '../../../data/mock/network.geojson?raw';
-import mockFramesRaw from '../../../data/mock/frames.jsonl?raw';
+// Respaldo sin API: el recorte de la demo (data/demo, generado por data/build_demo.py con el motor real).
+import mockNetworkRaw from '../../../data/demo/network.geojson?raw';
+import mockFramesRaw from '../../../data/demo/frames.jsonl?raw';
+import mockSignalsRaw from '../../../data/demo/signals.json?raw';
 import { prepareNetwork } from './network.js';
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 // VITE_WS_URL es opcional: por defecto se deriva de VITE_API_URL (ws://localhost:8000/sim/stream).
 const WS_URL = import.meta.env.VITE_WS_URL || API_URL.replace(/^http/, 'ws') + '/sim/stream';
 const HISTORY = 240;
-const MOCK_TICK_MS = 500;
 
 function forcedSource() {
   const f = new URLSearchParams(window.location.search).get('fuente');
@@ -44,6 +45,7 @@ export function useSimulation() {
   const [link, setLink] = useState('connecting'); // connecting | open | retrying | error
   const [error, setError] = useState(null);
   const [network, setNetwork] = useState(null);
+  const [signals, setSignals] = useState(null); // programación de semáforos (fases y movimientos)
   const [frame, setFrame] = useState(null);
   const [history, setHistory] = useState([]);
   const [playing, setPlaying] = useState(true);
@@ -81,6 +83,15 @@ export function useSimulation() {
     };
   }, []);
 
+  // 1b) En respaldo (sin forzar), se reintenta la API cada 5 s: si vuelve, se pasa a vivo solo, sin recargar.
+  useEffect(() => {
+    if (mode !== 'mock' || forcedSource() === 'mock') return undefined;
+    const id = setInterval(() => {
+      fetchJSON('/health', { timeout: 1500 }).then(() => setMode('live')).catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [mode]);
+
   // 2a) Modo mock: red + frames precargados, reproducidos en bucle
   const mockFrames = useRef(null);
   const mockIndex = useRef(0);
@@ -88,6 +99,7 @@ export function useSimulation() {
     if (mode !== 'mock') return;
     try {
       setNetwork(prepareNetwork(JSON.parse(mockNetworkRaw)));
+      setSignals(JSON.parse(mockSignalsRaw));
       mockFrames.current = mockFramesRaw.split('\n').filter(Boolean).map((l) => JSON.parse(l));
       mockIndex.current = 0;
       pushFrame(mockFrames.current[0]);
@@ -98,13 +110,19 @@ export function useSimulation() {
     }
   }, [mode, pushFrame]);
 
+  // Paso entre frames del respaldo en tiempo real (1× = tiempo simulado igual al del reloj).
+  const mockStepMs = () => {
+    const f = mockFrames.current;
+    return f && f.length > 1 ? Math.max(50, (f[1].t - f[0].t) * 1000) : 500;
+  };
+
   useEffect(() => {
     if (mode !== 'mock' || !playing || !mockFrames.current) return;
     const id = setInterval(() => {
       const frames = mockFrames.current;
       mockIndex.current = (mockIndex.current + 1) % frames.length;
       pushFrame(frames[mockIndex.current]);
-    }, MOCK_TICK_MS / speed);
+    }, mockStepMs() / speed);
     return () => clearInterval(id);
   }, [mode, playing, speed, pushFrame]);
 
@@ -117,6 +135,8 @@ export function useSimulation() {
 
     fetchJSON('/network')
       .then((g) => setNetwork(prepareNetwork(g)))
+      .then(() => fetchJSON('/signals'))
+      .then((s) => setSignals(s))
       .catch((err) => {
         setError(`No se pudo cargar la red desde la API: ${err.message}`);
         setLink('error');
@@ -196,6 +216,7 @@ export function useSimulation() {
     link,
     error,
     network,
+    signals,
     frame,
     history,
     playing,

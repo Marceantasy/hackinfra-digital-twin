@@ -59,3 +59,20 @@ def test_trip_real_e_inyeccion_en_vivo():
         assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168],
                                           "strategy": "ola_verde"}).status_code == 501
         assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.43, -70.62]}).status_code == 422
+
+
+def test_trip_no_corre_en_paralelo_con_el_bucle():
+    """/trip es async: corre en el bucle de la simulación y no copia el estado mientras se avanza."""
+    import inspect
+
+    from api.main import trip
+    assert inspect.iscoroutinefunction(trip)
+    with TestClient(app) as client:
+        client.post("/sim/start", json={"seed": 2})
+        client.post("/sim/control", json={"action": "play", "speed": 100})
+        net = client.get("/network").json()
+        pts = [f["geometry"]["coordinates"] for f in net["features"] if f["geometry"]["type"] == "Point"]
+        o, d = pts[0], pts[-1]
+        codes = [client.post("/trip", json={"origin": [o[1], o[0]], "dest": [d[1], d[0]], "strategy": "base",
+                                            "inject": True}).status_code for _ in range(8)]
+    assert all(c in (200, 422) for c in codes), codes

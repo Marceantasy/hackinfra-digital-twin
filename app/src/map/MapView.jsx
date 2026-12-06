@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport } from '@deck.gl/core';
 import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
@@ -17,6 +17,40 @@ const INK = [18, 17, 16, 255];
 const BALIZA = [250, 247, 240, 255]; // blanco de baliza: la ruta de la emergencia
 const PASO = [76, 195, 138, 230];
 const FRENO = [224, 69, 58];
+// Sirena: el círculo alterna entre rojo y azul sobre la ambulancia o el carro de bomberos.
+const SIRENA = [[235, 40, 40], [40, 110, 255]];
+const SIRENA_MS = 300; // medio ciclo de la baliza (tiempo de reloj, no simulado)
+const MOVE_MS = 250;
+// Luces de semáforo por acceso: verde, amarillo (fase de despeje tras su verde) y rojo, en tiempo real.
+const LUZ = { verde: [60, 220, 110], amarillo: [255, 200, 0], rojo: [230, 40, 40] };
+const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre verdes (LOST_S del motor)
+const LUZ_BACK_M = 9; // la luz se dibuja a esta distancia antes del cruce, sobre el acceso
+
+// Punto a "back_m" metros antes del final de un tramo (donde está la línea de detención).
+function stopLinePoint(path, backM) {
+  let rest = backM;
+  for (let i = path.length - 1; i > 0; i--) {
+    const [b, a] = [path[i], path[i - 1]];
+    const k = Math.cos((b[1] * Math.PI) / 180);
+    const segM = Math.hypot((b[0] - a[0]) * k, b[1] - a[1]) * 111320;
+    if (segM >= rest) {
+      const t = rest / segM;
+      return [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t];
+    }
+    rest -= segM;
+  }
+  return path[0];
+}
+
+function lightState(prog, phase, edgeId) {
+  if (!prog || phase == null) return null;
+  const n = prog.phases.length;
+  const has = (p) => prog.phases[p].movements.some((mv) => String(mv[0]) === edgeId);
+  const p = prog.phases[phase];
+  if (!p) return null;
+  if (p.green_s <= AMBER_MAX_S) return has((phase - 1 + n) % n) ? 'amarillo' : 'rojo';
+  return has(phase) ? 'verde' : 'rojo';
+} // suaviza el paso entre frames (la API manda uno cada 0,25 s)
 
 function fitView(bounds) {
   const width = Math.max(320, window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
@@ -55,8 +89,11 @@ function tooltip({ object, layer }) {
   return null;
 }
 
-export default function MapView({ network, frame, highlightId, trip }) {
-  const initialViewState = useMemo(() => (network ? fitView(network.bounds) : null), [network]);
+export default function MapView({ network, signals, frame, highlightId, trip, arrived = true }) {
+  // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
+  // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
+  const boundsKey = network ? JSON.stringify(network.bounds) : null;
+  const initialViewState = useMemo(() => (boundsKey ? fitView(JSON.parse(boundsKey)) : null), [boundsKey]);
 
   // Props estables para deck.gl (un objeto nuevo en cada frame reinicia el controlador).
   const picking = Boolean(trip?.picking);
@@ -130,7 +167,32 @@ export default function MapView({ network, frame, highlightId, trip }) {
     trip?.origin && { label: 'A', position: trip.origin.position },
     trip?.dest && { label: 'B', position: trip.dest.position },
   ].filter(Boolean);
+  // Accesos con semáforo (sin los tramos internos de un cruce agrupado) y su luz en este frame.
+  const approaches = useMemo(() => {
+    if (!network || !signals) return [];
+    const clusterOf = new globalThis.Map();
+    for (const c of network.controlled) for (const id of c.nodes || [c.id]) clusterOf.set(id, c.id);
+    return network.edges
+      .filter((e) => signals[e.v] && clusterOf.has(e.v) && clusterOf.get(e.u) !== clusterOf.get(e.v))
+      .map((e) => ({ id: e.id, node: e.v, position: stopLinePoint(e.path, LUZ_BACK_M) }));
+  }, [network, signals]);
+  const lights = useMemo(
+    () =>
+      approaches
+        .map((a) => ({ ...a, state: lightState(signals?.[a.node], phaseById.get(a.node), a.id) }))
+        .filter((a) => a.state),
+    [approaches, signals, phaseById],
+  );
   const emergency = result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
+  // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
+  const specials = useMemo(() => (frame?.vehicles || []).filter((v) => v.special), [frame]);
+  const [siren, setSiren] = useState(0);
+  const hasSpecials = specials.length > 0;
+  useEffect(() => {
+    if (!hasSpecials) return undefined;
+    const id = setInterval(() => setSiren((s) => 1 - s), SIRENA_MS);
+    return () => clearInterval(id);
+  }, [hasSpecials]);
   const route = result?.route_coords?.length > 1 ? [result.route_coords] : null;
 
   const layers = [
@@ -198,7 +260,7 @@ export default function MapView({ network, frame, highlightId, trip }) {
         getLineWidth: 2.5,
         lineWidthUnits: 'pixels',
       }),
-    waitNodes.length > 0 &&
+    arrived && waitNodes.length > 0 && // dónde esperó: se revela al terminar el trayecto
       new ScatterplotLayer({
         id: 'esperas',
         data: waitNodes,
@@ -212,18 +274,6 @@ export default function MapView({ network, frame, highlightId, trip }) {
         lineWidthUnits: 'pixels',
         pickable: true,
       }),
-    new ScatterplotLayer({
-      id: 'vehiculos',
-      data: frame?.vehicles || [],
-      getPosition: (v) => [v.lon, v.lat],
-      getRadius: (v) => (v.special ? 6 : 1.8),
-      radiusUnits: 'pixels',
-      getFillColor: (v) => VEHICLE[v.special] || VEHICLE.fondo,
-      stroked: true,
-      getLineColor: (v) => (v.special ? INK : [0, 0, 0, 0]),
-      lineWidthUnits: 'pixels',
-      getLineWidth: (v) => (v.special ? 2 : 0),
-    }),
     new IconLayer({
       id: 'controles',
       data: controls,
@@ -234,18 +284,48 @@ export default function MapView({ network, frame, highlightId, trip }) {
       sizeMinPixels: 8,
       pickable: true,
     }),
-    emergency &&
+    lights.length > 0 &&
       new ScatterplotLayer({
-        id: 'emergencia-halo',
-        data: [emergency],
-        getPosition: (v) => [v.lon, v.lat],
-        getRadius: 16,
+        id: 'luces',
+        data: lights,
+        getPosition: (l) => l.position,
+        getRadius: 4.5,
         radiusUnits: 'pixels',
-        getFillColor: [250, 247, 240, 40],
+        getFillColor: (l) => LUZ[l.state],
         stroked: true,
-        getLineColor: [250, 247, 240, 200],
+        getLineColor: INK,
         getLineWidth: 1.5,
         lineWidthUnits: 'pixels',
+        updateTriggers: { getFillColor: phaseById },
+      }),
+    hasSpecials &&
+      new ScatterplotLayer({
+        id: 'sirena',
+        data: specials,
+        getPosition: (v) => [v.lon, v.lat],
+        getRadius: (v) => (v.id === emergency?.id ? 20 : 16),
+        radiusUnits: 'pixels',
+        getFillColor: [...SIRENA[siren], 70],
+        stroked: true,
+        getLineColor: [...SIRENA[siren], 235],
+        getLineWidth: 2.5,
+        lineWidthUnits: 'pixels',
+        updateTriggers: { getFillColor: siren, getLineColor: siren, getRadius: emergency?.id },
+        transitions: { getPosition: MOVE_MS },
+      }),
+    hasSpecials &&
+      new ScatterplotLayer({
+        id: 'vehiculos',
+        data: specials,
+        getPosition: (v) => [v.lon, v.lat],
+        getRadius: 6,
+        radiusUnits: 'pixels',
+        getFillColor: (v) => VEHICLE[v.special] || VEHICLE.ambulancia,
+        stroked: true,
+        getLineColor: INK,
+        getLineWidth: 2,
+        lineWidthUnits: 'pixels',
+        transitions: { getPosition: MOVE_MS },
       }),
     markers.length > 0 &&
       new ScatterplotLayer({

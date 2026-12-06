@@ -5,7 +5,9 @@ import { edgeLabel } from '../data/network.js';
 import Segmented from './Segmented.jsx';
 import Dispatch from './Dispatch.jsx';
 
-const SPEEDS = [1, 5, 20];
+// 0,25× y 0,5×: cámara lenta para ver el efecto de despachar una emergencia.
+const SPEEDS = [0.25, 0.5, 1, 5, 20];
+const speedLabel = (s) => `${String(s).replace('.', ',')}×`;
 
 function clock(t = 0) {
   const s = Math.max(0, Math.floor(t));
@@ -18,7 +20,7 @@ function clock(t = 0) {
 function SourceBadge({ mode, link }) {
   let tone = 'sodio';
   let text = 'Buscando la API…';
-  if (mode === 'mock') text = 'Mock · contrato 0006';
+  if (mode === 'mock') text = 'Respaldo · sin API';
   if (mode === 'live') {
     if (link === 'open') [tone, text] = ['paso', 'En vivo · motor'];
     else if (link === 'retrying') [tone, text] = ['freno', 'Reconectando…'];
@@ -104,7 +106,7 @@ export default function Rail({ sim, trip, onHighlight }) {
         </p>
       )}
 
-      <Dispatch trip={trip} ready={Boolean(network)} />
+      <Dispatch trip={trip} ready={Boolean(network)} offline={mode === 'mock'} />
 
       <section className="block block--hero" aria-label="Estado de la red">
         <div className="hero">
@@ -137,7 +139,7 @@ export default function Rail({ sim, trip, onHighlight }) {
         <h2 id="sim-h" className="label">
           Simulación
         </h2>
-        <div className="row">
+        <div className="row row--stack">
           <button
             type="button"
             className="btn btn--primary"
@@ -159,10 +161,11 @@ export default function Rail({ sim, trip, onHighlight }) {
           </button>
           <Segmented
             label="Velocidad"
+            wide
             value={speed}
             disabled={!frame}
             onChange={sim.setSpeed}
-            options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
+            options={SPEEDS.map((s) => ({ value: s, label: speedLabel(s) }))}
           />
         </div>
 
@@ -201,7 +204,7 @@ export default function Rail({ sim, trip, onHighlight }) {
           />
         </div>
         {!live && mode !== 'probing' && (
-          <p className="hint">Demanda y periodo reinician el motor: requieren la API en vivo.</p>
+          <p className="hint">Respaldo precalculado del motor (data/demo). Demanda y periodo requieren la API en vivo.</p>
         )}
       </section>
 
@@ -241,9 +244,9 @@ export default function Rail({ sim, trip, onHighlight }) {
         <p className="label">Ocupación de la calle</p>
         <span className="lane lane--legend" style={{ '--ramp': OCC_GRADIENT }} aria-hidden="true" />
         <div className="legend__ticks num" aria-hidden="true">
-          <span>libre</span>
-          <span>fluye</span>
-          <span>saturada</span>
+          <span style={{ left: '0%' }}>0 %</span>
+          <span style={{ left: '40%' }}>40 %</span>
+          <span style={{ left: '80%' }}>80 %</span>
         </div>
         {network && (
           <ul className="controls">
