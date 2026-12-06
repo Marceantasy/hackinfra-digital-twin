@@ -1,6 +1,6 @@
 """Reproduce la tabla de research/calibracion.md: velocidad simulada en Av. Irarrázaval y en la red por multiplicador de demanda.
 
-Uso:  python research/scripts/calibracion_velocidades.py [--seeds 1 2 3] [--mults 0.25 0.4 0.5 0.6 0.75 1.0]
+Uso:  python research/scripts/calibracion_velocidades.py [--seeds 1 2 3] [--mults 0.5 0.75 1.0 1.25 1.5]
 Velocidad en Irarrázaval = Σ largo / Σ tiempo de los pasos por arcos de Av. Irarrázaval que entran al arco en [t0, t1].
 Velocidad de red = Σ distancia / Σ tiempo de los viajes que empiezan y terminan en [t0, t1].
 """
@@ -39,7 +39,7 @@ def speeds(mult: float, seed: int, t0: float = 1200, t1: float = 3000, data: str
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    ap.add_argument("--mults", type=float, nargs="+", default=[0.25, 0.4, 0.5, 0.55, 0.6, 0.75, 1.0])
+    ap.add_argument("--mults", type=float, nargs="+", default=[0.5, 0.75, 1.0, 1.25, 1.5])
     a = ap.parse_args()
     print("| Multiplicador | Irarrázaval (km/h) | Red (km/h) | Pendientes a t=3000 s | Entradas forzadas | Semillas |")
     print("|---|---|---|---|---|---|")

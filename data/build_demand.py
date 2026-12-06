@@ -1,6 +1,6 @@
 """Genera la demanda OD sintética y los semáforos con Webster a partir de network.geojson.
 
-Uso:  python data/build_demand.py [--data data] [--total 6000] [--seed 42]
+Uso:  python data/build_demand.py [--data data] [--total 5200] [--seed 42]
 Escribe demand.csv, demand_profile.json y signals.json (contrato 0006) en la carpeta --data.
 Ningún volumen está medido: todo es SUPUESTO hasta calibrar (research/calibracion.md).
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 from sim.demand import Router  # noqa: E402
 from sim.network import Network, _movements, bearing_deg, load_network  # noqa: E402
 
-TOTAL_VEH_H = 6000.0  # SUPUESTO: viajes por hora en toda el área en hora punta
+TOTAL_VEH_H = 5200.0  # calibrado: con esto Av. Irarrázaval va a ~21 km/h en punta (observado 17–20 km/h, research/calibracion.md)
 BOUNDARY_FRACTION = 0.08  # franja exterior del área donde entran y salen viajes
 THROUGH_SHARE = 0.75  # SUPUESTO: parte de los puntos de origen/destino que es de paso (borde)
 OD_PAIRS = 300

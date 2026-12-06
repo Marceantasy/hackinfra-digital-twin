@@ -1,5 +1,28 @@
 # Calibración: velocidades observadas vs. simuladas
 
+> **Calibración aplicada (6 dic, 00:45):** `data/build_demand.py` usa ahora **5200 veh/h** (antes 6000) y `data/demand.csv` y `data/signals.json` se regeneraron, porque Webster recalcula los semáforos con los flujos nuevos. Con eso, **el 100 % del slider es la hora punta real**: Av. Irarrázaval va a **21,4 km/h** (19,4–24,9), contra 17–20 km/h observados. 150 % = saturación.
+>
+> | Multiplicador (datos calibrados) | Situación | Av. Irarrázaval |
+> |---|---|---|
+> | 50 % | flujo libre (valle) | 29,0 km/h |
+> | **100 %** | **punta real** | **21,4 km/h** |
+> | 125 % | congestión fuerte | 11,0 km/h (muy variable: 5,0–17,4) |
+> | 150 % | saturación / evento | 5,4 km/h |
+>
+> **Por qué 5200 y no 3000 (el ×0,5 que sugería el análisis previo):** al regenerar los semáforos con Webster para menos flujo, los ciclos quedan mejor ajustados y la red rinde más. Con 3000 veh/h la avenida va a ~27 km/h, demasiado rápido. Recorriendo los totales entre 2700 y 6000 (3 a 5 semillas), la red tiene un **quiebre de capacidad cerca de 5500 veh/h**: 5000 → 22,7 km/h, 5200 → 21,2, 5300 → 20,9, 5500 → 11,8 (inestable) y 6000 → ~4. Se eligió 5200 por quedar en el rango observado y fuera de la zona inestable.
+>
+> **Tabla con los datos calibrados** (`python research/scripts/calibracion_velocidades.py`, 3 semillas):
+>
+> | Multiplicador | Irarrázaval (km/h) | Red (km/h) | Pendientes a t=3000 s | Entradas forzadas | Semillas |
+> |---|---|---|---|---|---|
+> | 0,50 | 29.0 (28.8–29.5) | 31.6 | 130 | 0 | 3 |
+> | 0,75 | 25.9 (24.9–27.1) | 29.1 | 222 | 1 | 3 |
+> | **1,00** | 21.4 (19.4–24.9) | 24.5 | 448 | 9 | 3 |
+> | 1,25 | 11.0 (5.0–17.4) | 16.5 | 1262 | 90 | 3 |
+> | 1,50 | 5.4 (4.9–6.2) | 11.5 | 2428 | 252 | 3 |
+>
+> El resto de este documento es el **diagnóstico previo** (datos con 6000 veh/h), que se conserva como respaldo.
+
 **Conclusión:** con la demanda sintética actual (`data/demand.csv`), el modelo tiene **aproximadamente el doble del tráfico real de hora punta**. La velocidad simulada en Av. Irarrázaval se parece a la observada con el **multiplicador ≈ 0,50–0,55**. Lo que el barrido llama "100 %" representa una condición extrema (evento o incidente), no una punta normal.
 
 ## Velocidades observadas (referencias)
@@ -33,6 +56,6 @@ Se reproduce con `python research/scripts/calibracion_velocidades.py`, que toma 
 ## Recomendación (para la tarea "Calibración gruesa")
 1. **Escalar la demanda base ×0,50–0,55** (o definir punta = 0,5 en la API y el frontend). Con ×0,50 la velocidad simulada en Irarrázaval es 20,7 km/h (19,3–21,6) y con ×0,55 es 16,0 km/h (14,4–17,5), mientras la observada es 17–20 km/h.
 2. Presentar los resultados como: **punta realista = 50 %** del barrido actual, y **saturación / evento = 100–150 %**.
-3. En el barrido actual (`research/resultados-comparacion.md`), la fila de 50 % es la de la punta realista. Ahí, sobre Irarrázaval, la ambulancia pasa de **54 s de demora a 5–6 s** con prioridad o ruteo + prioridad. El 433 s → 6 s corresponde a la condición saturada.
+3. *(Superado por la calibración aplicada: el barrido de `research/resultados-comparacion.md` ya usa los datos calibrados, así que su fila de 100 % es la punta real.)*
 
 **Limitaciones:** las referencias son de ciudad o de otros corredores, no aforos de Irarrázaval. La calibración es por velocidad media, no por conteos. Los semáforos son de Webster (estimados).

@@ -35,6 +35,9 @@ MOCK = ROOT / "data" / "mock"
 TICK_S = float(os.environ.get("SIM_TICK_S", 0.25))  # segundos de reloj entre pasos/frames
 CHUNK_S = 900.0  # bloque de demanda agendada (15 min simulados)
 PURGE_S = 300.0  # los viajes terminados hace más de esto se borran de memoria (quedan en los contadores)
+# En vivo, la punta no dura para siempre: 1 h de punta + 1 h de valle y luego la simulación se reinicia sola.
+# Con la demanda calibrada (100 % = punta real), una punta sostenida por horas satura la red (research/calibracion.md).
+LIVE_RESET_S = 7200.0
 
 Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
@@ -83,6 +86,9 @@ class SimManager:
         self.sc.sim.purge_completed_s = PURGE_S  # memoria acotada: la demo puede correr horas
         self._od = load_demand(self.data_dir / "demand.csv")
         self._profile, self._bin_s = load_profile(self.data_dir / "demand_profile.json", params.period)
+        if params.period == "punta":  # en vivo: después de la punta viene el valle (la red se descarga)
+            valle, _ = load_profile(self.data_dir / "demand_profile.json", "valle")
+            self._profile = self._profile + valle
         self.scheduled_until = CHUNK_S
         self.running = True
 
@@ -97,6 +103,8 @@ class SimManager:
     def step(self, wall_dt: float) -> None:
         if not self.running or self.busy:
             return
+        if self.sc.sim.t >= LIVE_RESET_S:  # fin del ciclo punta + valle: se reinicia con los mismos parámetros
+            self.start(self.params)
         target = self.sc.sim.t + wall_dt * self.speed
         self._ensure_demand(target)
         self.sc.sim.run(target)
