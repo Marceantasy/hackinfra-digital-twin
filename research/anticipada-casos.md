@@ -20,7 +20,7 @@ Qué dice cada caso:
 2. **Fila en la ruta.** La demora baja de 23,1 s a 7,1 s (−69 %) y todo el beneficio viene del verde de la ruta (`solo_ruta` = `anticipada`).
 3. **Ambulancia atrapada.** Con demanda de 150 %, la prioridad sola deja demoras de 79 a 270 s; la `anticipada` las baja a 12–38 s (de 3 a 7 veces menos).
 4. **Vaciado de salidas.** En 2 de 24 casos el vaciado suma sobre el verde de la ruta: 32,7 → 24,6 s (semilla 6, P→O) y 48,1 → 37,6 s (semilla 4, aleatorio 1). **Estos dos casos se eligieron después de mirar el barrido completo**; en los demás el vaciado no cambia nada, así que no es una ventaja general.
-5. **Costo en las transversales.** En los casos con ganancia, la cola transversal máxima cambia entre −14 % y +9 % (47 → 51 autos en el peor), y el atraso total del tráfico de fondo entre −8 % y +3 %. No hay traslado del taco medible en estos casos, pero es un promedio de 900 s: no mide la espera máxima de una calle transversal.
+5. **Costo en las transversales.** En los casos con ganancia, la cola transversal máxima cambia entre −16 % y +9 % (47 → 51 autos en el peor), y el atraso total del tráfico de fondo entre −8 % y +3 %. No hay traslado del taco medible en estos casos, pero es un promedio de 900 s: no mide la espera máxima de una calle transversal.
 
 ## Lo que no se logró: casos sintéticos
 

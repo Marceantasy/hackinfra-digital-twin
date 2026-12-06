@@ -40,6 +40,7 @@ def solo_ruta(signals: list[dict], recommended: set[str]) -> set[str]:
 
 
 POLICIES = {"prioridad": None, "solo_ruta": solo_ruta, "anticipada": follow_recommendation}
+TRIP_NAMES = {0: "Irarrázaval O→P", 1: "Irarrázaval P→O", 2: "aleatorio 1"}  # se comprueba al correr: si cambian los trayectos, falla
 CASES = {  # nombre -> [(escenario, semilla, índice de trayecto)]
     "control": [("calibrado", sd, 0) for sd in (4, 5, 6)],
     "fila_ruta": [("general125", sd, 1) for sd in (4, 5, 6)],
@@ -56,6 +57,7 @@ def run_case(case: str, data: Path = ROOT / "data", only: tuple[tuple[str, int, 
         sim, net, router = build(data, scenario, seed, T0 + 3600)
         sim.run(T0)
         name, o, d = default_trips(net, router)[t]
+        assert name == TRIP_NAMES[t], f"el trayecto {t} ahora es {name!r}: revisar los casos"
         corridor = corridor_of(net, router.route(o, d))
         for pol, fn in POLICIES.items():
             m = measure_strategy(sim, net, router, corridor, o, d, "prioridad", controller=Controller(fn) if fn else None)
