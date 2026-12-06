@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from sim import emergency
+from sim import emergency, engine
 from sim.emergency import make_controller
 from sim.dose_sweep import SCENARIOS, build
 from sim.metrics import corridor_of, measure_strategy
@@ -68,8 +68,16 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--replan-gain", type=float, default=None, help="REPLAN_GAIN (fracción del costo restante)")
     ap.add_argument("--replan-min", type=float, default=None, help="REPLAN_MIN_S (s)")
+    for n, h in (("k", "SPILL_K"), ("s", "SPILL_S"), ("fill", "SPILL_FILL"), ("hold", "SPILL_HOLD_S"),
+                 ("cooldown", "SPILL_COOLDOWN_S")):
+        ap.add_argument(f"--spill-{n}", type=float, default=None, help=f"engine.{h} (E4, verde propagado)")
     ap.add_argument("--csv", required=True)
     a = ap.parse_args()
+    for n, h in (("k", "SPILL_K"), ("s", "SPILL_S"), ("fill", "SPILL_FILL"), ("hold", "SPILL_HOLD_S"),
+                 ("cooldown", "SPILL_COOLDOWN_S")):
+        v = getattr(a, f"spill_{n}")
+        if v is not None:  # los procesos hijos (fork) heredan estos valores
+            setattr(engine, h, int(v) if n == "k" else v)
     if a.replan_gain is not None:  # los procesos hijos (fork) heredan estos valores
         emergency.REPLAN_GAIN = a.replan_gain
     if a.replan_min is not None:

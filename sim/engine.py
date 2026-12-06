@@ -66,9 +66,11 @@ ADAPT_CHECK_S = 10.0  # SUPUESTO: cada cuánto se revisa si la emergencia avanza
 ADAPT_STALL_S = 30.0  # SUPUESTO: sin avanzar durante esto ⇒ se suelta el verde (spillback real, no una fila que anda lento)
 ADAPT_CAP_S = 300.0  # SUPUESTO: tope absoluto de un verde forzado, para no dejar a las transversales sin servicio
 ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
-SPILL_S = 10.0  # SUPUESTO (E4): cada cuánto se revisa si hay arcos llenos por delante en la ruta
-SPILL_K = 4  # SUPUESTO (E4): cuántos arcos por delante se revisan
-SPILL_COOLDOWN_S = 30.0  # SUPUESTO (E4): espera entre dos verdes propagados al mismo cruce (no dejar sin verde a las transversales)
+SPILL_S = 5.0  # SUPUESTO (E4): cada cuánto se revisa si hay arcos llenos por delante en la ruta (0024: intensidad `intenso`)
+SPILL_K = 8  # SUPUESTO (E4): cuántos arcos por delante se revisan
+SPILL_FILL = 0.6  # SUPUESTO (E4): un arco cuenta como lleno si ocupa al menos esta fracción de su capacidad (1 = sin espacio)
+SPILL_HOLD_S = 120.0  # SUPUESTO (E4): cuánto dura un verde propagado sin `adapt` (con `adapt`, ADAPT_MAX_S)
+SPILL_COOLDOWN_S = 10.0  # SUPUESTO (E4): espera entre dos verdes propagados al mismo cruce (no dejar sin verde a las transversales)
 REPLAN_S = 30.0  # SUPUESTO (E4): cada cuánto se recalcula la ruta mientras la emergencia espera en una fila
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
@@ -448,18 +450,18 @@ class Simulation:
         last = min(veh.idx + SPILL_K, len(veh.route) - 2)
         for j in range(veh.idx + 1, last + 1):
             edge = self.edges[veh.route[j]]
-            if edge.v not in self.signals or self._has_room(edge, veh):
-                continue
+            if edge.v not in self.signals or edge.count == 0 or edge.count + veh.units <= SPILL_FILL * edge.storage:
+                continue  # sin semáforo, vacío, o con espacio (SPILL_FILL = 1: lo mismo que `_has_room`)
             key = (vid, edge.v)
             if self.preempt.get(edge.v, (None, 0, None))[2] == vid or \
-                    self.t - self._spill_last.get(key, -1e9) < ADAPT_MAX_S + SPILL_COOLDOWN_S:
+                    self.t - self._spill_last.get(key, -1e9) < SPILL_HOLD_S + SPILL_COOLDOWN_S:
                 continue
             if self._request_priority(veh, j):
                 self._spill_last[key] = self.t
                 self.spill_log.append((self.t, edge.v))
                 cur = self.preempt.get(edge.v)
                 if veh.adapt is None and cur is not None and cur[2] == vid:  # sin `adapt` nadie lo suelta: vence solo
-                    self._push(self.t + ADAPT_MAX_S, "adapt_expire", (vid, j, cur[1]))
+                    self._push(self.t + SPILL_HOLD_S, "adapt_expire", (vid, j, cur[1]))
 
     # ---------- replanificación en el camino (E4) ----------
     def _on_replan(self, vid: str, idx: int) -> None:
