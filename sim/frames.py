@@ -68,6 +68,8 @@ CATCHUP = 1.3  # puede ir hasta 30 % sobre la velocidad del arco para alcanzar a
 FOLLOW_GAIN = 0.5  # 1/s: cuánto acelera para cerrar la distancia con el motor cuando este no está detenido
 SNAP_CROSS_M = 40.0  # si el motor ya cruzó un semáforo, el dibujo cruza ya (salto ≤ esto) para no verse pasando tarde
 LATE_CATCHUP = 2.0  # y si está más lejos, se apura hasta 2× la velocidad del arco para llegar al cruce
+QUEUE_CREEP_MAX = 0.6  # mientras la fila descarga, cada auto repta hasta 0,6 de puesto hacia el siguiente
+ORDER_GAP = 0.8  # en una misma cuadra, nadie se dibuja a menos de 0,8 × (7 m / pistas) del que va adelante
 STOP_LINE_M = 10.0  # los vehículos se detienen a esta distancia antes del cruce: detrás de la luz, que el frontend
 #                     dibuja 9 m antes (LUZ_BACK_M en MapView.jsx). Si no, se verían parados en medio del cruce.
 
@@ -103,21 +105,34 @@ class SmoothFrames:
         minor = sim.minor_edges is None or e.id in sim.minor_edges
         return e.v in sim.stops and minor
 
-    def _target(self, sim: Simulation, veh, qpos: dict) -> tuple[float, float | None, float]:
-        """(distancia local del motor, punto local donde debe detenerse o None, velocidad del arco)."""
+    @staticmethod
+    def _creep(sim: Simulation, e) -> float:
+        """Fracción de puesto que repta la fila mientras descarga (0 si la fila está detenida).
+        La fila "fluye" si su cabeza salió hace menos de 1,5 intervalos de descarga."""
+        if not e.queue:
+            return 0.0
+        hw = e.headway_s
+        since = sim.t - (e.next_free_t - hw)  # tiempo desde la última salida de la cabeza
+        if since < 0 or since > 1.5 * hw:
+            return 0.0
+        return QUEUE_CREEP_MAX * min(1.0, since / hw)  # avance proporcional: llega a 0,6 justo cuando sale el siguiente
+
+    def _target(self, sim: Simulation, veh, qpos: dict, rank: int = 0,
+                creep: float = 0.0) -> tuple[float, float | None, float]:
+        """(distancia local del motor, punto local donde debe detenerse o None, velocidad del arco).
+        `rank` = cuántos vehículos en movimiento van adelante en la misma cuadra (todavía sin llegar a la fila):
+        cada uno se detiene detrás del anterior en vez de apilarse todos en la cola de la fila."""
         e = sim.edges[veh.route[veh.idx]]
         spacing = VEH_LEN_M / e.lanes
         v_e = e.maxspeed_kmh / 3.6
         line = max(0.0, e.length_m - min(STOP_LINE_M, 0.4 * e.length_m))  # línea de detención dibujada
         if veh.queued:
-            local = max(0.0, line - qpos.get(veh.id, 0) * spacing)
+            local = max(0.0, line - max(0.0, qpos.get(veh.id, 0) - creep) * spacing)
             return local, local, v_e
         free = (sim.t - veh.t_edge_enter) * v_e
-        if e.queue:  # hay fila: no puede pasar su cola
-            cap = max(0.0, line - len(e.queue) * spacing)
+        if e.queue or self._will_stop(sim, veh, e):  # fila o rojo/pare/prioridad de otro: se detiene en su puesto
+            cap = max(0.0, line - max(0.0, len(e.queue) + rank - creep) * spacing)
             return min(free, cap), cap, v_e
-        if self._will_stop(sim, veh, e):  # rojo, pare o prioridad de otro acceso: se detiene en la línea
-            return min(free, line), line, v_e
         return min(free, e.length_m), None, v_e
 
     def build(self, sim: Simulation, include_vehicles: bool = True) -> dict:
@@ -127,19 +142,36 @@ class SmoothFrames:
         dt = 0.0 if self._t is None or sim.t < self._t else sim.t - self._t
         self._t = sim.t
         qpos = {vid: k for e in sim.edges.values() for k, vid in enumerate(e.queue)}
-        alive, out = set(), []
+        # vehículos en movimiento (aún sin llegar a la fila) por cuadra, en el orden en que entraron
+        movers: dict[str, list] = {}
+        for veh in sim.vehicles.values():
+            if veh.t_enter is not None and veh.t_end is None and not veh.queued:
+                movers.setdefault(veh.route[veh.idx], []).append(veh)
+        rank = {}
+        for lst in movers.values():
+            lst.sort(key=lambda x: (x.t_edge_enter, x.id))
+            for r, veh in enumerate(lst):
+                rank[veh.id] = r
+        creep_cache: dict[str, float] = {}
+        prev_d: dict[str, float | None] = {}
+        alive, out, active = set(), [], []
         hold: dict[str, str] = {}  # nodo -> acceso cuya prioridad se sigue mostrando hasta que pase el dibujo
         for veh in sim.vehicles.values():
             if veh.t_enter is None or veh.t_end is not None:
                 continue
             alive.add(veh.id)
             st = self._st.get(veh.id)
+            eid = veh.route[veh.idx]
+            prev_d[veh.id] = st[0] if st is not None else None
+            if eid not in creep_cache:
+                creep_cache[eid] = self._creep(sim, sim.edges[eid])
+            args = (sim, veh, qpos, rank.get(veh.id, 0), creep_cache[eid])
             if st is None:
                 cum = self._cum(sim, veh.route)
-                local, stop_at, v_e = self._target(sim, veh, qpos)
+                local, stop_at, v_e = self._target(*args)
                 st = self._st[veh.id] = [cum[veh.idx] + local, 0.0 if veh.queued else v_e, cum]
             cum = st[2]
-            local, stop_at, v_e = self._target(sim, veh, qpos)
+            local, stop_at, v_e = self._target(*args)
             target = cum[veh.idx] + local
             d, v = st[0], st[1]
             gap = target - d
@@ -163,7 +195,11 @@ class SmoothFrames:
                         v = max(v, 0.5 * v_e)
                         gap = target - d
             if gap <= 1e-6:  # alcanzó al motor: espera ahí (nunca retrocede ni lo adelanta)
-                v = 0.0 if veh.queued or (stop_at is not None and local >= stop_at - 1e-6) else min(v, v_e)
+                creep_v = QUEUE_CREEP_MAX * VEH_LEN_M / sim.edges[eid].lanes / sim.edges[eid].headway_s
+                if veh.queued and creep_cache[eid] > 0:
+                    v = min(v, creep_v)  # la fila está reptando: acompaña a su puesto en vez de frenar en seco
+                else:
+                    v = 0.0 if veh.queued or (stop_at is not None and local >= stop_at - 1e-6) else min(v, v_e)
             elif dt > 0:
                 v_des = min((LATE_CATCHUP if late else CATCHUP) * v_e, v_e + FOLLOW_GAIN * gap)
                 if stop_at is not None:  # frena con anticipación hacia donde tendrá que detenerse
@@ -171,6 +207,31 @@ class SmoothFrames:
                 v = min(v + ACCEL * dt, v_des)
                 d = min(d + v * dt, target)
             st[0], st[1] = d, v
+            active.append((veh, st))
+        # Orden en cada cuadra (A2): nadie se dibuja delante (ni encima) del que va antes en el motor.
+        # Orden del motor: primero la fila (por puesto), después los que vienen llegando (por hora de entrada).
+        by_edge: dict[str, list] = {}
+        for veh, st in active:
+            by_edge.setdefault(veh.route[veh.idx], []).append((veh, st))
+        for eid, lst in by_edge.items():
+            if len(lst) < 2:
+                continue
+            gap = ORDER_GAP * VEH_LEN_M / sim.edges[eid].lanes
+            lst.sort(key=lambda it: (0, qpos[it[0].id], "") if it[0].queued else (1, it[0].t_edge_enter, it[0].id))
+            lead = None
+            for veh, st in lst:
+                base = st[2][veh.idx]
+                local = st[0] - base
+                if lead is not None and local > lead[0] - gap:
+                    # se queda detrás del de adelante; si ya estaba más adelante (p. ej. recién llegó a esta
+                    # cuadra), se queda quieto donde estaba en vez de retroceder
+                    floor = prev_d.get(veh.id)
+                    st[0] = max(base + lead[0] - gap, floor if floor is not None else -1e18)
+                    local = st[0] - base
+                    st[1] = min(st[1], lead[1]) if st[0] > (floor if floor is not None else -1e18) else 0.0
+                lead = (local, st[1])
+        for veh, st in active:
+            d, v, cum = st
             k = min(max(0, bisect.bisect_right(cum, d) - 1), len(veh.route) - 1)
             lon, lat = _point_at(self.net, veh.route[k], d - cum[k])
             out.append({"id": veh.id, "lon": round(lon, 6), "lat": round(lat, 6),
