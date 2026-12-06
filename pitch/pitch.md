@@ -21,7 +21,7 @@
 ### 1. Problema · 30 s · 69 palabras
 
 En Santiago, la meta del SAMU es llegar en ocho minutos. El promedio medido es de dieciséis: el doble. Y en un paro
-cardíaco, cada minuto sin atención resta entre siete y diez por ciento de probabilidad de sobrevivir.
+cardíaco, cada minuto sin reanimación resta entre siete y diez por ciento de probabilidad de sobrevivir.
 
 Ahora piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. La ambulancia viene por Irarrázaval. En cada rojo, el chofer
 elige: esperar, o cruzar y arriesgar un choque.
