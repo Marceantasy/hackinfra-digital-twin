@@ -46,7 +46,7 @@ export const SCENARIOS = [
     title: 'Bomberos de la 2.ª Cía. → oriente',
     where: 'Antonio Varas 2778 → Irarrázaval / Suecia',
     story:
-      'La 2.ª Compañía de Bomberos de Ñuñoa está a una cuadra de Irarrázaval: cada rojo en su salida es tiempo perdido. Se compara el mismo viaje sin prioridad y con el mejor método.',
+      'La 2.ª Compañía de Bomberos de Ñuñoa está a una cuadra de Irarrázaval: cada rojo en su salida es tiempo perdido. Se compara el mismo viaje sin prioridad y con el verde anticipado inteligente.',
     steps: [
       { vehicleType: 'bomberos', strategy: 'anticipada_ruteo', from: P.segundaCia, to: P.suecia, compare: true, select: true },
     ],
