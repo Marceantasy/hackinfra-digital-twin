@@ -6,6 +6,7 @@ import { PathStyleExtension } from '@deck.gl/extensions';
 import { Map } from 'react-map-gl/maplibre';
 import { occColor, VEHICLE } from './colors.js';
 import { CONTROL_ICONS, CONTROL_LABEL } from './icons.js';
+import { prepareFlow, stepFlow } from './flow.js';
 import { edgeLabel, nodeLabel } from '../data/network.js';
 
 // Mapa base oscuro con nombres de calles; theme.css le baja la saturación hacia el asfalto.
@@ -100,7 +101,9 @@ function tooltip({ object, layer }) {
   return null;
 }
 
-export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, arrived = true }) {
+const FLOW_FPS = 30;
+
+export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, arrived = true, animate = true }) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
   const boundsKey = network ? JSON.stringify(network.bounds) : null;
@@ -158,6 +161,31 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
     () => (network ? network.edges.map((edge) => ({ edge, occ: occById.get(edge.id) })) : []),
     [network, occById],
   );
+
+  // Flujo animado (flow.js): cometas con estela en degradé que muestran el sentido y la congestión.
+  // Corre a ~30 fps de reloj, aparte de los frames de la API (4 por segundo); se detiene en pausa.
+  const flowRef = useRef(null);
+  const occRef = useRef(occById);
+  occRef.current = occById;
+  const [comets, setComets] = useState([]);
+  useEffect(() => {
+    flowRef.current = prepareFlow(network);
+  }, [network]);
+  useEffect(() => {
+    if (!network) return undefined;
+    let raf;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = (now - last) / 1000;
+      if (dt >= 1 / FLOW_FPS) {
+        last = now;
+        setComets(stepFlow(flowRef.current, occRef.current, animate ? Math.min(dt, 0.2) : 0));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [network, animate]);
 
   const controls = useMemo(
     () => (network ? network.controlled.map((n) => ({ ...n, phase: phaseById.get(n.id) ?? null })) : []),
@@ -232,7 +260,7 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
       id: 'calles',
       data: streets,
       getPath: (d) => d.edge.path,
-      getColor: (d) => occColor(d.occ?.occupancy ?? 0),
+      getColor: (d) => occColor(d.occ?.occupancy ?? 0, 70), // tenue: el flujo de encima es lo que se lee
       getWidth: (d) => d.edge.lanes * 3.2,
       widthUnits: 'meters',
       widthMinPixels: 2,
@@ -245,6 +273,18 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
       autoHighlight: true,
       highlightColor: [255, 248, 236, 90],
       transitions: { getColor: 220 },
+    }),
+    new PathLayer({
+      id: 'flujo',
+      data: comets,
+      getPath: (d) => d.path,
+      getColor: (d) => d.colors, // un color por vértice: degradé de la cola (transparente) a la cabeza
+      getWidth: 3.2,
+      widthUnits: 'pixels',
+      widthMinPixels: 2,
+      capRounded: true,
+      jointRounded: true,
+      parameters: { depthTest: false },
     }),
     route &&
       new PathLayer({
