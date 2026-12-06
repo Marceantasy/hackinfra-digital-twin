@@ -15,7 +15,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 ## A. Guion con tiempos
 
-**Total: 351 palabras ≈ 2:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:57. Lo que va entre
+**Total: 346 palabras ≈ 2:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:55. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -55,13 +55,11 @@ incluso a la que cruza en rojo. Sin cruzar ninguno.
 ¿Y el taco se va a otra calle? En hora punta, las colas de las transversales cambian menos de un uno por ciento. En saturación
 hay un costo pequeño, y lo mostramos: para eso sirve un gemelo digital.
 
-### 3. La parte difícil · 30 s · 65 palabras
+### 3. El agente · 30 s · 60 palabras
 
-Lo difícil fue el cuándo. Si el verde llega con la ambulancia, es tarde: la fila sigue ahí. Si llega un minuto antes, castiga a
-la transversal por nada.
-
-Por eso estimamos su llegada contando los autos que tiene delante en cada cuadra, y abrimos cada verde justo para vaciar esa
-fila. Y lo medimos en un simulador propio, sobre copias exactas del mismo tráfico.
+Detrás hay un agente que gestiona los semáforos de la ruta. Ve venir la ambulancia, calcula cuándo llega a cada cruce contando
+los autos que tiene delante, y abre el verde justo antes, para que la fila alcance a salir. Apenas pasa, les devuelve el verde a
+las demás calles. Por eso el resto del tráfico casi no lo nota.
 
 ### 4. Qué sigue · 20 s · 36 palabras
 
@@ -78,7 +76,7 @@ La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni u
 
 ## B. Slides
 
-Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B), con el mismo texto y los mismos visuales. Cambia solo lo que se dice:
+Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B) y la misma presentación ([`presentacion.pptx`](presentacion.pptx); sus notas traen también la versión de 3 min). Cambia solo lo que se dice:
 
 | Slide | Texto en pantalla | Digo (3 min) |
 |---|---|---|
@@ -87,7 +85,7 @@ Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B), con el mismo texto y
 | 3 · En vivo | «Irarrázaval, Ñuñoa · en vivo.» | Transición a la app: «Esto es Irarrázaval…». |
 | 4 · El resultado | «3 minutos, no 11.» | Once contra tres, y que en hora punta le ganamos incluso a la que cruza en rojo. |
 | 5 · ¿Se traslada el taco? | «Las calles transversales casi no lo notan.» | Menos de 1 % en punta; en saturación, un costo pequeño que mostramos a propósito. |
-| 6 · La parte difícil | «El verde, justo a tiempo.» | El dilema del cuándo y cómo lo resolvimos (sección 3). |
+| 6 · El agente | «Un agente que gestiona los semáforos.» | Qué hace el agente y por qué el momento justo importa (sección 3). |
 | 7 · Qué sigue | «Software, no obra civil.» | UOCT y piloto (sección 4). |
 | 8 · Cierre | LA FRASE, completa. | El cierre (sección 5). |
 
@@ -107,7 +105,7 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
 
 - [x] **No parte presentando al equipo:** el equipo no se nombra en el guion.
 - [x] **El guion no se lee de las slides:** la columna «Digo» es distinta del texto en pantalla.
-- [x] **No hay sección de tech stack:** la tecnología aparece solo dentro de la demo y de la parte difícil.
+- [x] **No hay sección de tech stack ni tecnicismos:** la tecnología aparece solo dentro de la demo, y el agente se explica por lo que hace.
 - [x] **Cero disculpas.**
 - [x] **Dura ≤ 3:00:**
 
@@ -115,10 +113,10 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   |---|---|---|---|
   | Problema | 30 s | 64 | 30 s |
   | Demo | 70 s + 15 s | 153 | 71 s (+ ~15 s de espera) |
-  | La parte difícil | 30 s | 65 | 30 s |
+  | El agente | 30 s | 60 | 28 s |
   | Qué sigue | 20 s | 36 | 17 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **180 s** | **351** | **≈ 162 s (2:42) + ~15 s de espera = 2:57** |
+  | **Total** | **180 s** | **346** | **≈ 160 s (2:40) + ~15 s de espera = 2:55** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».
@@ -128,6 +126,6 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
 
 ## E. Preguntas del jurado
 
-Las mismas 5 de [`pitch.md`](pitch.md), sección E. En esta versión importa más la **pregunta 3** (¿el taco se va a otra calle?),
+Las mismas 6 de [`pitch.md`](pitch.md), sección E (la 6: ¿el agente es inteligencia artificial?). En esta versión importa más la **pregunta 3** (¿el taco se va a otra calle?),
 porque el guion dice solo «un costo pequeño» en saturación: el número son unos 10 viajes de fondo más pendientes en 15 minutos,
 con la demora y las colas dentro de 1 %. Y la **pregunta 1**: a 150 % no le ganamos a la ambulancia que cruza en rojo.

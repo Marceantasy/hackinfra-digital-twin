@@ -16,7 +16,7 @@
 
 ## A. Guion con tiempos
 
-**Total: 481 palabras ≈ 3:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:57. Lo que va entre corchetes es una acción, no se dice.
+**Total: 483 palabras ≈ 3:43 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:58. Lo que va entre corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 69 palabras
 
@@ -58,16 +58,14 @@ Ahora, la pregunta del desafío: ¿le pasamos el taco a otra calle? Medimos las 
 cambian menos de un uno por ciento. En saturación sí hay un costo: unos diez autos más quedan sin terminar su viaje en quince
 minutos. Lo mostramos igual. Para eso sirve un gemelo digital: para ver el costo antes de instalar nada.
 
-### 3. La parte difícil · 45 s · 89 palabras
+### 3. El agente · 45 s · 91 palabras
 
-Lo difícil fue el cuándo. Si el verde se da cuando la ambulancia llega, es tarde: la fila de adelante sigue ahí, y la ambulancia
-frena igual. Si se da un minuto antes, castigamos a la calle transversal por nada.
+Detrás hay un agente que gestiona los semáforos de la ruta.
 
-Entonces estimamos su llegada contando los autos que tiene delante en cada cuadra, y abrimos cada verde justo para vaciar esa
-fila.
+Ve venir la ambulancia y calcula cuándo llega a cada cruce, contando los autos que tiene delante. Abre el verde justo
+antes, para que la fila alcance a salir. Apenas pasa, les devuelve el verde a las demás calles.
 
-Y para medirlo sin trampa, escribimos nuestro propio simulador. Cada estrategia corre sobre una copia exacta del mismo tráfico.
-Si no, cualquier mejora puede ser pura suerte.
+Si el verde llega con la ambulancia, es tarde: la fila sigue ahí. Si llega un minuto antes, castiga a la transversal por nada. El agente busca el momento justo, y por eso el resto del tráfico casi no lo nota.
 
 ### 4. Qué sigue · 30 s · 63 palabras
 
@@ -119,12 +117,11 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
   10 viajes más pendientes» (el tercero en ámbar).
 - **Digo:** que en saturación hay un costo y que lo mostramos a propósito, porque para eso sirve el gemelo.
 
-### Slide 6 · La parte difícil
-- **Texto:** «El verde, justo a tiempo.»
-- **Visual:** línea de tiempo de un cruce: la fila de autos se vacía (barras que bajan), el verde empieza antes de que llegue el
-  ícono de la ambulancia y termina justo después. Debajo, en gris, la versión «verde tarde»: la ambulancia frena detrás de la fila.
-- **Digo:** el dilema (tarde o demasiado pronto), cómo lo resolvimos contando los autos delante, y que todo se compara sobre
-  copias exactas del tráfico.
+### Slide 6 · El agente
+- **Texto:** «Un agente que gestiona los semáforos.»
+- **Visual:** tres pasos con ícono: «Ve venir la ambulancia» (calcula cuándo llega a cada cruce) · «Abre el verde justo antes»
+  (la fila alcanza a salir) · «Devuelve el verde apenas pasa» (las demás calles casi no lo notan).
+- **Digo:** qué hace el agente y por qué el momento justo importa (sección 3), sin términos técnicos.
 
 ### Slide 7 · Qué sigue
 - **Texto:** «Software, no obra civil.»
@@ -189,8 +186,8 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 
 - [x] **No parte presentando al equipo:** el equipo no se nombra en el guion; los nombres van solo en la letra chica de la slide 8.
 - [x] **El guion no se lee de las slides:** cada slide tiene una oración y lo que se dice es distinto (sección B, «Digo»).
-- [x] **No hay sección de tech stack:** la tecnología (OpenStreetMap, simulador propio, copia del estado) solo aparece en la demo
-  y en la parte difícil, como parte del relato.
+- [x] **No hay sección de tech stack ni tecnicismos:** la tecnología (OpenStreetMap, simulador propio, copia del tráfico) aparece
+  solo en la demo, y el agente se explica por lo que hace (ve venir la ambulancia, abre el verde justo antes, lo devuelve apenas pasa).
 - [x] **Cero disculpas:** el costo en saturación se presenta como un hallazgo del gemelo, no como una excusa.
 - [x] **Dura ≤ 4:00:**
 
@@ -198,14 +195,15 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   |---|---|---|---|
   | Problema | 30 s | 69 | 32 s |
   | Demo | 120 s | 227 | 105 s (+ ~15 s de espera) |
-  | La parte difícil | 45 s | 89 | 41 s |
+  | El agente | 45 s | 91 | 42 s |
   | Qué sigue | 30 s | 63 | 29 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **240 s** | **481** | **≈ 222 s (3:42) + ~15 s de espera = 3:57** |
+  | **Total** | **240 s** | **483** | **≈ 223 s (3:43) + ~15 s de espera = 3:58** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
 - [x] **Hay plan B:** video, capturas y frontend sin API (sección C).
+- [x] **Presentación:** [`presentacion.pptx`](presentacion.pptx), con la paleta de la app y este guion en las notas del orador.
 
 ---
 
@@ -235,3 +233,9 @@ del viaje, cruce a cruce, y cuánto se puede recuperar sin pasarle el taco a otr
 **5. ¿Cuánto cuesta y quién lo autoriza?**
 No requiere obra civil: un GPS en la ambulancia y semáforos conectados a la central de la UOCT, que depende del MTT y es quien
 autoriza. El costo es el siguiente número que vamos a medir; el gemelo sirve para elegir dónde conviene antes de pedir el permiso.
+
+**6. ¿El agente es inteligencia artificial?**
+Es un agente que decide solo, con una regla que calcula el momento justo para cada semáforo de la ruta. Probamos también una
+versión que decide con un modelo de IA (Velum Labs, opción «Agente IA» en la app): rinde igual que la regla, así que en la demo
+usamos la regla, que responde al instante. Y siempre con límites: un verde adelantado tiene un tiempo máximo y nunca se le quita
+el verde a la calle por donde va la ambulancia.
