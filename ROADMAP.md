@@ -191,7 +191,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] Flujo sin reinicios: partículas persistentes (las cometas no saltan cuando cambia la congestión), ocupación suavizada y sin redibujar en pausa · ✅ **Marcelo** · 02:10 · PR #33
 - [x] Con varias emergencias, al terminar una las otras saltan a posiciones al azar (las transiciones de deck.gl interpolan por índice, no por id) · ✅ **Marcelo** (agente) · 07:32 · PR #64
 - [x] Quitar el selector Ambulancia/Bomberos del despacho (no cambia nada en el motor); los escenarios siguen usando bomberos por dentro · ✅ **Marcelo** (agente) · 07:29 · PR #65
-- [ ] Turno SAMU más claro: solo ambulancias desde el Hospital de Carabineros (único hospital del área), ida al lugar de la emergencia y vuelta al hospital con prioridad, con la base y el lugar marcados en el mapa · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/samu-ida-vuelta`
+- [x] Turno SAMU más claro: solo ambulancias desde el Hospital de Carabineros (único hospital del área), ida al lugar de la emergencia y vuelta al hospital con prioridad, con la base y el lugar marcados en el mapa · ✅ **Marcelo** (agente) · 07:42 · PR #68
 - [x] La ruta de color de cada emergencia tapa el flujo vehicular: dibujarla debajo de las partículas (`app/src/map/MapView.jsx`) · ✅ **Mario** (agente) · PR #66
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor
 - [x] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · ✅ **Marcelo** · 22:09 · PR #16
