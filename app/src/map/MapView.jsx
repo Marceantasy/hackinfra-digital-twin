@@ -89,7 +89,7 @@ function tooltip({ object, layer }) {
   return null;
 }
 
-export default function MapView({ network, signals, frame, highlightId, trip, arrived = true }) {
+export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, arrived = true }) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
   const boundsKey = network ? JSON.stringify(network.bounds) : null;
@@ -183,9 +183,14 @@ export default function MapView({ network, signals, frame, highlightId, trip, ar
         .filter((a) => a.state),
     [approaches, signals, phaseById],
   );
-  const emergency = result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
+  // ghost: vehículo estimado sin API (no viene en los frames del respaldo); se dibuja igual que una emergencia real.
+  const emergency =
+    ghost && ghost.id === result?.vehicle_id ? ghost : result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
   // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
-  const specials = useMemo(() => (frame?.vehicles || []).filter((v) => v.special), [frame]);
+  const specials = useMemo(
+    () => [...(frame?.vehicles || []).filter((v) => v.special), ...(ghost ? [ghost] : [])],
+    [frame, ghost],
+  );
   const [siren, setSiren] = useState(0);
   const hasSpecials = specials.length > 0;
   useEffect(() => {

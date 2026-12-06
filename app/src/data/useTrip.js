@@ -1,9 +1,9 @@
 // Despacho de una emergencia: tipo, estrategia, origen y destino con clics y POST /trip (contrato 0006).
-// En modo mock responde con data/mock/trip_results.json.
-import { useCallback, useState } from 'react';
-import mockTrips from '../../../data/mock/trip_results.json';
+// Sin API (respaldo) estima el viaje en el navegador sobre la red real del recorte (offlineTrip.js).
+import { useCallback, useRef, useState } from 'react';
 import { API_URL } from './useSimulation.js';
 import { nearestNode, snapToStreet, routeCoords } from './network.js';
+import { offlineTrip } from './offlineTrip.js';
 
 export const VEHICLES = [
   { value: 'ambulancia', label: 'Ambulancia' },
@@ -33,15 +33,9 @@ async function postTrip(body) {
   return data;
 }
 
-function mockTrip({ vehicle_type, strategy }) {
-  const r =
-    mockTrips.find((t) => t.strategy === strategy && t.vehicle_type === vehicle_type) ||
-    mockTrips.find((t) => t.vehicle_type === vehicle_type) ||
-    mockTrips[0];
-  return new Promise((ok) => setTimeout(() => ok({ ...r, strategy, vehicle_type, mock: true }), 450));
-}
-
-export function useTrip({ mode, network }) {
+export function useTrip({ mode, network, signals, frame }) {
+  const frameRef = useRef(frame); // el frame del instante del despacho, sin recrear el callback en cada tick
+  frameRef.current = frame;
   const [vehicleType, setVehicleType] = useState('ambulancia');
   const [strategy, setStrategy] = useState('base');
   const [origin, setOrigin] = useState(null); // nodo de la red
@@ -104,7 +98,10 @@ export function useTrip({ mode, network }) {
       dest: [dest.position[1], dest.position[0]],
     };
     try {
-      const r = mode === 'live' ? await postTrip(body) : await mockTrip(body);
+      const r =
+        mode === 'live'
+          ? await postTrip(body)
+          : offlineTrip({ network, signals, frame: frameRef.current, origin, dest, vehicleType, strategy });
       const coords = r.route_coords?.length ? r.route_coords : routeCoords(network, r.route);
       setResult({ ...r, route_coords: coords });
       setStatus('done');
@@ -112,7 +109,7 @@ export function useTrip({ mode, network }) {
       setError(err.message || 'No se pudo medir el viaje.');
       setStatus('error');
     }
-  }, [origin, dest, network, vehicleType, strategy, mode]);
+  }, [origin, dest, network, signals, vehicleType, strategy, mode]);
 
   return {
     vehicleType,
