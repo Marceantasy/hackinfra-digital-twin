@@ -464,3 +464,17 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
   background: transparent; border: 1px solid var(--tiza-4); color: var(--tiza-3); cursor: pointer;
 }
 .impactbar__reset:hover { color: var(--tiza); border-color: var(--tiza-3); }
+
+/* ── Isócronas de cobertura (F1) ─────────────────────── */
+.cover__bases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cover__bases .btn { font-size: 12px; padding: 6px 8px; }
+.cover__bases .btn[aria-pressed='true'] { border-color: rgb(64 224 208 / 0.8); color: rgb(64 224 208); }
+.cover__legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--tiza-3); }
+.cover__legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.cover__table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cover__table th, .cover__table td { padding: 3px 0; text-align: right; font-weight: 400; color: var(--tiza-3); }
+.cover__table th[scope='row'], .cover__table thead th:first-child { text-align: left; }
+.cover__table td { color: var(--tiza-1); font-weight: 600; }
+.cover__table .cover__prio { color: rgb(64 224 208); }
+.cover__hint { color: var(--tiza-3); font-size: 12px; text-wrap: pretty; }
+.cover__error { color: rgb(224 69 58); font-size: 12px; }

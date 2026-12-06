@@ -4,7 +4,7 @@ import { WebMercatorViewport } from '@deck.gl/core';
 import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { Map } from 'react-map-gl/maplibre';
-import { occColor, VEHICLE } from './colors.js';
+import { coverColor, occColor, VEHICLE } from './colors.js';
 import { CONTROL_ICONS, CONTROL_LABEL } from './icons.js';
 import { prepareFlow, stepFlow } from './flow.js';
 import { edgeLabel, nodeLabel } from '../data/network.js';
@@ -129,6 +129,7 @@ export default function MapView({
   onViewStateChange = null,
   hideVehicleIds = null,
   noPreempt = false,
+  coverage = null,
 }) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
@@ -136,7 +137,9 @@ export default function MapView({
   const initialViewState = useMemo(() => (boundsKey ? fitView(JSON.parse(boundsKey)) : null), [boundsKey]);
 
   // Props estables para deck.gl (un objeto nuevo en cada frame reinicia el controlador).
-  const picking = Boolean(trip?.picking);
+  // Clic en el mapa: para el despacho (A/B) o para el origen de las isócronas (F1).
+  const coverPicking = Boolean(coverage?.picking) && !trip?.picking;
+  const picking = Boolean(trip?.picking) || coverPicking;
   const controller = useMemo(() => ({ doubleClickZoom: !picking }), [picking]);
 
   // Elegir A/B con clic nativo sobre el contenedor: el reconocedor de "tap" de deck.gl pierde clics
@@ -148,7 +151,7 @@ export default function MapView({
   }, []);
   const onContainerClick = useCallback(
     (e) => {
-      if (!trip?.picking || !downAt.current) return;
+      if (!(trip?.picking || coverPicking) || !downAt.current) return;
       const [x0, y0] = downAt.current;
       if (Math.hypot(e.clientX - x0, e.clientY - y0) > 5) return;
       const deck = deckRef.current?.deck;
@@ -156,9 +159,10 @@ export default function MapView({
       if (!viewport) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const [lon, lat] = viewport.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-      trip.pickAt([lon, lat]);
+      if (trip?.picking) trip.pickAt([lon, lat]);
+      else coverage.pickAt([lon, lat]);
     },
-    [trip],
+    [trip, coverage, coverPicking],
   );
   const getCursor = useCallback(
     ({ isDragging, isHovering }) => (picking ? 'crosshair' : isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
@@ -296,6 +300,7 @@ export default function MapView({
     (w) => w.node?.position && !hideVehicleIds?.includes(w.by.id),
   );
 
+  const coverOn = Boolean(coverage?.active && coverage.data);
   const layers = [
     highlighted &&
       new PathLayer({
@@ -326,6 +331,23 @@ export default function MapView({
       highlightColor: [255, 248, 236, 90],
       transitions: { getColor: 220 },
     }),
+    coverOn &&
+      new PathLayer({
+        id: 'cobertura',
+        data: streets,
+        getPath: (d) => d.edge.path,
+        getColor: (d) => coverColor(coverage.times.get(d.edge.id), coverage.thresholds, 215),
+        getWidth: (d) => d.edge.lanes * 4.5,
+        widthUnits: 'meters',
+        widthMinPixels: 3,
+        widthMaxPixels: 16,
+        capRounded: true,
+        jointRounded: true,
+        extensions: offsetExt,
+        getOffset: (d) => (d.edge.twoWay ? 0.6 : 0),
+        updateTriggers: { getColor: [coverage?.times, coverage?.thresholds] },
+        transitions: { getColor: 400 },
+      }),
     new PathLayer({
       id: 'flujo',
       data: comets,
@@ -526,6 +548,37 @@ export default function MapView({
         characterSet: ['A', 'B'],
       }),
   ].filter(Boolean);
+
+  if (coverOn && coverage.origin) {
+    const o = [coverage.origin.lon, coverage.origin.lat];
+    layers.push(
+      new ScatterplotLayer({
+        id: 'cobertura-origen',
+        data: [o],
+        getPosition: (p) => p,
+        getRadius: 9,
+        radiusUnits: 'pixels',
+        getFillColor: [64, 224, 208, 255],
+        stroked: true,
+        getLineColor: INK,
+        getLineWidth: 3,
+        lineWidthUnits: 'pixels',
+      }),
+      new TextLayer({
+        id: 'cobertura-origen-txt',
+        data: [o],
+        getPosition: (p) => p,
+        getText: () => coverage.origin.short,
+        getSize: 13,
+        getColor: [250, 247, 240, 255],
+        getPixelOffset: [0, -20],
+        fontWeight: 700,
+        outlineWidth: 3,
+        outlineColor: INK,
+        fontSettings: { sdf: true },
+      }),
+    );
+  }
 
   if (!initialViewState) return <div className="map-empty" />;
   const view = viewState

@@ -37,3 +37,26 @@ export const VEHICLE = {
   ambulancia: [245, 241, 232, 255],
   bomberos: [224, 69, 58, 255],
 };
+
+// Isócronas (F1): bandas por umbral de tiempo de llegada, en una escala fría para no confundirse con la
+// ocupación (blanco → amarillo → rojo). La banda i va desde el umbral i-1 hasta el umbral i; más allá, gris.
+export const COVER_BANDS = [
+  [64, 224, 208], // turquesa: lo más cerca
+  [70, 150, 255], // azul
+  [150, 100, 245], // violeta
+  [205, 85, 200], // magenta: el último umbral
+];
+export const COVER_OUT = [110, 106, 100];
+
+export function coverBand(t, thresholds) {
+  if (!Number.isFinite(t)) return -1;
+  const i = thresholds.findIndex((th) => t <= th);
+  return i < 0 ? -1 : Math.min(i, COVER_BANDS.length - 1);
+}
+
+export function coverColor(t, thresholds, alpha = 255) {
+  const i = coverBand(t, thresholds);
+  return i < 0 ? [...COVER_OUT, Math.round(alpha * 0.35)] : [...COVER_BANDS[i], alpha];
+}
+
+export const coverCss = (i) => (i < 0 ? `rgb(${COVER_OUT.join(' ')})` : `rgb(${COVER_BANDS[i].join(' ')})`);
