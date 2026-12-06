@@ -21,13 +21,14 @@ export const SCENARIOS = [
     title: 'Dos ambulancias se cruzan',
     where: 'Irarrázaval / Pedro de Valdivia',
     story:
-      'Parten a la vez y a la misma distancia del cruce: una va al oriente por Irarrázaval y la otra al sur por Pedro de Valdivia. Pasa primero la que llega antes al cruce (aunque pida el verde después) y la otra espera su turno.',
-    // Parten a la par (simulación en pausa mientras se despachan) y a la misma distancia en tiempo del cruce
-    // (~16 s por Irarrázaval y ~17 s por Pedro de Valdivia a flujo libre, verificado con POST /trip).
-    together: true,
+      'La de Pedro de Valdivia sale 2 s antes que la de Irarrázaval y las dos llegan al cruce casi al mismo tiempo. Pasa primero la que llega antes, aunque la otra pida el verde en medio, y la segunda espera su turno.',
+    // La de Pedro de Valdivia tarda ~18 s al cruce a flujo libre (más si hay fila en su acceso) y la de Irarrázaval ~16 s.
+    // Medido con la simulación en marcha (0-330 s de calentamiento, 8 estados de tráfico), con la de Pedro de Valdivia saliendo
+    // 2 s antes: en 7 de 8 la de Irarrázaval termina esperándola (+5 a +14 s de demora; sin conflicto serían 1-3 s) y en el
+    // octavo se invierte el orden. Antes salían a la par y la de Pedro de Valdivia llegaba hasta 14 s tarde por su fila.
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalOeste, to: P.suecia },
       { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.alvaroPuga, to: P.dubleAlmeyda },
+      { wait: 2, vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalOeste, to: P.suecia },
     ],
   },
   {
