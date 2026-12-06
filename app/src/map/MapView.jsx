@@ -194,10 +194,12 @@ export default function MapView({
     if (!network) return undefined;
     let raf;
     let last = performance.now();
+    let drawnOcc = null; // en pausa solo se recalcula cuando llega un frame nuevo (critic de la #30 y de la #33)
     const tick = (now) => {
       const dt = (now - last) / 1000;
-      if (dt >= 1 / FLOW_FPS) {
+      if (dt >= 1 / FLOW_FPS && (animate || drawnOcc !== occRef.current)) {
         last = now;
+        drawnOcc = occRef.current;
         setComets(stepFlow(flowRef.current, occRef.current, animate ? Math.min(dt, 0.2) : 0));
       }
       raf = requestAnimationFrame(tick);
