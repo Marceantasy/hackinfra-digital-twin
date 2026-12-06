@@ -58,7 +58,6 @@ DOSE_COMP_MAX_S = 120.0  # SUPUESTO: duración máxima de la compensación
 FLUSH_MAX_S = 120.0  # SUPUESTO: duración máxima del vaciado en un cruce
 ADAPT_MAX_S = 60.0  # SUPUESTO: un verde forzado que no logra pasar a la emergencia (spillback) se suelta tras esto
 ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
-ADAPT_MARGIN_S = 3.0  # SUPUESTO: holgura entre el fin de la descarga de la fila y la llegada de la emergencia
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
 
