@@ -65,7 +65,7 @@ REPLAN_MIN_S = 20.0  # SUPUESTO (E4): ...y al menos esto (s), para no oscilar en
 LEAD_S = 0.0  # SUPUESTO (E4): aviso antes de la salida (s) para el verde anticipado; 0 = sin aviso (comportamiento previo)
 FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
 # Decisión 0028: la base realista. SUPUESTO sin fuente: la emergencia frena en la línea, verifica el cruce y sigue, ~8 s
-# (sensibilidad en research/base-rojo.md). `base` (respeta el rojo) queda como el escenario normativo.
+# (sensibilidad de la pausa en decisions/0028). `base` (respeta el rojo) queda como el escenario normativo.
 RED_RUN_S = 8.0
 STRATEGY_RED_RUN = {"base_rojo": RED_RUN_S}
 STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}

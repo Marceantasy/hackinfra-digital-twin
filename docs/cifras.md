@@ -5,48 +5,53 @@ Fuente única: `research/cifras-ficha-barrido.md` (y `research/cifras-ficha.csv`
 
 ```bash
 python -m sim.sweep --data data --demands 0.5 1.0 1.5 --seeds 1 2 3 --t0 1200 \
-  --strategies base ruteo ruteo_prioridad anticipada_ruteo \
+  --strategies base base_rojo ruteo ruteo_prioridad anticipada_ruteo \
   --csv research/cifras-ficha.csv --md research/cifras-ficha-barrido.md
 ```
 
 Red real de Irarrázaval, 3 semillas × 4 trayectos de ambulancia por demanda (12 corridas por celda), mismo estado de tráfico
 para todas las estrategias, ventana de 900 s. Las 12 llegaron en todos los casos.
 
-## Demora de la emergencia (s) y desglose
+**La referencia es `base_rojo` (decisión 0028):** una ambulancia con sirena que cruza en rojo, como en la realidad. Ruta estática;
+pasa al frente de la fila y cruza tras **8 s** en la línea de detención (`SUPUESTO`, sin fuente). No modela el conflicto con el
+tráfico transversal, así que es una referencia exigente: favorece a la base y es conservadora para nuestra propuesta.
+`base` (respeta el semáforo) queda como segunda cifra, el escenario normativo.
 
-| Demanda | Base (GPS sin tráfico) | Ruteo con tráfico, sin prioridad | Ruteo + prioridad (`anticipada_ruteo`) | Mejora total vs base | …de la cual, ruteo | …de la cual, prioridad |
+## Demora de la emergencia (s) contra la base realista
+
+| Demanda | **`base_rojo`** (referencia) | `base` (respeta el rojo) | Ruteo con tráfico, sin prioridad | **`anticipada_ruteo`** | **Mejora vs `base_rojo`** | Mejora vs `base` |
 |---|---|---|---|---|---|---|
-| 50 % | 60,5 | 42,1 | 6,0 | −54,6 s | −18,4 s (34 %) | −36,2 s (66 %) |
-| **100 % (punta)** | **96,8** | **46,3** | **6,5** | **−90,3 s** | **−50,5 s (56 %)** | **−39,8 s (44 %)** |
-| 150 % (saturación) | 515,4 | 62,9 | 26,4 | −489,1 s | −452,5 s (93 %) | −36,6 s (7 %) |
+| 50 % | **35,8** | 60,5 | 42,1 | **6,0** | **−29,8 s** | −54,6 s |
+| **100 % (punta)** | **36,4** | 96,8 | 46,3 | **6,5** | **−29,9 s** | −90,3 s |
+| 150 % (saturación) | **70,8** | 515,4 | 62,9 | **26,4** | **−44,4 s** | −489,1 s |
 
-Los porcentajes del desglose son cálculo propio sobre las medias de la tabla del barrido. `ruteo_prioridad` y
-`anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
+Deltas pareados (mismo trayecto, semilla y estado de tráfico), calculados sobre `research/cifras-ficha.csv`.
+`ruteo_prioridad` y `anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
 
-**Cómo citarlo.** Contra un GPS con tráfico (la referencia de la demo, decisión 0026) la prioridad semafórica aporta
-**~40 s** a 100 % de demanda (46,3 → 6,5 s), no los ~90 s contra la base estática. Con la red saturada, casi todo el
-ahorro de la base estática es ruteo.
+**Cómo citarlo.** *«A la hora punta, nuestra ambulancia llega en 6,5 s de demora, contra 36 s de una que ya cruza en rojo
+(≈ 30 s menos, −82 %), y lo hace sin infringir la luz roja ni depender de que el cruce esté libre.»* La cifra de ~90 s es contra
+una ambulancia que **respeta** el semáforo; si se dice, nombrar esa base. Sensibilidad de la pausa de `base_rojo` a 100 %
+(decisión 0028): con 4 s el ahorro es ≈ 16 s, con 8 s ≈ 30 s y con 15 s ≈ 35 s.
+
+**Lo que `base_rojo` cambia del desglose.** Contra ella el ruteo con tráfico **no ayuda en la punta**: `ruteo` está 6–10 s peor
+a 50 % y 100 % (cambia la ruta pero igual espera el verde). Solo gana en saturación (62,9 vs 70,8 s). Todo el ahorro de la
+`anticipada` en la punta viene de la prioridad y el verde anticipado, no del ruteo.
 
 ## Efecto en el resto del tráfico (¿se traslada la fila?)
 
-Δ contra `base`, misma demanda y semilla (cociente de sumas, ver el barrido). Se muestran `ruteo` (sin prioridad) y
-`anticipada_ruteo` (con prioridad) lado a lado: la diferencia entre ambas es lo que aporta la prioridad; la diferencia con
-`base` mezcla además el efecto del ruteo.
+Δ de `anticipada_ruteo` **contra `base_rojo`** (cociente de sumas sobre las 12 corridas; viajes pendientes = media pareada):
 
-| Demanda | Estrategia | Δ demora del fondo | Δ viajes de fondo pendientes | Δ cola transversales | Δ cola máx. transversal |
-|---|---|---|---|---|---|
-| 50 % | ruteo | −0 % | 0 | +0,1 % | +0 veh |
-| 50 % | anticipada_ruteo | −0,2 % | 0 | +0,3 % | +0 veh |
-| 100 % | ruteo | −0,5 % | −0,7 | +0,1 % | +0 veh |
-| 100 % | anticipada_ruteo | −0,1 % | −0,3 | +0,3 % | +0,4 veh |
-| 150 % | ruteo | −0 % | +3,5 | −0,5 % | −0,5 veh |
-| 150 % | anticipada_ruteo | +0,4 % | **+13,8** | −0,7 % | −0,6 veh |
+| Demanda | Δ demora del fondo | Δ viajes de fondo pendientes | Δ cola transversales | Δ cola máx. transversal |
+|---|---|---|---|---|
+| 50 % | −0,1 % | 0 | +0,4 % | +0 veh |
+| 100 % | −0,1 % | −0,2 | +0,4 % | +0,4 veh |
+| 150 % | **+1,0 %** | **+29,5** | −0,4 % | −0,1 veh |
 
 A 50 % y 100 % los cambios son menores a 1 % del tráfico de fondo: la prioridad no traslada la fila a otra calle. **A 150 %
-(saturación) hay una señal:** con prioridad quedan +13,8 viajes de fondo sin completar contra `base`, frente a +3,5 sin
-prioridad, así que unos 10 viajes más quedan pendientes por la prioridad (resta de las dos medias; la ventana es de 900 s).
-La demora media y las colas transversales siguen dentro de ±1 %, pero conviene decir que en saturación la prioridad sí
-cuesta algo al tráfico de fondo. Es una media de 12 corridas, sin intervalo de confianza.
+(saturación) hay una señal más fuerte que contra `base`** (+13,8 pendientes): `base_rojo` despeja el tráfico de fondo mejor
+que `base` (deja 15,7 viajes pendientes menos), así que contra ella la prioridad cuesta unos **30 viajes de fondo sin completar**
+en la ventana de 900 s, con la demora media y las colas transversales aún dentro de ±1 %. Hay que decirlo: en saturación la
+prioridad sí cuesta algo al tráfico de fondo. Es una media de 12 corridas, sin intervalo de confianza.
 
 ## Qué quedó desactualizado
 
@@ -56,6 +61,7 @@ cuesta algo al tráfico de fondo. Es una media de 12 corridas, sin intervalo de 
 
 ## Límites (para no sobreprometer)
 
+- `base_rojo` usa una pausa de 8 s sin fuente y no modela el conflicto con el tráfico transversal ni el riesgo de accidente.
 - El barrido mide cuatro trayectos de ambulancia en un solo sector; no es una muestra de la ciudad.
 - Ruteo con tráfico (A* con colas) es un supuesto del GPS de referencia; un GPS real no ve las colas de cada semáforo.
 - El efecto de pares y cedas en calles chicas no está validado contra datos de terreno (`SUPUESTO`).

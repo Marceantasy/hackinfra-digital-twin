@@ -34,7 +34,11 @@ Opción 2. Estrategia `base_rojo` (`sim/emergency.py`, `Vehicle.red_run` en `sim
 | 15 s | 96,8 | 41,9 | 6,5 | −35,4 |
 
 ## Consecuencias
-- El mensaje del pitch cambia: contra una ambulancia que ya cruza en rojo, la `anticipada` ahorra ~16–35 s (no ~90 s), y llega
-  sin infringir la luz roja ni depender de que el cruce esté libre. Decirlo así, con la base normativa como segunda cifra.
-- Los números de `research/resultados-comparacion.md` y de la hoja `docs/pitch-anticipada.html` siguen siendo contra `base`; no se regeneraron.
+- **La referencia del pitch pasa a ser `base_rojo`.** `research/cifras-ficha-barrido.md` y `research/cifras-ficha.csv` se regeneraron con ella
+  (los números de `base` no cambiaron) y `docs/cifras.md` y `docs/pitch-anticipada.html` se reescribieron contra ella.
+- Contra `base_rojo`, la `anticipada_ruteo` ahorra ≈ 30 s a 50 % y 100 % (35,8 → 6,0 y 36,4 → 6,5 s) y ≈ 44 s a 150 % (70,8 → 26,4 s). Los
+  ~90 s siguen siendo ciertos contra `base`, como segunda cifra, nombrando la base.
+- Contra `base_rojo` el ruteo con tráfico sin prioridad no ayuda en la punta (+6 a +10 s) y solo gana en saturación (−8 s).
+- Costo en el tráfico de fondo, pareado contra `base_rojo`: a 150 % quedan +29,5 viajes pendientes (+13,8 contra `base`) y +1,0 % de demora.
+- `research/resultados-comparacion.md` y las demás tablas de `research/` siguen siendo históricas.
 - Pendiente (no hecho): modelar el conflicto transversal, y mostrar `base_rojo` en la UI si el equipo lo quiere.
