@@ -1,6 +1,6 @@
 # STATE: mario/eta-tolerancia
 
-- **Actualizado:** 03:20 (dom 6 dic)
+- **Actualizado:** 04:10 (dom 6 dic)
 - **Persona:** Mario (con agente)
 - **Tarea (ROADMAP):** Fase 4b · B2 (tolerancia a errores de la ETA ±20 s)
 - **Estado:** en curso
@@ -10,10 +10,9 @@
 - B1 mergeada (PR #36, decisión 0022 en Propuesta): cola de prioridad por cruce, orden por ETA.
 
 ## En curso / sigue
-- Observación 1 del critic: un `adapt_expire` viejo no debe soltar un verde nuevo (validar por `start`).
-- Observación 2: al recuperar el cruce, recalcular la ETA y cuándo corresponde el verde anticipado.
-- B2: adelantar el verde si llega antes; extenderlo hasta un tope si llega después; medir costo en transversales.
-- Completar la sección "Tolerancia de la ETA" de la decisión 0022.
+- Hecho en la rama: extensión del verde (ETA+30 s), prioridad al llegar si llega antes, obs. 1 y 2 del critic, `eta_error_s`, tests y 0022 (B2).
+
+- Falta: PR y critic. `tests/test_avance_gradual.py` (A2, Marcelo) falla también en `main`.
 
 ## Archivos y carpetas que toco
 - `sim/engine.py` (adaptativo: `_on_adapt`, `_on_adapt_expire`, `_grant_priority`), `decisions/0022-*.md`, `tests/`.

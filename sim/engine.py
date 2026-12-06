@@ -57,6 +57,8 @@ DOSE_LAMBDA = 2.0  # SUPUESTO: escala del decaimiento exponencial, en cruces
 DOSE_COMP_MAX_S = 120.0  # SUPUESTO: duración máxima de la compensación
 FLUSH_MAX_S = 120.0  # SUPUESTO: duración máxima del vaciado en un cruce
 ADAPT_MAX_S = 60.0  # SUPUESTO: un verde forzado que no logra pasar a la emergencia (spillback) se suelta tras esto
+ADAPT_LATE_S = 30.0  # SUPUESTO (B2): el verde forzado se mantiene hasta la ETA + esto si la emergencia llega tarde
+ADAPT_ON_ARRIVAL = True  # B2: si llega a la línea sin verde forzado (llegó antes de lo previsto), pide prioridad al llegar
 ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
@@ -237,6 +239,9 @@ class Simulation:
         # emergencias que esperan la prioridad de un cruce ocupado por otra (decisión 0022): nodo -> [(id, índice en la ruta)]
         self._prio_wait: dict[str, list[tuple[str, int]]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
+        # error del estimador de ETA que usa el verde anticipado (s): ETA estimada − ETA real. Negativo = estima la llegada
+        # antes de lo real (la emergencia llega tarde). 0 en operación; sirve para medir la tolerancia (Fase 4b, B2)
+        self.eta_error_s = 0.0
         # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
         self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
         self._dose_waiters: dict[Movement, set[str]] = {}
@@ -387,6 +392,10 @@ class Simulation:
         veh.t_stopline = self.t
         veh.queued = True
         edge.queue.append(vid)
+        if ADAPT_ON_ARRIVAL and veh.adapt is not None and veh.priority and edge.v in self.signals:
+            # llegó en rojo y sin verde anticipado (antes de lo previsto): prioridad normal, sin cortar un verde natural
+            if not self.signals[edge.v].allows((eid, veh.route[veh.idx + 1]), self.t):
+                self._request_priority(veh, veh.idx)
         if len(edge.queue) == 1:
             self._push(max(self.t, edge.next_free_t), "try", (eid,))
 
@@ -504,7 +513,9 @@ class Simulation:
         edge = self.edges[veh.route[j]]
         self.preempt[node] = (edge.id, start, veh.id)
         if veh.adapt is not None:
-            self._push(start + ADAPT_MAX_S, "adapt_expire", (veh.id, j))
+            # dura ADAPT_MAX_S, o hasta ETA + ADAPT_LATE_S si es más (llega tarde pero sigue en camino)
+            until = max(start + ADAPT_MAX_S, self._adapt_eta(veh, j) + ADAPT_LATE_S)
+            self._push(until, "adapt_expire", (veh.id, j, start))
         if edge.queue:  # la fila delante de la emergencia también avanza
             self._push(max(start, edge.next_free_t), "try", (edge.id,))
 
@@ -578,11 +589,16 @@ class Simulation:
         eid, start, _ = self.preempt.pop(node)
         self.preempt_log.append((node, start, self.t))
         nxt = self._next_waiter(node)
-        if nxt is not None:
+        while nxt is not None:
             veh, j = nxt
             self._prio_wait[node].remove((veh.id, j))
             if not self._prio_wait[node]:
                 del self._prio_wait[node]
+            t_set = self._adapt_set_time(veh, j) if veh.adapt is not None else self.t
+            if t_set > self.t + 0.5:  # con verde anticipado y aún lejos: vuelve a su hora, no se le da el cruce ahora
+                self._push(t_set, "adapt", (veh.id, j))
+                nxt = self._next_waiter(node)
+                continue
             same = self.edges[veh.route[j]].id == eid  # mismo acceso: no hay que despejar
             self._grant_priority(node, veh, j, self.t if same else self.t + PREEMPT_CLEAR_S)
             return  # los autos de otros accesos siguen esperando: el cruce no volvió a su ciclo
@@ -612,7 +628,7 @@ class Simulation:
     def _adapt_set_time(self, veh: Vehicle, j: int) -> float:
         edge = self.edges[veh.route[j]]
         drain = self._adapt_ahead(veh, j) * edge.headway_s  # lo que tarda en salir la fila de delante
-        return self._adapt_eta(veh, j) - drain - (veh.adapt or 0.0) - PREEMPT_CLEAR_S
+        return self._adapt_eta(veh, j) + self.eta_error_s - drain - (veh.adapt or 0.0) - PREEMPT_CLEAR_S
 
     def _arm_adaptive(self, veh: Vehicle) -> None:
         """Agenda, por cada semáforo de la ruta, la revisión que decide cuándo forzar su verde."""
@@ -650,11 +666,12 @@ class Simulation:
             return
         self._grant_priority(node, veh, j, start)
 
-    def _on_adapt_expire(self, vid: str, j: int) -> None:
+    def _on_adapt_expire(self, vid: str, j: int, start: float) -> None:
         veh = self.vehicles.get(vid)
         node = self.edges[veh.route[j]].v if veh is not None else None
-        if veh is None or veh.t_end is not None or veh.idx > j or self.preempt.get(node, (0, 0, None))[2] != vid:
-            return  # ya cruzó (el verde se soltó solo) o lo tiene otra emergencia
+        cur = self.preempt.get(node, (None, None, None))
+        if veh is None or veh.t_end is not None or veh.idx > j or cur[2] != vid or cur[1] != start:
+            return  # ya cruzó, lo tiene otra emergencia, o es el vencimiento de una concesión anterior
         self._release_preempt(node)
         self._push(self.t + ADAPT_COOLDOWN_S, "adapt", (vid, j))
 

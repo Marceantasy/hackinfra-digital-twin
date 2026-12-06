@@ -1,7 +1,7 @@
 # 0022: Varias emergencias en un cruce y tolerancia de la hora estimada
 
 - **Fecha / hora:** dom 6 dic, ~03:30
-- **Estado:** Propuesta (parte B1 implementada; la tolerancia de ETA, B2, se completa aquí al implementarla)
+- **Estado:** Propuesta (B1 mergeada en #36; B2 en la rama `mario/eta-tolerancia`)
 - **Quién decide:** Mario
 
 ## Contexto
@@ -28,7 +28,21 @@ Opción 2. Las emergencias que no logran el cruce quedan en una **cola de espera
   devolviendo `False` si el cruce está ocupado; el agente reintenta por su cuenta.
 
 ## Tolerancia de la ETA (B2)
-Pendiente de implementar (adelantar el verde si llega antes; extenderlo hasta un tope si llega después).
+Medido en un corredor sintético de 2 semáforos con tráfico transversal, inyectando un error en la ETA
+(`Simulation.eta_error_s` = estimada − real; negativo = la emergencia llega tarde). 15 fases del ciclo, demora media de la ambulancia:
+
+| Error | Antes (400 / 800 m) | Después (400 / 800 m) | Costo a transversales (800 m) |
+|---|---|---|---|
+| −40 s (tarde) | 0,3 / 9,1 (máx 34) | 0,3 / 0,3 | +2000 s (verde puesto sin nadie) |
+| −20 s (tarde) | 0,3 / 0,3 | 0,3 / 0,3 | +1100 s |
+| +20 s (antes) | 23,2 / 5,7 | 8,0 / 5,7 | −660 s |
+| +40 s (antes) | 22,9 / 38,5 (máx 73) | 7,8 / 12,2 | −700 s |
+
+Cambios:
+- **Llega tarde:** el verde forzado dura `max(inicio + ADAPT_MAX_S, ETA + ADAPT_LATE_S)` (ETA + 30 s, SUPUESTO), no una ventana fija de 60 s.
+- **Llega antes:** al llegar a la línea en rojo y sin verde anticipado se pide la prioridad normal (`ADAPT_ON_ARRIVAL`).
+- **Observaciones del critic (PR #36):** el vencimiento de una concesión anterior ya no suelta una vigente (se compara `start`); y quien recupera el cruce con verde anticipado y aún va lejos vuelve a su hora (`t_set`) en lugar de recibir el verde al instante.
+- **Costo:** equivocarse por defecto (llegar tarde) cuesta a las transversales, porque el verde se pone antes de tiempo. Se mide pero no se corrige: la ETA del motor es cota inferior y el error solo aparece con un estimador externo.
 
 ## Consecuencias
 - Estado nuevo por emergencia: "esperando prioridad en X" = estar en `_prio_wait[X]`. Lo puede mostrar C1 en el mapa.
