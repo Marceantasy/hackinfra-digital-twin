@@ -65,6 +65,12 @@ function Pulse({ history }) {
 
 export default function Rail({ sim, trip, fleet = null, cases = null, coverage = null, onHighlight }) {
   const { mode, link, error, network, frame, history, playing, speed, params } = sim;
+  // Limpiar: cancela el caso en curso, vacía viaje y flota y, en vivo, reinicia el motor con los mismos parámetros.
+  const clearAll = () => {
+    cases?.dismiss();
+    trip.reset();
+    if (mode === 'live') sim.restart({});
+  };
   const [demand, setDemand] = useState(null); // valor del slider mientras se arrastra
   const live = mode === 'live';
   const demandPct = demand ?? Math.round((params.demand_mult ?? 1) * 100);
@@ -211,6 +217,15 @@ export default function Rail({ sim, trip, fleet = null, cases = null, coverage =
             ]}
           />
         </div>
+        <button
+          type="button"
+          className="btn btn--block"
+          onClick={clearAll}
+          disabled={trip.status === 'loading' || Boolean(cases?.running)}
+          aria-label="Limpiar simulación: quita las emergencias y los casos en curso"
+        >
+          Limpiar simulación
+        </button>
         {!live && mode !== 'probing' && (
           <p className="hint">Respaldo precalculado del motor (data/demo). Demanda y periodo requieren la API en vivo.</p>
         )}

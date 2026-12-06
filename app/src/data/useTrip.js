@@ -77,6 +77,14 @@ export function useTrip({ mode, network, signals, frame }) {
     setPicking(null);
   }, []);
 
+  // Limpieza total: además del viaje, vacía la flota de emergencias del front y reinicia sus contadores.
+  const reset = useCallback(() => {
+    clear();
+    setFleet([]);
+    fleetCount.current = {};
+    fleetIndex.current = 0;
+  }, [clear]);
+
   // Clic en el mapa: el marcador queda donde se hizo clic (sobre la calle); el viaje usa el cruce más cercano.
   const pickAt = useCallback(
     (lonLat) => {
@@ -206,5 +214,6 @@ export function useTrip({ mode, network, signals, frame }) {
     dispatch,
     launch,
     clear,
+    reset,
   };
 }
