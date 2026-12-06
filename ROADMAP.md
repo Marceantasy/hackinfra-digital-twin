@@ -199,7 +199,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · ✅ **Marcelo** · 22:09 · PR #16
 - [ ] Mejoras de `make demo` (observaciones del critic de la #16): detectar el Python de la Microsoft Store en `demo.ps1`, `demo.sh` ejecutable, cierre que solo mata los procesos propios · 🔒 **Marcelo** (agente) · desde 22:20 · rama `marcelo/demo-mejoras`
 - [x] Fluidez de la demo: movimiento suave de vehículos (sin frenazos ni saltos en la fila), red precalentada al iniciar (no arranca vacía), reinicio que espera a las emergencias y `make demo-recorte` · ✅ **Marcelo** · 00:53 · PR #26
-- [ ] Interfaz más clara y lenguaje profesional: textos que expliquen qué pasa en pantalla, sin jerga interna ("Sandbox", "En vivo · motor", "mock", "API") · 🔒 **Marcelo** (agente) · desde 10:27 · rama `marcelo/ui-clara`
+- [x] Interfaz más clara y lenguaje profesional: textos que expliquen qué pasa en pantalla, sin jerga interna ("Sandbox", "En vivo · motor", "mock", "API") · ✅ **Marcelo** (agente) · 10:47 · PR #76
 - [ ] Escenarios precalculados de respaldo (decisión 0006), con un modo de la UI que los reproduce sin backend en vivo
 - [ ] Probar en un computador limpio
 - [ ] *(Opcional, solo si el Hito C está listo, ver decisión 0021)* Velum Labs (Inkling 2 Mini): explicación automática de los resultados o preguntas tipo "¿qué pasa si sube la demanda 30 %?"
