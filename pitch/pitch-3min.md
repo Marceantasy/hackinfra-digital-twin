@@ -7,7 +7,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 - **Persona:** Luis, paro cardíaco en Ñuñoa. Es **ilustrativo** (no es un caso real).
 - **Cifras:** [`docs/cifras.md`](../docs/cifras.md), red completa, tiempo total de viaje.
-- **Qué se cortó respecto de la de 4 min:** el detalle de OpenStreetMap, el «viernes malo», la cifra de los 30 viajes
+- **Qué se cortó respecto de la de 4 min:** el detalle de OpenStreetMap, el «viernes malo», la cifra de los 10 viajes
   pendientes en saturación (queda solo «un costo pequeño», con el número en la pregunta 3 del jurado) y el tercer paso de
   «qué sigue» (turno SAMU).
 
@@ -15,7 +15,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 ## A. Guion con tiempos
 
-**Total: 348 palabras ≈ 2:41 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:56. Lo que va entre
+**Total: 351 palabras ≈ 2:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:57. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -26,7 +26,7 @@ minuto sin reanimación resta entre siete y diez por ciento de probabilidad de s
 Piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. En cada rojo, el chofer de su ambulancia elige: esperar, o cruzar y
 arriesgar un choque.
 
-### 2. Demo · 70 s + 15 s de espera · 150 palabras
+### 2. Demo · 70 s + 15 s de espera · 153 palabras
 
 [Pantalla: la app en vivo, red completa al 100 %.]
 
@@ -47,8 +47,8 @@ Arriba, la de hoy. Abajo, la nuestra.
 
 [Slide 4.]
 
-En doce viajes con este taco: si respeta el rojo, tarda once minutos. La nuestra, tres. Y aun contra la que cruza en rojo,
-llegamos antes. Sin cruzar ninguno.
+En doce viajes con este taco: si respeta el rojo, tarda once minutos. La nuestra, tres. Y en hora punta, le ganamos
+incluso a la que cruza en rojo. Sin cruzar ninguno.
 
 [Slide 5.]
 
@@ -85,7 +85,7 @@ Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B), con el mismo texto y
 | 1 · La meta y la realidad | «La meta: 8 minutos. La realidad: 16.» | La meta, el promedio y el 7–10 % por minuto (sección 1, primer párrafo). |
 | 2 · Luis | «Cada rojo: esperar, o arriesgar un choque.» | Quién es Luis y qué decide el chofer (sección 1, segundo párrafo). |
 | 3 · En vivo | «Irarrázaval, Ñuñoa · en vivo.» | Transición a la app: «Esto es Irarrázaval…». |
-| 4 · El resultado | «3 minutos, no 11.» | Once contra tres, y que aun contra la que cruza en rojo llegamos antes. |
+| 4 · El resultado | «3 minutos, no 11.» | Once contra tres, y que en hora punta le ganamos incluso a la que cruza en rojo. |
 | 5 · ¿Se traslada el taco? | «Las calles transversales casi no lo notan.» | Menos de 1 % en punta; en saturación, un costo pequeño que mostramos a propósito. |
 | 6 · La parte difícil | «El verde, justo a tiempo.» | El dilema del cuándo y cómo lo resolvimos (sección 3). |
 | 7 · Qué sigue | «Software, no obra civil.» | UOCT y piloto (sección 4). |
@@ -114,11 +114,11 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   | Sección | Meta | Palabras | Tiempo a 130 ppm |
   |---|---|---|---|
   | Problema | 30 s | 64 | 30 s |
-  | Demo | 70 s + 15 s | 150 | 69 s (+ ~15 s de espera) |
+  | Demo | 70 s + 15 s | 153 | 71 s (+ ~15 s de espera) |
   | La parte difícil | 30 s | 65 | 30 s |
   | Qué sigue | 20 s | 36 | 17 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **180 s** | **348** | **≈ 161 s (2:41) + ~15 s de espera = 2:56** |
+  | **Total** | **180 s** | **351** | **≈ 162 s (2:42) + ~15 s de espera = 2:57** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».
@@ -129,5 +129,5 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
 ## E. Preguntas del jurado
 
 Las mismas 5 de [`pitch.md`](pitch.md), sección E. En esta versión importa más la **pregunta 3** (¿el taco se va a otra calle?),
-porque el guion dice solo «un costo pequeño» en saturación: el número son unos 30 viajes de fondo más pendientes en 15 minutos,
-con la demora media dentro de 1 %.
+porque el guion dice solo «un costo pequeño» en saturación: el número son unos 10 viajes de fondo más pendientes en 15 minutos,
+con la demora y las colas dentro de 1 %. Y la **pregunta 1**: a 150 % no le ganamos a la ambulancia que cruza en rojo.
