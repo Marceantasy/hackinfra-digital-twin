@@ -211,7 +211,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
 - [ ] Casos de prueba que muestran los beneficios de la `anticipada` (fila en la ruta, salida llena, ruta obligada, control sin fila, costo en transversales, límite) → `tests/test_anticipada_casos.py` y `research/anticipada-casos.md` · 🔒 **Mario** (agente) · desde 07:36 · rama `mario/anticipada-casos`
 
-- [ ] Base realista: la emergencia cruza en rojo tras una pausa (estrategia `base_rojo`, `SUPUESTO`) y la comparación pasa a medirse contra ella → decisión 0028, `sim/engine.py`, `sim/emergency.py`, `research/` · 🔒 **Mario** (agente) · desde 09:30 · rama `mario/base-cruce-rojo`
+- [x] Base realista: la emergencia cruza en rojo tras una pausa (estrategia `base_rojo`, `SUPUESTO`) y la comparación pasa a medirse contra ella → decisión 0028, `sim/engine.py`, `sim/emergency.py`, `research/` · ✅ **Mario** (agente) · PR #73
 
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
