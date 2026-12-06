@@ -502,7 +502,7 @@ async def lifespan(_: FastAPI):
     task.cancel()
 
 
-app = FastAPI(title="Gemelo digital · Prioridad para emergencias", lifespan=lifespan)
+app = FastAPI(title="ClearCancha · Prioridad para emergencias", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

@@ -103,9 +103,9 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
   return (
     <aside className="rail" aria-label="Panel de control">
       <header className="rail__head">
-        <p className="eyebrow">Gemelo digital de tráfico · Santiago</p>
+        <p className="eyebrow">Prioridad para emergencias · Gemelo digital de Santiago</p>
         <div className="rail__title">
-          <h1>Prioridad para emergencias</h1>
+          <h1>ClearCancha</h1>
           <SourceBadge mode={mode} link={link} />
         </div>
         <p className="rail__intro">

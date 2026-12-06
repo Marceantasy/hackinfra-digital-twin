@@ -1,4 +1,4 @@
-# Pitch de 3 minutos
+# ClearCancha · Pitch de 3 minutos
 
 > **LA FRASE:** *La ambulancia de Luis cruza el taco de Ñuñoa en menos de tres minutos, y sin pasar ni un rojo.*
 
@@ -15,7 +15,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 ## A. Guion con tiempos
 
-**Total: 344 palabras ≈ 2:39 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:54. Lo que va entre
+**Total: 346 palabras ≈ 2:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:55. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -66,11 +66,13 @@ le corta el turno a nadie. Por eso el resto del tráfico no empeora.
 ¿Qué sigue? Llevarlo a la UOCT, que ya opera los semáforos desde una central. No es obra civil: es un GPS en la ambulancia y
 semáforos conectados. Y calibrarlo con conteos reales en un corredor piloto.
 
-### 5. La frase otra vez · 15 s · 35 palabras
+### 5. La frase otra vez · 15 s · 37 palabras
 
 La meta son ocho minutos. Y cada semáforo que la ambulancia no frena, la acerca.
 
 La ambulancia de Luis cruza el taco de Ñuñoa en menos de tres minutos, y sin pasar ni un rojo.
+
+Somos ClearCancha.
 
 ---
 
@@ -115,8 +117,8 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   | Demo | 70 s + 15 s | 149 | 69 s (+ ~15 s de espera) |
   | El agente | 30 s | 60 | 28 s |
   | Qué sigue | 20 s | 36 | 17 s |
-  | La frase otra vez | 15 s | 35 | 16 s |
-  | **Total** | **180 s** | **344** | **≈ 159 s (2:39) + ~15 s de espera = 2:54** |
+  | La frase otra vez | 15 s | 37 | 17 s |
+  | **Total** | **180 s** | **346** | **≈ 160 s (2:40) + ~15 s de espera = 2:55** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».
