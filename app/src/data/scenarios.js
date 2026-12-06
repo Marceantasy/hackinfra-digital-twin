@@ -26,8 +26,8 @@ export const SCENARIOS = [
     // (~16 s por Irarrázaval y ~17 s por Pedro de Valdivia a flujo libre, verificado con POST /trip).
     together: true,
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'prioridad', from: P.irarrazavalOeste, to: P.suecia },
-      { vehicleType: 'ambulancia', strategy: 'prioridad', from: P.alvaroPuga, to: P.dubleAlmeyda },
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalOeste, to: P.suecia },
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.alvaroPuga, to: P.dubleAlmeyda },
     ],
   },
   {
@@ -37,8 +37,8 @@ export const SCENARIOS = [
     story:
       'Dos ambulancias por la misma ruta, la segunda sale 20 s después. Cada semáforo tiene que volver a darle el verde a la de atrás cuando le toca, sin que alcance a la de adelante.',
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'prioridad', from: P.camposDeportes, to: P.suecia },
-      { wait: 20, vehicleType: 'ambulancia', strategy: 'prioridad', from: P.camposDeportes, to: P.suecia },
+      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.camposDeportes, to: P.suecia },
+      { wait: 20, vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.camposDeportes, to: P.suecia },
     ],
   },
   {
@@ -46,9 +46,9 @@ export const SCENARIOS = [
     title: 'Bomberos de la 2.ª Cía. → oriente',
     where: 'Antonio Varas 2778 → Irarrázaval / Suecia',
     story:
-      'La 2.ª Compañía de Bomberos de Ñuñoa está a una cuadra de Irarrázaval: cada rojo en su salida es tiempo perdido. Se compara el mismo viaje sin prioridad y con prioridad semafórica.',
+      'La 2.ª Compañía de Bomberos de Ñuñoa está a una cuadra de Irarrázaval: cada rojo en su salida es tiempo perdido. Se compara el mismo viaje sin prioridad y con el mejor método.',
     steps: [
-      { vehicleType: 'bomberos', strategy: 'prioridad', from: P.segundaCia, to: P.suecia, compare: true, select: true },
+      { vehicleType: 'bomberos', strategy: 'anticipada_ruteo', from: P.segundaCia, to: P.suecia, compare: true, select: true },
     ],
   },
 ];

@@ -1,4 +1,4 @@
-import { STRATEGIES } from '../data/useTrip.js';
+import { ALL_STRATEGIES } from '../data/useTrip.js';
 import { nodeLabel } from '../data/network.js';
 import { STATUS_LABEL, css } from '../data/fleet.js';
 import { mmss } from './format.js';
@@ -51,7 +51,7 @@ export default function Fleet({ fleet }) {
               <div className="fleet__main">
                 <p className="fleet__name">
                   {f.label}
-                  <span className="fleet__strat">{STRATEGIES.find((s) => s.value === f.strategy)?.short ?? f.strategy}</span>
+                  <span className="fleet__strat">{ALL_STRATEGIES.find((s) => s.value === f.strategy)?.short ?? f.strategy}</span>
                 </p>
                 {d && <p className="fleet__detail">{d}</p>}
               </div>

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import MapView, { fitView } from '../map/MapView.jsx';
-import { STRATEGIES } from '../data/useTrip.js';
+import { ALL_STRATEGIES } from '../data/useTrip.js';
 import { mmss } from './format.js';
 
 // Vista comparativa: el mapa se divide en dos con la misma vista (moverse en uno mueve el otro).
@@ -68,7 +68,7 @@ export default function CompareStage({ sim, trip, progress, baseProgress, fleet 
 
   const baseTrip = useMemo(() => ({ ...trip, result: baseResult, picking: null }), [trip, baseResult]);
   const chosenTrip = useMemo(() => ({ ...trip, picking: null }), [trip]);
-  const label = (s) => STRATEGIES.find((x) => x.value === s)?.label ?? s;
+  const label = (s) => ALL_STRATEGIES.find((x) => x.value === s)?.label ?? s;
   // La emergencia elegida va inyectada en la simulación en vivo: en la mitad base no se dibuja.
   const hideChosen = useMemo(() => (result?.vehicle_id ? [result.vehicle_id] : null), [result]);
 

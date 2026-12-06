@@ -11,14 +11,14 @@ export const VEHICLES = [
   { value: 'bomberos', label: 'Bomberos' },
 ];
 
-// ola_verde se habilita cuando el motor la implemente (Fase 4); hoy la API responde 501.
+// Solo se ofrecen los dos métodos finales (decisión 0023). La base ("escenario actual") no se elige: es contra lo que
+// se compara, con la misma demanda.
 export const STRATEGIES = [
-  { value: 'base', label: 'Sin prioridad', short: 'Base' },
-  { value: 'prioridad', label: 'Prioridad semafórica', short: 'Prioridad' },
-  { value: 'ruteo', label: 'Ruteo inteligente', short: 'Ruteo' },
-  { value: 'ruteo_prioridad', label: 'Ruteo + prioridad', short: 'Ruteo+P' },
-  { value: 'ola_verde', label: 'Ola verde', short: 'Ola verde', disabled: true },
+  { value: 'anticipada_ruteo', label: 'Mejor método: ruteo + verde anticipado', short: 'Anticipada' },
+  { value: 'agente_ruteo', label: 'Agente (Velum Labs)', short: 'Agente' },
 ];
+export const BASELINE = { value: 'base', label: 'Sin prioridad', short: 'Base' };
+export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
 async function postTrip(body) {
   const res = await fetch(`${API_URL}/trip`, {
@@ -38,7 +38,7 @@ export function useTrip({ mode, network, signals, frame }) {
   const frameRef = useRef(frame); // el frame del instante del despacho, sin recrear el callback en cada tick
   frameRef.current = frame;
   const [vehicleType, setVehicleType] = useState('ambulancia');
-  const [strategy, setStrategy] = useState('base');
+  const [strategy, setStrategy] = useState('anticipada_ruteo');
   const [origin, setOrigin] = useState(null); // nodo de la red
   const [dest, setDest] = useState(null);
   const [picking, setPicking] = useState(null); // 'origin' | 'dest' | null
@@ -171,7 +171,7 @@ export function useTrip({ mode, network, signals, frame }) {
 
   // Despacho programático (C2): de un punto [lon, lat] a otro, al cruce más cercano de cada uno.
   const launch = useCallback(
-    ({ from, to, vehicleType: vt = 'ambulancia', strategy: st = 'prioridad', compare = false, select = false }) => {
+    ({ from, to, vehicleType: vt = 'ambulancia', strategy: st = 'anticipada_ruteo', compare = false, select = false }) => {
       if (!network) return null;
       const o = nearestNode(network, from);
       const d = nearestNode(network, to);

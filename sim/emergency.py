@@ -19,10 +19,15 @@ Estrategias:
   semáforos por delante, el acceso de la ruta alarga su verde en `FLUSH_W × verde`.
 - `vaciado_adaptativo`: ruta estática + prioridad semafórica anticipada (decisión 0020): el verde del acceso de la
   ruta se fuerza solo cuando hace falta, `ETA − fila × headway − margen`, en vez de al entrar al arco.
+- `anticipada_ruteo`: la mejor regla medida (research/informe-agente-vs-deterministas.md): ruta A* con colas +
+  prioridad semafórica + la regla de verde anticipado de `sim/agent.py` (`Controller` con `follow_recommendation`).
+- `agente_ruteo`: igual, pero decide Velum Labs sobre esa recomendación (empata con la regla, no la supera). Sin
+  `VELUM_API_KEY`, o ante un error de la API, se aplica la regla.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
 
+import copy
 import math
 
 import networkx as nx
@@ -36,9 +41,12 @@ VEHICLE_TYPES: dict[str, dict] = {
     "bomberos": {"units": 2},
 }
 STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
-                    "vaciado_adaptativo")
-SMART_ROUTE = ("ruteo", "ruteo_prioridad")  # eligen la ruta con A* y colas
-PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo")  # reciben verde en los semáforos
+                    "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo")
+SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo")  # eligen la ruta con A* y colas
+PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo",
+            "anticipada_ruteo", "agente_ruteo")  # reciben verde en los semáforos
+CONTROLLED = ("anticipada_ruteo", "agente_ruteo")  # además de la prioridad, un `Controller` adelanta verdes
+CONTROL_STEP_S = 5.0  # (implementación, no del modelo) cada cuánto se llama al controlador (él decide cada INTERVAL_S = 10 s)
 FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
 STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
@@ -49,6 +57,47 @@ MAX_TRIP_S = 3600.0
 
 class TripError(ValueError):
     pass
+
+
+def make_controller(strategy: str, anchor: float, live: bool = False):
+    """`Controller` de la estrategia (o None). `anchor` = instante de la inyección: fija la grilla de llamadas, así la
+    copia medida y la simulación en vivo toman las mismas decisiones. `live`: el agente solo repite
+    decisiones en caché y, si falta una, sigue la regla. Devuelve (controlador, aviso o None)."""
+    if strategy not in CONTROLLED:
+        return None, None
+    from sim.agent import Controller, VelumPolicy, follow_recommendation
+
+    note, policy = None, follow_recommendation
+    if strategy == "agente_ruteo":
+        try:
+            policy = VelumPolicy()
+            policy.cache_only = live  # en vivo el servidor no espera a la red: lo medido ya quedó en la caché
+        except RuntimeError as exc:  # sin key: se usa la regla
+            note = f"{exc}; se aplica la regla anticipada"
+    ctl = Controller(policy)
+    ctl.anchor = anchor
+    return ctl, note
+
+
+def advance(sim: Simulation, until: float, controllers: dict) -> None:
+    """Avanza `sim` hasta `until` llamando a cada controlador en su grilla (anchor + k·CONTROL_STEP_S)."""
+    def on_grid(c) -> bool:
+        k = (sim.t - c.anchor) / CONTROL_STEP_S
+        return k >= -1e-9 and abs(k - round(k)) < 1e-6
+
+    while True:
+        for vid in [v for v in controllers if v not in sim.vehicles]:  # ya purgado de la memoria: terminó hace rato
+            del controllers[vid]
+        for vid, c in controllers.items():
+            if on_grid(c):
+                c(sim, vid)
+        if sim.t >= until - 1e-9:
+            return
+        nxt = until
+        for vid, c in controllers.items():
+            if sim.vehicles[vid].t_end is None or c.since:
+                nxt = min(nxt, c.anchor + CONTROL_STEP_S * (math.floor((sim.t - c.anchor) / CONTROL_STEP_S + 1e-6) + 1))
+        sim.run(nxt)
 
 
 def _expected_signal_wait(sim: Simulation, eid: str) -> float:
@@ -127,7 +176,7 @@ def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strateg
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
-             strategy: str = "base", vid: str | None = None) -> dict:
+             strategy: str = "base", vid: str | None = None, live_controllers: dict | None = None) -> dict:
     """Mide un viaje de emergencia sobre una copia de `sim`. La demanda de fondo ya debe estar agendada."""
     if vehicle_type not in VEHICLE_TYPES:
         raise TripError(f"Tipo de vehículo desconocido: {vehicle_type}")
@@ -140,10 +189,15 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
     sc = sim.copy()
     sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     inject_vehicle(sc, route, vehicle_type, strategy, vid)
-    sc.run(t0 + BG_WINDOW_S)
+    # los controladores de las emergencias ya en vivo siguen actuando en la copia (se copian con su estado)
+    ctls = copy.deepcopy(live_controllers) if live_controllers else {}
+    ctl, note = make_controller(strategy, t0)
+    if ctl:
+        ctls[vid] = ctl
+    advance(sc, t0 + BG_WINDOW_S, ctls)
     background = _background_stats(sc, t0, t0 + BG_WINDOW_S)
     while sc.vehicles[vid].t_end is None and sc.t < t0 + MAX_TRIP_S:
-        sc.run(sc.t + 60)
+        advance(sc, sc.t + (CONTROL_STEP_S if ctls else 60), ctls)
     veh = sc.vehicles[vid]
     if veh.t_end is None:
         raise TripError(f"El vehículo no llegó en {MAX_TRIP_S:.0f} s (posible bloqueo de la red)")
@@ -158,4 +212,15 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
         "waits": m["waits"], "slowest_edge": slow[0], "route": route,
         "route_coords": [list(c) for eid in route for c in net.geometry[eid]],
         "t_start": round(t0, 1), "background": background, "preempted_signals": preempted,
+        **({"controller": _controller_info(ctl, note)} if ctl else {}),
     }
+
+
+def _controller_info(ctl, note: str | None) -> dict:
+    pol = ctl.policy
+    info = {"kind": "agente" if hasattr(pol, "decisions") else "regla"}
+    if hasattr(pol, "decisions"):
+        info.update(decisions=pol.decisions, changed=pol.changed, errors=pol.errors)
+    if note:
+        info["fallback"] = note
+    return info

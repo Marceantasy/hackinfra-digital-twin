@@ -28,3 +28,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0020 | [Vaciado adaptativo (`vaciado_adaptativo`)](0020-vaciado-adaptativo.md) | Aceptada |
 | 0021 | [Velum Labs (Inkling 2 Mini) en reemplazo de Mistral](0021-velum-labs-reemplaza-mistral.md) | Aceptada |
 | 0022 | [Varias emergencias en un cruce y tolerancia de ETA](0022-varias-emergencias-y-tolerancia-eta.md) | Propuesta |
+| 0023 | [La mejor regla y el agente en la API y el frontend](0023-mejor-metodo-en-la-api.md) | Aceptada |

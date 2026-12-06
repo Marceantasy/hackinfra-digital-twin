@@ -1,4 +1,4 @@
-import { STRATEGIES, VEHICLES } from '../data/useTrip.js';
+import { ALL_STRATEGIES, VEHICLES } from '../data/useTrip.js';
 import { edgeLabel, nodeLabel } from '../data/network.js';
 import { int, mmss, vehHours } from './format.js';
 
@@ -26,7 +26,7 @@ export default function TripCard({ trip, network }) {
   if (!result) return null;
 
   const vehicle = VEHICLES.find((v) => v.value === result.vehicle_type)?.label ?? result.vehicle_type;
-  const strategy = STRATEGIES.find((s) => s.value === result.strategy)?.label ?? result.strategy;
+  const strategy = ALL_STRATEGIES.find((s) => s.value === result.strategy)?.label ?? result.strategy;
   const slowest = network?.byId.get(String(result.slowest_edge));
   const waits = [...(result.waits || [])].filter((w) => w.wait_s > 0).sort((a, b) => b.wait_s - a.wait_s);
   const totalWait = waits.reduce((s, w) => s + w.wait_s, 0);

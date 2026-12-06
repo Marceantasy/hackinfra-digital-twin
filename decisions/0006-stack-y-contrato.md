@@ -48,7 +48,7 @@
   "background": { "trips_completed": 812, "trips_pending": 64, "total_delay_s": 50231 } }
 ```
 
-**API:** `GET /network`, `POST /sim/start {demand_mult, period: "punta"|"valle", seed}`, `POST /sim/control {action: "play"|"pause", speed}`, `POST /trip {vehicle_type: "ambulancia"|"bomberos", origin: [lat, lon], dest: [lat, lon], strategy: "base"|"prioridad"|"ruteo"|"ruteo_prioridad"|"ola_verde"}`, `WS /sim/stream`.
+**API:** `GET /network`, `POST /sim/start {demand_mult, period: "punta"|"valle", seed}`, `POST /sim/control {action: "play"|"pause", speed}`, `POST /trip {vehicle_type: "ambulancia"|"bomberos", origin: [lat, lon], dest: [lat, lon], strategy: "base"|"anticipada_ruteo"|"agente_ruteo"} (decisión 0023: las demás salieron de la API)`, `WS /sim/stream`.
 
 ## Consecuencias
 Desde H1 hay mocks de estos archivos en `data/mock/`, para que el motor, los datos y el frontend avancen en paralelo.
