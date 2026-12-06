@@ -62,7 +62,7 @@ export const SCENARIOS = [
   // Casos de la `anticipada` (research/anticipada-casos.md). El front compara contra la ruta de un GPS con tráfico y sin
   // prioridad (decisión 0026), no contra la prioridad sola: aquí se muestra el contraste con el escenario actual, y el
   // aporte aislado del verde anticipado está en el informe. `demand` reinicia la simulación con ese multiplicador. Medido en
-  // vivo el 6 dic con la semilla 42 (demora sin prioridad → con anticipada): control 4 s → 4 s; filas 238 s → 2 s; atrapada 135 s → 5 s.
+  // API el 6 dic con la semilla 42, tiempo total contra la referencia `base_rojo` (GPS con tráfico que cruza en rojo): control 179 → 179 s; filas 244 → 220 s; atrapada 138 → 122 s (docs/cifras.md).
   {
     id: 'ant-control',
     title: 'Verde anticipado · avenida sin fila',

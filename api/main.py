@@ -7,7 +7,7 @@
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
-  a la simulación en vivo para verlo en el stream (`special`). Estrategias `ruteo` (referencia: ruta con tráfico, sin prioridad; decisión 0026), `base` (ruta estática),
+  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base_rojo` (referencia: ruta con tráfico como un GPS, cruza en rojo tras una pausa; decisión 0028), `ruteo` (ruta con tráfico, sin prioridad; 0026), `base` (ruta estática),
   `anticipada_ruteo` y `agente_ruteo` (decisión 0023); cualquier otra → 422.
 
 Uso:  uvicorn api.main:app --reload --port 8000
@@ -51,10 +51,11 @@ WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 
 
 # Solo lo que ofrece la demo (decisión 0023): la base es contra lo que se compara; las demás variantes quedan en el
 # motor para reproducir los experimentos, pero la API no las acepta.
-Strategy = Literal["base", "ruteo", "anticipada_ruteo", "agente_ruteo"]
-# Contra lo que compara la demo (decisión 0026): la ruta que haría un Waze (A* con las colas de ahora), sin prioridad.
-# `base` (ruta estática, sin tráfico) queda en el motor y en la API para reproducir los experimentos, pero no es la referencia.
-BASELINE_STRATEGY = "ruteo"
+Strategy = Literal["base", "base_rojo", "ruteo", "anticipada_ruteo", "agente_ruteo"]
+# Contra lo que compara la demo (decisión 0028, enmienda: reemplaza la referencia de la 0026): un GPS con tráfico (misma ruta A* que la propuesta)
+# cuya ambulancia pasa al frente de la fila y cruza en rojo tras `RED_RUN_S` en la línea. `base` (respeta el rojo) y `ruteo` (Waze, respeta
+# el rojo) quedan en la API para reproducir los experimentos, pero no son la referencia.
+BASELINE_STRATEGY = "base_rojo"
 VehicleType = Literal["ambulancia", "bomberos"]
 
 

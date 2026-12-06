@@ -12,7 +12,7 @@ python -m sim.sweep --data data --demands 0.5 1.0 1.5 --seeds 1 2 3 --t0 1200 \
 Red real de Irarrázaval, 3 semillas × 4 trayectos de ambulancia por demanda (12 corridas por celda), mismo estado de tráfico
 para todas las estrategias, ventana de 900 s. Las 12 llegaron en todos los casos.
 
-**La referencia es `base_rojo` (decisión 0028):** una ambulancia con sirena que cruza en rojo, como en la realidad. Ruta estática;
+**La referencia es `base_rojo` (decisión 0028):** un GPS con tráfico (misma ruta A* que la propuesta) con una ambulancia con sirena que cruza en rojo, como en la realidad. En rojo
 pasa al frente de la fila y cruza tras **8 s** en la línea de detención (`SUPUESTO`, sin fuente). No modela el conflicto con el
 tráfico transversal, así que es una referencia exigente: favorece a la base y es conservadora para nuestra propuesta.
 `base` (respeta el semáforo) queda como segunda cifra, el escenario normativo.
@@ -70,6 +70,10 @@ saturación 466 s antes (644 s → 178 s)»*. Contra un GPS con tráfico que **c
 ambulancia real, con la misma ruta, el ahorro es de 12–15 s a demanda normal y **se pierde en saturación**. (3) La ventaja que no
 mide el modelo es llegar sin cruzar en rojo ni depender de que el cruce esté libre.
 
+**Muestras distintas.** Las tablas de esta ficha usan 3 semillas × 4 trayectos (12 viajes por demanda). `research/calibrar-astar.csv`
+usa 6 semillas (24 viajes), y su variante «actual» da **+30,8 s a 150 %** (peor en 8 viajes) contra +7,1 s aquí: con más viajes la
+propuesta queda peor en saturación. Citar +7,1 s con su muestra, y no descartar que sea optimista.
+
 **Hallazgo: la prioridad con la ruta estática le gana a la `anticipada` a demanda normal.** `prioridad` (ruta estática más corta
 + prioridad semafórica) da 135,0 / 149,1 / 184,8 s, contra 146,0 / 159,2 / 178,1 de la `anticipada`: es mejor a 50 % y 100 %
 y peor a 150 %. El A* con colas de la `anticipada` elige a veces un rodeo que cuesta más de lo que ahorra.
@@ -82,6 +86,20 @@ espera cuando hay prioridad y (b) un margen del 30 % para abandonar la ruta cort
 demanda) la `anticipada` mejora contra `base_rojo` en −24 / −25 / −17 s (peor en 0 / 3 / 1 viajes), pero **elige otra ruta que el
 baseline**, así que no mide solo el algoritmo. Quedó **desactivada** (`SIGNAL_WAIT_PRIORITY = 1.0`, `ASTAR_MARGIN = 0.0` en `sim/emergency.py`).
 Fuente: `research/calibrar-astar.csv`, `research/scripts/calibrar_astar.py`.
+
+## Los casos del front (semilla 42, tiempo total en s)
+
+Medidos con la API tal como la usa el front (`research/` no los guarda; script ad hoc, 6 dic). Misma ruta en ambos métodos.
+
+| Caso | Demanda | `base_rojo` (referencia) | `anticipada_ruteo` | Ahorro | GPS que respeta el rojo (`ruteo`) |
+|---|---|---|---|---|---|
+| Control (sin fila) | 55 % | 179 | 179 | 0 s | 179 |
+| Filas en la ruta | 100 % | 244 | 220 | −24 s | 456 |
+| Ambulancia atrapada | 150 % | 138 | 122 | −16 s | 253 |
+
+Con las semillas 1–3 (referencia/propuesta): filas 244/228, 283/220 y 244/227; atrapada −14 a −16 s;
+el control va de 0 a −18 s. Son un viaje cada uno, elegidos por mostrar el efecto. Contra el GPS que respeta el rojo la diferencia
+es mucho mayor, pero esa ya no es la referencia.
 
 ## Efecto en el resto del tráfico (¿se traslada la fila?)
 

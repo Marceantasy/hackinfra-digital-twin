@@ -65,3 +65,5 @@ Reemplaza las cifras de la tabla anterior (que usaba la ruta estática). Contra 
 Se probó calibrar el A* (sin espera de semáforo con prioridad y margen del 30 %): mejora a −24 / −25 / −17 s pero usa otra ruta que el
 baseline; quedó **desactivada** (`research/calibrar-astar.csv`). La `prioridad` con ruta estática (135,0 / 149,1 / 184,8 s) supera
 a la `anticipada` a demanda normal.
+
+**Turno SAMU (6 dic):** con la referencia `base_rojo` el turno simulado de `test_turno.py` da a la `anticipada` 545 s de tiempo total medio contra 532 s, y p90 de 448 s contra 336 s: no mejora siempre. El test dejó de afirmar `chosen ≤ base`. La API y el front usan ahora `base_rojo` como referencia (enum de `POST /trip` ampliado; avisar a Marcelo y Conso).

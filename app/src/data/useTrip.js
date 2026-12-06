@@ -18,7 +18,7 @@ export const STRATEGIES = [
   { value: 'agente_ruteo', label: 'Agente de IA (Velum Labs)', short: 'Agente IA' },
 ];
 // La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0026).
-export const BASELINE = { value: 'ruteo', label: 'Sin prioridad (ruta de GPS con tráfico)', short: 'Actual' };
+export const BASELINE = { value: 'base_rojo', label: 'Sin el algoritmo (GPS con tráfico; cruza en rojo tras una pausa)', short: 'Actual' };
 export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
 async function postTrip(body) {

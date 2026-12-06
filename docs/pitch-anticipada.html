@@ -136,16 +136,16 @@
 
   <h2>En vivo: tres botones</h2>
   <div class="card">
-    <p style="margin-top:0">En el riel, sección <b>Casos de ejemplo · un clic</b>. Cada botón reinicia la simulación con su demanda y despacha la ambulancia comparando contra la ruta de un GPS con tráfico y sin prioridad. Tiempo total hasta llegar:</p>
+    <p style="margin-top:0">En el riel, sección <b>Casos de ejemplo · un clic</b>. Cada botón reinicia la simulación con su demanda y despacha la ambulancia comparando contra un GPS con tráfico que cruza en rojo (la referencia de arriba), por la misma ruta. Tiempo total hasta llegar:</p>
     <table>
-      <thead><tr><th>Botón</th><th class="n">Demanda</th><th class="n">GPS sin prioridad</th><th class="n">Anticipada</th></tr></thead>
+      <thead><tr><th>Botón</th><th class="n">Demanda</th><th class="n">GPS que cruza en rojo</th><th class="n">Anticipada</th></tr></thead>
       <tbody>
         <tr><td>Verde anticipado · avenida sin fila</td><td class="n">55 %</td><td class="n">179 s</td><td class="n">179 s</td></tr>
-        <tr><td>Verde anticipado · filas en la ruta</td><td class="n">100 %</td><td class="n">456 s</td><td class="n">221 s</td></tr>
-        <tr><td>Verde anticipado · ambulancia atrapada</td><td class="n">150 %</td><td class="n">253 s</td><td class="n">123 s</td></tr>
+        <tr><td>Verde anticipado · filas en la ruta</td><td class="n">100 %</td><td class="n">244 s</td><td class="n">220 s</td></tr>
+        <tr><td>Verde anticipado · ambulancia atrapada</td><td class="n">150 %</td><td class="n">138 s</td><td class="n">122 s</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:10px">Medido con la semilla 42; los segundos pueden variar un poco según el instante del despacho. Estos botones comparan contra un GPS que <b>respeta</b> el rojo y se midieron antes del cambio de referencia; no se re-midieron contra el GPS que cruza en rojo (la referencia de arriba).</p>
+    <p class="sub" style="margin-top:10px">Medido en la API con la semilla 42 (6 dic). Contra un GPS que <b>respeta</b> el rojo las diferencias serían mucho mayores (179 / 456 / 253 s), pero esa no es la referencia. Son <b>un viaje cada uno</b>, elegidos por mostrar el efecto: con otras semillas, «filas» da −16 a −63 s y «atrapada» −14 a −16 s contra el GPS que cruza en rojo, y el control empata o mejora hasta 18 s.</p>
   </div>
 
   <h2>Preguntas difíciles</h2>
