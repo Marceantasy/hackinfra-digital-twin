@@ -85,8 +85,8 @@
 - [x] Inyectar el vehículo de emergencia en el estado de la simulación y seguirlo (`sim/`) · ✅ **Marcelo** · 20:33 · PR #6
 - [x] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` (`sim/`) · ✅ **Marcelo** · 20:33 · PR #6
 - [x] `POST /trip` en la API (`api/`) · ✅ **Marcelo** · 20:33 · PR #6
-- [ ] Selector de tipo (ambulancia/bomberos), origen y destino con dos clics, ruta dibujada y vehículo destacado (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui`
-- [ ] Panel de resultados del viaje (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui`
+- [ ] Selector de tipo (ambulancia/bomberos), origen y destino con dos clics, ruta dibujada y vehículo destacado (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui` · listo y probado en mock; falta probar con la API real y PR (después de conso/frontend)
+- [ ] Panel de resultados del viaje (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui` · listo y probado en mock; falta probar con la API real y PR (después de conso/frontend)
 - [ ] Validar que `T_libre` y `T_real` tengan sentido (comparar con Google Maps a la misma hora)
 - [ ] **Hito B:** viaje de ambulancia medido de punta a punta en la UI
 
