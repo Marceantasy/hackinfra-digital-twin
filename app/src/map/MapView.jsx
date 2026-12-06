@@ -100,6 +100,11 @@ function tooltip({ object, layer }) {
       `<span>Espera de la emergencia</span><em>${Math.round(object.wait_s)} s</em>`,
     ]);
   }
+  if (layer.id === 'en-espera') {
+    const rows = [`<b>${nodeLabel(object.node)}</b>`, `<span>Esperando prioridad</span><em>${object.by.label}</em>`];
+    if (object.holder) rows.push(`<span>${object.passed ? 'Pasó' : 'Pasa'} primero</span><em>${object.holder.label}</em>`);
+    return tip(rows);
+  }
   return null;
 }
 
@@ -108,7 +113,10 @@ const FLOW_FPS = 30;
 // viewState/onViewStateChange (opcionales): vista controlada desde afuera, para que las dos mitades de la
 // vista comparativa se muevan juntas. hideVehicleIds: emergencias del frame que no van en este mapa (la base
 // no muestra a la elegida). noPreempt: dibuja las luces sin el verde forzado de la prioridad.
+// fleet: estado de las emergencias en la red (useFleet): cada una con su color, ruta y etiqueta, y los cruces
+// donde alguna espera prioridad.
 export default function MapView({
+  fleet = null,
   network,
   signals,
   frame,
@@ -268,6 +276,26 @@ export default function MapView({
   }, [hasSpecials]);
   const route = result?.route_coords?.length > 1 ? [result.route_coords] : null;
 
+  // Flota (C1): las que no se dibujan en este mapa (p. ej. la elegida en la mitad base) quedan fuera.
+  const fleetItems = useMemo(
+    () => (fleet?.items || []).filter((f) => f.status !== 'llego' && !hideVehicleIds?.includes(f.id)),
+    [fleet, hideVehicleIds],
+  );
+  const fleetById = useMemo(() => new globalThis.Map(fleetItems.map((f) => [f.id, f])), [fleetItems]);
+  const fleetRoutes = fleetItems.filter((f) => f.route_coords?.length > 1);
+  // Etiqueta al lado de cada emergencia en la red ("Amb 1"), con el color de su ruta.
+  const fleetLabels = useMemo(
+    () =>
+      specials
+        .map((v) => ({ v, f: fleetById.get(v.id) }))
+        .filter((d) => d.f)
+        .map(({ v, f }) => ({ position: [v.lon, v.lat], text: f.short, color: f.color })),
+    [specials, fleetById],
+  );
+  const waitingNodes = (fleet?.waiting || []).filter(
+    (w) => w.node?.position && !hideVehicleIds?.includes(w.by.id),
+  );
+
   const layers = [
     highlighted &&
       new PathLayer({
@@ -310,6 +338,17 @@ export default function MapView({
       jointRounded: true,
       parameters: { depthTest: false },
     }),
+    fleetRoutes.length > 0 &&
+      new PathLayer({
+        id: 'flota-rutas',
+        data: fleetRoutes,
+        getPath: (f) => f.route_coords,
+        getColor: (f) => [...f.color, 170],
+        getWidth: 4,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
     route &&
       new PathLayer({
         id: 'ruta-borde',
@@ -383,6 +422,37 @@ export default function MapView({
         lineWidthUnits: 'pixels',
         updateTriggers: { getFillColor: sigById },
       }),
+    waitingNodes.length > 0 && // cruces donde una emergencia espera que pase otra con prioridad
+      new ScatterplotLayer({
+        id: 'en-espera',
+        data: waitingNodes,
+        getPosition: (w) => w.node.position,
+        getRadius: 17,
+        radiusUnits: 'pixels',
+        getFillColor: [242, 165, 65, 40],
+        stroked: true,
+        getLineColor: (w) => [...w.by.color, 255],
+        getLineWidth: 3,
+        lineWidthUnits: 'pixels',
+        pickable: true,
+      }),
+    waitingNodes.length > 0 &&
+      new TextLayer({
+        id: 'en-espera-texto',
+        data: waitingNodes,
+        getPosition: (w) => w.node.position,
+        getText: (w) =>
+          w.holder ? `${w.by.short} espera · ${w.passed ? 'pasó' : 'pasa'} ${w.holder.short}` : `${w.by.short} espera prioridad`,
+        getSize: 12,
+        getColor: [255, 248, 236, 255],
+        getPixelOffset: [0, -28],
+        fontFamily: 'Barlow, sans-serif',
+        fontWeight: 600,
+        characterSet: 'auto',
+        background: true,
+        getBackgroundColor: [25, 24, 22, 235],
+        backgroundPadding: [6, 3],
+      }),
     hasSpecials &&
       new ScatterplotLayer({
         id: 'sirena',
@@ -405,11 +475,29 @@ export default function MapView({
         getPosition: (v) => [v.lon, v.lat],
         getRadius: 6,
         radiusUnits: 'pixels',
-        getFillColor: (v) => VEHICLE[v.special] || VEHICLE.ambulancia,
+        getFillColor: (v) => (fleetById.get(v.id) ? [...fleetById.get(v.id).color, 255] : VEHICLE[v.special] || VEHICLE.ambulancia),
         stroked: true,
         getLineColor: INK,
         getLineWidth: 2,
         lineWidthUnits: 'pixels',
+        transitions: { getPosition: MOVE_MS },
+        updateTriggers: { getFillColor: fleetById },
+      }),
+    fleetLabels.length > 0 &&
+      new TextLayer({
+        id: 'flota-etiquetas',
+        data: fleetLabels,
+        getPosition: (d) => d.position,
+        getText: (d) => d.text,
+        getSize: 12,
+        getColor: INK,
+        getPixelOffset: [0, 26],
+        fontFamily: 'Barlow, sans-serif',
+        fontWeight: 700,
+        characterSet: 'auto',
+        background: true,
+        getBackgroundColor: (d) => [...d.color, 245],
+        backgroundPadding: [5, 2],
         transitions: { getPosition: MOVE_MS },
       }),
     markers.length > 0 &&

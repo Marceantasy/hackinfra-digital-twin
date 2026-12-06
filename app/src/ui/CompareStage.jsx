@@ -41,7 +41,7 @@ function PaneHead({ side, label, progress, result }) {
   );
 }
 
-export default function CompareStage({ sim, trip, progress, baseProgress }) {
+export default function CompareStage({ sim, trip, progress, baseProgress, fleet = null }) {
   const ref = useRef(null);
   const [viewState, setViewState] = useState(null);
   const { result, baseResult } = trip;
@@ -77,6 +77,7 @@ export default function CompareStage({ sim, trip, progress, baseProgress }) {
     signals: sim.signals,
     frame: sim.frame,
     animate: sim.playing,
+    fleet,
     viewState,
     onViewStateChange: setViewState,
   };

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { API_URL } from './useSimulation.js';
 import { nearestNode, snapToStreet, routeCoords } from './network.js';
 import { measuredTimeline, offlineTrip } from './offlineTrip.js';
+import { fleetEntry } from './fleet.js';
 
 export const VEHICLES = [
   { value: 'ambulancia', label: 'Ambulancia' },
@@ -47,6 +48,14 @@ export function useTrip({ mode, network, signals, frame }) {
   const [baseResult, setBaseResult] = useState(null);
   const [comparing, setComparing] = useState(false); // si el despacho en curso mide también la base
   const [error, setError] = useState(null);
+  // Emergencias despachadas en vivo (C1). Los contadores dan "Ambulancia 1, 2…" y el color de cada una.
+  const [fleet, setFleet] = useState([]);
+  const fleetCount = useRef({});
+  const fleetIndex = useRef(0);
+  // Quita de la flota las que ya no están (fleetState decide cuándo); sin re-render si no cambia nada.
+  const pruneFleet = useCallback((keepIds) => {
+    setFleet((f) => (f.every((e) => keepIds.has(e.id)) ? f : f.filter((e) => keepIds.has(e.id))));
+  }, []);
 
   const startPicking = useCallback(() => {
     setOrigin(null);
@@ -126,9 +135,16 @@ export function useTrip({ mode, network, signals, frame }) {
         if (!base.timeline) base = { ...base, timeline: measuredTimeline(network, base), replay: true };
         base = { ...base, vehicle_id: `${base.vehicle_id}_base`, t_start: r.t_start ?? base.t_start };
       }
+      const res = withCoords(r);
       setBaseResult(base);
-      setResult(withCoords(r));
+      setResult(res);
       setStatus('done');
+      // Flota (C1): cada emergencia que entra a la simulación en vivo queda con nombre, color y ruta propios,
+      // y sigue en el mapa aunque se despache otra.
+      if (res.injected) {
+        const n = (fleetCount.current[res.vehicle_type] = (fleetCount.current[res.vehicle_type] || 0) + 1);
+        setFleet((f) => [...f, fleetEntry(res, n, fleetIndex.current++)]);
+      }
     } catch (err) {
       // Sin restos del viaje anterior: si la base se midió pero la estrategia falló, no queda una
       // comparación vieja en pantalla junto al error.
@@ -151,6 +167,8 @@ export function useTrip({ mode, network, signals, frame }) {
     result,
     baseResult,
     comparing,
+    fleet,
+    pruneFleet,
     error,
     startPicking,
     pickAt,

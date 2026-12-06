@@ -7,6 +7,7 @@ import TripCard from './ui/TripCard.jsx';
 import CompareStage from './ui/CompareStage.jsx';
 import CompareCard from './ui/CompareCard.jsx';
 import { useTripProgress } from './data/useTripProgress.js';
+import { useFleet } from './data/useFleet.js';
 import { VEHICLES } from './data/useTrip.js';
 import { mmss } from './ui/format.js';
 
@@ -21,15 +22,17 @@ export default function App() {
   const r = trip.result;
   const vehicleLabel = r && (VEHICLES.find((v) => v.value === r.vehicle_type)?.label ?? r.vehicle_type);
   const compare = Boolean(r && trip.baseResult);
+  // Varias emergencias en la red (C1): estado de cada una en el frame actual.
+  const fleet = useFleet(trip, sim.frame, sim.network);
   const loading = trip.status === 'loading';
 
   return (
     <div className="shell">
       <main className="stage" aria-label="Mapa de la red">
         {compare ? (
-          <CompareStage sim={sim} trip={trip} progress={progress} baseProgress={baseProgress} />
+          <CompareStage sim={sim} trip={trip} progress={progress} baseProgress={baseProgress} fleet={fleet} />
         ) : (
-          <MapView network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} />
+          <MapView fleet={fleet} network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} />
         )}
         {trip.picking && (
           <p className="stage__hint" role="status">
@@ -52,7 +55,7 @@ export default function App() {
         )}
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
-      <Rail sim={sim} trip={trip} onHighlight={setHighlightId} />
+      <Rail sim={sim} trip={trip} fleet={fleet} onHighlight={setHighlightId} />
     </div>
   );
 }
