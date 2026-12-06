@@ -158,7 +158,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E7. Glow simple de la ruta con la paleta del sitio** · ✅ **Mario** (agente) · PR #56 (pendiente menor: la capa `resalte` comparte color con el glow). El borde celeste de la ruta (E5) se ve feo: pasa a un glow suave de color de la paleta (`--sodio`), sin tapar la congestión (`app/src/map/MapView.jsx`).
 
-- [ ] **E8. El cartel PROPUESTA dice «Verde anticipado inteligente»** · 🔒 **Mario** (agente) · desde 06:45 · rama `mario/cartel-propuesta`. Nombre de `anticipada_ruteo` en `app/src/data/useTrip.js`.
+- [x] **E8. El cartel PROPUESTA dice «Verde anticipado inteligente»** · ✅ **Mario** (agente) · PR #57 (pendiente menor: `scenarios.js:49` aún dice «el mejor método»). Nombre de `anticipada_ruteo` en `app/src/data/useTrip.js`.
 
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
