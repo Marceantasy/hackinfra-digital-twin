@@ -30,6 +30,8 @@ SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
 GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
+# SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
+GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
 SPAWN_RETRY_S = 1.0
 EPS = 1e-9
 
@@ -122,6 +124,7 @@ class Vehicle:
     queued: bool = False  # está detenido en la cola del arco actual
     units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
     priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
+    blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
     stops: int = 0
     waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
@@ -150,6 +153,9 @@ class Simulation:
         self.preempt: dict[str, tuple[str, float, str]] = {}
         self._preempt_waiters: dict[str, set[str]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
+        # anti-bloqueo circular (como el teleport de SUMO): None lo desactiva
+        self.gridlock_release_s: float | None = GRIDLOCK_RELEASE_S
+        self.gridlock_releases: list[tuple[float, str, str]] = []  # (t, arco, vehículo) entradas forzadas
 
     # ---------- API pública ----------
     def copy(self) -> "Simulation":
@@ -231,6 +237,10 @@ class Simulation:
         veh = self.vehicles[edge.queue[0]]
         nxt = self.edges[veh.route[veh.idx + 1]]
         mov = (edge.id, nxt.id)
+        # el plazo anti-bloqueo cuenta tiempo continuo SIN espacio aguas abajo: si hay espacio, se reinicia
+        # (aunque la cabeza no pueda cruzar ahora por un rojo, un pare, un ceda el paso o una prioridad)
+        if veh.blocked_since is not None and self._has_room(nxt, veh):
+            veh.blocked_since = None
 
         sig = self.signals.get(edge.v)
         pre = self.preempt.get(edge.v)
@@ -258,8 +268,17 @@ class Simulation:
                 self._push(self.t + GIVE_WAY_RETRY_S, "try", (eid,))
                 return
         if not self._has_room(nxt, veh):  # spillback: espera aunque tenga verde
-            nxt.waiters.add(eid)
-            return
+            limit = self.gridlock_release_s
+            if veh.blocked_since is None:
+                veh.blocked_since = self.t
+                if limit is not None:  # revisar de nuevo cuando venza el plazo, por si es un ciclo (1 evento por bloqueo)
+                    self._push(self.t + limit, "try", (eid,))
+            if limit is None or self.t + EPS < veh.blocked_since + limit:
+                nxt.waiters.add(eid)
+                return
+            # bloqueo demasiado largo (probable ciclo de arcos llenos): entra aunque exceda la capacidad
+            self.gridlock_releases.append((self.t, nxt.id, veh.id))
+        veh.blocked_since = None
 
         # descarga
         edge.queue.popleft()
