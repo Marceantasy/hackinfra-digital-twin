@@ -66,7 +66,7 @@
 - [x] Generación de viajes de fondo desde la matriz OD + ruteo por camino más corto · ✅ **Marcelo** · 20:15 · PR #4
 - [x] Emisión de frames (ocupación por arco y posición de vehículos) según el contrato · ✅ **Marcelo** · 20:15 · PR #4
 - [x] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · ✅ **Marcelo** · 20:15 · PR #4
-- [ ] Romper los bloqueos circulares por spillback en la red real (a demanda 100 % se atascan 332 viajes para siempre) · 🔒 **Marcelo** (agente) · desde 21:02 · rama `marcelo/gridlock`
+- [x] Romper los bloqueos circulares por spillback en la red real (a demanda 100 % se atascan 332 viajes para siempre) · ✅ **Marcelo** · 21:12 · PR #11
 
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
