@@ -206,7 +206,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 ## Fase 6: Ficha, pitch y publicación (10:00–12:00)
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados por estrategia, costos, permisos e incentivos → `docs/ficha.md`
-- [ ] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa · 🔒 **Conso** (agente) · desde 10:45 · rama `conso/pitch` · versión de 4 min en `pitch/pitch.md`
+- [x] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa · ✅ **Conso** (agente) · 10:47 · PR #78 · versión de 4 min en `pitch/pitch.md`
 - [ ] Post público con video o GIF de la demo
 - [x] Hoja de resultados de la `anticipada` (HTML) para tener a mano en el pitch → `docs/pitch-anticipada.html` · ✅ **Mario** (agente) · 08:55 · PR #71
 - [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
