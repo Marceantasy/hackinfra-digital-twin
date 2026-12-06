@@ -160,6 +160,8 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E8. El cartel PROPUESTA dice «Verde anticipado inteligente»** · ✅ **Mario** (agente) · PR #57 (pendiente menor: `scenarios.js:49` aún dice «el mejor método»). Nombre de `anticipada_ruteo` en `app/src/data/useTrip.js`.
 
+- [ ] **E9. El escenario de Bomberos Ñuñoa dice «verde anticipado inteligente»** · 🔒 **Mario** (agente) · desde 06:49 · rama `mario/escenario-nombre`. Texto de `app/src/data/scenarios.js:49`.
+
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
 - [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**. · 🔒 **Marcelo** · parte automática ✅ (21/21, PR #42, `docs/prueba-demo.md`); falta el checklist manual de Marcelo para cerrar los Hitos A, B y C
