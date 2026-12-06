@@ -177,7 +177,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **G2. La referencia de la demo es la ruta con tráfico (`ruteo`, tipo Waze)** + decisión 0026 · ✅ **Mario** (agente) · 06:37 · PR #51
 - [x] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · ✅ **Mario** (agente) · 06:37 · PR #52
 - [x] **G4. Inversión de prioridad entre dos ambulancias** (el cruce lo tiene quien pidió primero, no quien llega antes; ajusta la decisión 0022) · ✅ **Mario** (agente) · 07:10 · PR #55
-- [ ] **G5. Rehacer el escenario "Dos ambulancias se cruzan"** (desfase que fuerce el conflicto: la de Pedro de Valdivia sale ~14 s antes) · 🔒 **Mario** (agente) · desde 07:15 · rama `mario/escenario-cruce`
+- [x] **G5. Rehacer el escenario "Dos ambulancias se cruzan"** (desfase que fuerce el conflicto: la de Pedro de Valdivia sale ~14 s antes) · ✅ **Mario** (agente) · 07:35 · PR #61
 - [x] **G6. Regenerar las cifras de la ficha con el motor nuevo** (`anticipada_ruteo`, referencia `ruteo`, desglose ruteo vs semáforo) · ✅ **Mario** (agente) · 07:25 · PR #60
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
