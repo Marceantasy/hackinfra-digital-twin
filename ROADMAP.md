@@ -116,11 +116,11 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 **Contratos que se fijan primero** (03:00–03:20, decisión **0022**, Propuesta; la escribe quien reclame B1): política de **varias emergencias en un mismo cruce** y **tolerancia de la hora estimada (ETA)**. Así backend y frontend avanzan en paralelo.
 
 ### A. Avance gradual (backend + dibujo)
-- [ ] **A1. Avance gradual en calles congestionadas** *(sugerido: Marcelo)*. Hoy un vehículo en una fila larga se queda quieto mucho rato y de repente salta. Esto pasa porque el motor descarga la fila de a un auto (2 s por pista) y, con spillback, la fila entera espera hasta que se libera espacio adelante.
+- [ ] **A1. Avance gradual en calles congestionadas** *(sugerido: Marcelo)*. Hoy un vehículo en una fila larga se queda quieto mucho rato y de repente salta. Esto pasa porque el motor descarga la fila de a un auto (2 s por pista) y, con spillback, la fila entera espera hasta que se libera espacio adelante. · 🔒 **Marcelo** (agente) · desde 02:43 · rama `marcelo/avance-gradual`
   - **Motor:** la cola avanza al ritmo real de salida del arco (tasa medida, promedio móvil), no a saltos. El dibujo de cada vehículo en la fila "repta" hacia su puesto según el tiempo estimado hasta que le toque salir.
   - **Spillback:** si el arco siguiente libera espacio de a poco, la fila de atrás se compacta de a poco.
   - **Criterio:** en una fila con spillback, ningún vehículo dibujado queda >15 s detenido mientras la fila de adelante avanza; no hay saltos >3 m por frame en filas (hoy son de 7 m); y las demoras medidas por el motor no cambian (test de equivalencia contra el barrido).
-- [ ] **A2. Una emergencia nunca adelanta a otra** *(sugerido: Marcelo)*.
+- [ ] **A2. Una emergencia nunca adelanta a otra** *(sugerido: Marcelo)*. · 🔒 **Marcelo** (agente) · desde 02:43 · rama `marcelo/avance-gradual`
   - **Motor:** ya es FIFO en la fila; falta garantizarlo en la prioridad. Si dos emergencias van en la misma cuadra, la de atrás no puede pedir el verde para pasar primero.
   - **Dibujo:** `SmoothFrames` hoy puede reordenarlas (alcance hasta 2× o salto al cruzar). Se agrega una restricción de orden en la misma cuadra.
   - **Criterio:** test con 2 ambulancias en la misma ruta separadas por 3–10 s, en las 6 estrategias. En ningún frame la de atrás se dibuja delante y siempre llega después o a la par.
