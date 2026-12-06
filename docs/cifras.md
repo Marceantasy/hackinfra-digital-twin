@@ -32,6 +32,7 @@ Deltas pareados (mismo trayecto, semilla y estado de tráfico), calculados sobre
 
 La pausa (segundos que frena en la línea antes de cruzar) es un `SUPUESTO`, sin fuente. Por eso la ganancia se da como función de
 ella. `anticipada_ruteo` no depende de la pausa (6,0 / 6,5 / 26,4 s); lo que cambia es la referencia. Mismas 12 corridas por celda.
+Fuente: `research/ganancia-por-pausa.csv`, generado con `python research/scripts/ganancia_por_pausa.py`.
 
 | Pausa en rojo | Demanda | `base_rojo` | `anticipada_ruteo` | **Ganancia** |
 |---|---|---|---|---|

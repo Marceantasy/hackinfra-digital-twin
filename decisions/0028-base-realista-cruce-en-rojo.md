@@ -1,7 +1,7 @@
 # 0028: Base realista, la emergencia cruza en rojo
 
 - **Fecha / hora:** dom 6 dic
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Quién decide:** Mario
 
 ## Contexto
@@ -36,7 +36,7 @@ Opción 2. Estrategia `base_rojo` (`sim/emergency.py`, `Vehicle.red_run` en `sim
 ## Consecuencias
 - **La referencia del pitch pasa a ser `base_rojo`.** `research/cifras-ficha-barrido.md` y `research/cifras-ficha.csv` se regeneraron con ella
   (los números de `base` no cambiaron) y `docs/cifras.md` y `docs/pitch-anticipada.html` se reescribieron contra ella.
-- Contra `base_rojo` (pausa de 8 s; con 4 s y 15 s el ahorro en la punta es 16 y 35 s, tabla en `docs/cifras.md`), la `anticipada_ruteo` ahorra ≈ 30 s a 50 % y 100 % (35,8 → 6,0 y 36,4 → 6,5 s) y ≈ 44 s a 150 % (70,8 → 26,4 s). Los
+- Contra `base_rojo` (pausa de 8 s; con 4 s y 15 s el ahorro en la punta es 16 y 35 s, tabla en `docs/cifras.md`, `research/ganancia-por-pausa.csv`), la `anticipada_ruteo` ahorra ≈ 30 s a 50 % y 100 % (35,8 → 6,0 y 36,4 → 6,5 s) y ≈ 44 s a 150 % (70,8 → 26,4 s). Los
   ~90 s siguen siendo ciertos contra `base`, como segunda cifra, nombrando la base.
 - Contra `base_rojo` el ruteo con tráfico sin prioridad no ayuda en la punta (+6 a +10 s) y solo gana en saturación (−8 s).
 - Costo en el tráfico de fondo, pareado contra `base_rojo`: a 150 % quedan +29,5 viajes pendientes (+13,8 contra `base`) y +1,0 % de demora.

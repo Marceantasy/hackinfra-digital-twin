@@ -46,7 +46,7 @@
   <p class="sub">Simulador propio sobre la red real de Irarrázaval (OSM, 70 semáforos) · mismo tráfico para cada estrategia · medido el dom 6 dic 2026</p>
 
   <div class="kpis">
-    <div class="kpi"><b>−16 a −35 s</b><span>demora en la hora punta contra una ambulancia que ya cruza en rojo, según cuánto frene en la luz (4 a 15 s). Con 8 s: 36,4 s → 6,5 s (−82 %)</span></div>
+    <div class="kpi"><b>−16 a −35 s</b><span>en la hora punta (100 % de demanda), contra una ambulancia que ya cruza en rojo, según cuánto frene en la luz (4 a 15 s). Con 8 s: 36,4 s → 6,5 s (−82 %)</span></div>
     <div class="kpi"><b>−69 %</b><span>demora con fila en la ruta (23,1 s → 7,1 s)</span></div>
     <div class="kpi"><b>−85 a −90 %</b><span>cuando la ambulancia queda atrapada (demanda 150 %): 79–270 s → 12–38 s</span></div>
     <div class="kpi"><b>0 s</b><span>de diferencia sin fila: no empeora cuando no hace falta (6,5 s = 6,5 s)</span></div>
@@ -64,7 +64,7 @@
     <div class="row"><div class="t">Saturación<br>(150 %)</div><div class="bars">
       <div class="bar b" style="width:80%"><i>70,8</i></div><div class="bar a" style="width:29.8%"><i>26,4</i></div></div></div>
     <p class="sub" style="margin-top:10px">Con 8 s de pausa el ahorro es ≈ 30 s en baja demanda y en la punta, y ≈ 44 s en saturación. Contra una ambulancia que <b>respeta</b> el semáforo, la punta pasa de 96,8 s a 6,5 s (−90 s). Segundos de demora media, 12 viajes por demanda (3 semillas × 4 trayectos), mismo tráfico para cada estrategia.</p>
-    <p style="margin:12px 0 4px"><b>La ganancia depende de cuánto frene la ambulancia en rojo</b> (pausa, <code>SUPUESTO</code> sin fuente):</p>
+    <p style="margin:12px 0 4px"><b>La ganancia depende de cuánto frene la ambulancia en rojo</b> (pausa, <code>SUPUESTO</code> sin fuente). El «−16 a −35 s» de arriba es la columna de la punta; en saturación es mayor:</p>
     <table>
       <thead><tr><th>Pausa al cruzar en rojo</th><th class="n">Baja (50 %)</th><th class="n">Punta (100 %)</th><th class="n">Saturación (150 %)</th></tr></thead>
       <tbody>
@@ -73,7 +73,7 @@
         <tr><td>15 s</td><td class="n">−34,4 s (−85 %)</td><td class="n">−35,4 s (−84 %)</td><td class="n">−49,5 s (−65 %)</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:8px">Nuestra demora no cambia con la pausa (6,0 / 6,5 / 26,4 s); cambia la referencia.</p>
+    <p class="sub" style="margin-top:8px">Nuestra demora no cambia con la pausa (6,0 / 6,5 / 26,4 s); cambia la referencia. Reproducible: <code>python research/scripts/ganancia_por_pausa.py</code> (≈ 3 min).</p>
     <p class="sub">Costo en el tráfico de fondo contra esa referencia: en la punta, −0,1 % de demora y la cola de transversales +0,4 %. <b>En saturación (150 %) quedan ≈ 30 viajes de fondo más sin completar</b> en 900 s (+1,0 % de demora).</p>
   </div>
 
