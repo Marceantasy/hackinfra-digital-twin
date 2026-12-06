@@ -17,6 +17,19 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Demo en un comando
+```bash
+make demo          # crea .venv, instala dependencias, levanta la API (red real) y el frontend
+make demo-mock     # lo mismo, pero con la red mock
+make api           # solo la API
+make help          # todos los atajos (test, sweep, mocks, clean)
+```
+En **Windows** (sin `make`): `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` (opciones `-Mock`, `-NoApp`).
+
+- La API queda en http://localhost:8000 (`/docs` tiene la documentación interactiva) y el frontend en http://localhost:5173.
+- El frontend se lanza con `npm run dev` dentro de `app/` y recibe `VITE_API_URL` y `VITE_WS_URL`. Si `app/package.json` todavía no existe, solo se levanta la API.
+- Ctrl+C cierra todo. Requisitos: Python 3.11+ y, para el frontend, Node 20+.
+
 ## Correr
 ```bash
 uvicorn api.main:app --reload --port 8000   # API + simulación en vivo
