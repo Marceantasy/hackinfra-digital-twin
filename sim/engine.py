@@ -55,6 +55,8 @@ EMERGENCY_OVERTAKES_QUEUE = True
 # G4 (0022, revisión): cuánto antes debe llegar quien pide para quitarle el cruce a la dueña. Con `PREEMPT_CLEAR_S` (4 s, lo anterior) la
 # que pedía primero se quedaba el cruce aunque la otra llegara antes por menos de 4 s, y la perdida era la que llegaba antes.
 PRIO_STEAL_MARGIN_S = 0.5  # SUPUESTO: solo evita oscilar en empates
+# Decisión 0028: una emergencia con `red_run` (estrategia `base_rojo`) no espera el verde: tras `red_run` s en la línea de detención
+# cruza en rojo (sirena, baja velocidad) y pasa al frente de la fila. No fuerza el verde ni detiene al resto: solo la pausa propia.
 YIELD_HOLD_MAX_S = 30.0  # SUPUESTO (0027): el verde forzado se sostiene como mucho esto para que salgan los autos que la emergencia adelantó
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
@@ -221,6 +223,7 @@ class Vehicle:
     queued: bool = False  # está detenido en la cola del arco actual
     units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
     priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
+    red_run: float | None = None  # 0028: pausa (s) en la línea de detención antes de cruzar en rojo; None = respeta el rojo
     dose: tuple | None = None  # (k, r[, f0, lam]) de la dosificación móvil
     dose_upto: int = -1  # último índice de la ruta por el que ya pasó la ambulancia futura
     flush: tuple[int, float] | None = None  # (k, w) del vaciado
@@ -325,7 +328,7 @@ class Simulation:
                     vid: str | None = None, units: int = 1, priority: bool = False,
                     dose: tuple | None = None, flush: tuple[int, float] | None = None,
                     adapt: float | None = None, replan: object | None = None, lead_s: float = 0.0,
-                    spill: bool = False) -> str:
+                    spill: bool = False, red_run: float | None = None) -> str:
         """`lead_s` (E4): el aviso llega `lead_s` antes de la salida: el verde anticipado se programa desde el aviso
         con la ETA de la salida (`t` es la salida, no el aviso)."""
         self._validate_route(route)
@@ -333,7 +336,7 @@ class Simulation:
         self._next_vid += 1
         t = self.t if t is None else t
         self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush,
-                                    adapt=adapt, replan=replan, spill=spill)
+                                    adapt=adapt, replan=replan, spill=spill, red_run=red_run)
         self._push(t, "spawn", (vid,))
         if adapt is not None and lead_s > 0:
             self._push(t - lead_s, "dispatch", (vid,))
@@ -447,6 +450,8 @@ class Simulation:
         cur = self.preempt.get(edge.v)
         if cur is not None and cur[2] == vid and cur[0] == eid:  # llega con el verde ya concedido a su nombre
             self._promote(veh, eid)
+        elif veh.red_run is not None:  # 0028: los autos se abren; cruza en rojo tras su pausa
+            self._promote(veh, eid)
         if len(edge.queue) == 1:
             self._push(max(self.t, edge.next_free_t), "try", (eid,))
 
@@ -536,8 +541,14 @@ class Simulation:
             tg = sig.next_green(mov, self.t)
             if tg is None:
                 raise ValueError(f"El movimiento {mov} nunca tiene verde en el semáforo {edge.v}")
-            self._push(tg, "try", (eid,))
-            return
+            if veh.red_run is not None:  # 0028: cruza en rojo tras la pausa, o antes si llega el verde
+                t_go = veh.t_stopline + veh.red_run
+                if self.t + EPS < t_go:
+                    self._push(min(tg, t_go), "try", (eid,))
+                    return
+            else:
+                self._push(tg, "try", (eid,))
+                return
         if pre is None and mov in self.dosed:  # entrada hacia la ruta de una emergencia que viene
             factor = self.dosed[mov][2]
             if factor >= 1:
@@ -616,7 +627,8 @@ class Simulation:
     def _promote(self, veh: Vehicle, eid: str) -> None:
         """Decisión 0027: `veh`, dueña de la prioridad del cruce al final de `eid`, pasa al frente de la fila de ese acceso,
         detrás de las emergencias que ya iban adelante (una no adelanta a otra: decisión 0022, A2)."""
-        if not EMERGENCY_OVERTAKES_QUEUE or not veh.priority or not veh.queued or veh.t_end is not None:
+        if not EMERGENCY_OVERTAKES_QUEUE or not (veh.priority or veh.red_run is not None) or not veh.queued \
+                or veh.t_end is not None:
             return
         edge = self.edges[eid]
         q = edge.queue
@@ -625,11 +637,12 @@ class Simulation:
         pos = list(q).index(veh.id)
         k = 0  # justo después de la última emergencia que va adelante: una no adelanta a otra
         for i in range(pos):
-            if self.vehicles[q[i]].priority:
+            if self.vehicles[q[i]].priority or self.vehicles[q[i]].red_run is not None:
                 k = i + 1
         if k == pos:
             return  # ya va adelante (solo emergencias delante)
-        self._yielded.setdefault(veh.id, []).extend(q[i] for i in range(k, pos))
+        if veh.priority:  # el traspaso del verde forzado (`_hand_over_green`) solo existe con prioridad
+            self._yielded.setdefault(veh.id, []).extend(q[i] for i in range(k, pos))
         q.remove(veh.id)
         q.insert(k, veh.id)
         self._push(max(self.t, edge.next_free_t), "try", (eid,))
