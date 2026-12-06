@@ -45,6 +45,7 @@ def test_spillback_bloquea_aunque_haya_verde():
     edges = two_edges(storage_b=3) + [Edge("c", "n2", "n3", 140, 1, 50)]
     # n2: rojo para b->c durante 999 s, luego verde
     sim = Simulation(edges, {"n2": Signal("n2", 2000, [(999, set()), (1001, {("b", "c")})])})
+    sim.gridlock_release_s = None  # aquí se prueba el spillback puro, sin la regla anti-bloqueo
     for _ in range(6):
         sim.add_vehicle(["a", "b", "c"], t=0)
     sim.run(300)  # n1 sin semáforo (siempre "verde"), pero b se llena

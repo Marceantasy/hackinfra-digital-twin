@@ -15,6 +15,7 @@ def test_bomberos_ocupa_doble_espacio():
     edges = [Edge("a", "n0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 14, 1, 50),
              Edge("c", "n2", "n3", 140, 1, 50)]
     sim = Simulation(edges, {"n2": Signal("n2", 1000, [(999, set()), (1, {("b", "c")})])})
+    sim.gridlock_release_s = None  # se prueba la capacidad, sin la regla anti-bloqueo
     f = sim.add_vehicle(["a", "b", "c"], t=0, special="bomberos", units=2)
     car = sim.add_vehicle(["a", "b", "c"], t=1)
     sim.run(200)
