@@ -108,9 +108,9 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
-- [ ] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · 🔒 **Conso** (agente) · desde 21:42 · rama `conso/demo-recorte` · listo en la rama, Conso lo está probando (no mergear sin su permiso)
+- [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
 - [ ] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`)
-- [ ] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`) · 🔒 **Conso** (agente) · rama `conso/demo-recorte` · listo en la rama, Conso lo está probando (no mergear sin su permiso)
+- [x] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`) · ✅ **Conso** (agente) · 00:21 · PR #22
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor
 - [x] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · ✅ **Marcelo** · 22:09 · PR #16
 - [ ] Mejoras de `make demo` (observaciones del critic de la #16): detectar el Python de la Microsoft Store en `demo.ps1`, `demo.sh` ejecutable, cierre que solo mata los procesos propios · 🔒 **Marcelo** (agente) · desde 22:20 · rama `marcelo/demo-mejoras`
