@@ -60,3 +60,35 @@ Hallazgos:
 - **No bajar la base del margen.** Con 3 s o 0 s de base, los cruces cercanos quedan sin holgura y en congestión la ambulancia llega más tarde que la ETA (cota inferior): 54 → 84 s de demora media.
 - **Con ETA exacta (la del motor) la ganancia es pequeña** (dentro del ruido de 16 viajes). Donde sí se nota es con error de ETA proporcional a la distancia (corredor sintético, `tests/test_jit_margen.py`): con +25 % de error el recálculo baja la demora de 8,1 s a 2,9 s y el margen creciente a 0,3 s.
 - Costo: algo más de verde forzado en cruces lejanos (la red gana ~10 % menos en la 2.ª tanda de semillas).
+
+## Actualización E2 (dom 6 dic, ~05:30): una ETA realista para decidir cuándo forzar el verde empeora el resultado
+**Problema medido.** La ETA que usa el verde anticipado es de velocidad libre y se equivoca mucho en congestión. Tiempo real de cruce contra ETA al nacer la ambulancia (`research/eta-congestion/medir_error_eta.py`): `general125` ×1,3–1,45 en cruces lejanos, `general150` ×1,4–1,9, `avenida` y `entradas` (bloqueo) ×5–15.
+
+**Prueba.** ETA con congestión (`_adapt_eta(..., mode)`): el tiempo de cada arco intermedio pasa a ser "los autos que ya están en el arco salen a una tasa y la emergencia después del último". Tasa de saturación (`sat`) o tasa de salida medida por arco (`med`, `Edge.svc_s`: promedio móvil del tiempo entre salidas con fila). Se redujo el sesgo de la ETA a la mitad (`general150`: +0,22 → +0,10; `avenida`: +0,47 → +0,24), pero hay sobreestimaciones de hasta ×3.
+
+**Resultado en el barrido** (semillas 5-12, 4 viajes por semilla, 32 por escenario; demora media de la ambulancia en s; "no llegó" = 3600 s):
+
+| ETA para el momento de forzar / para sostener | calibrado | general125 | general150 | avenida | entradas |
+|---|---|---|---|---|---|
+| libre / libre (hoy) | 1,0 | **32,9** | **137** | 1062 | 630 |
+| sat / libre | 1,0 | 75,6 | 344 | 1225 | 775 |
+| sat / med | 1,0 | 102 | 293 | 1177 | 782 |
+| med / med | 1,8 | 121 | 436 | 1225 | 809 |
+| libre / med | 1,0 | 31,0 | 136 | 1139 | 621 |
+
+**Conclusión.** Una ETA realista para decidir *cuándo* forzar el verde es peor en congestión (hasta ×3 de demora). Es circular: la tasa de salida medida incluye los rojos, o sea lo que pasa sin intervenir, y una ETA más lenta retrasa justo el verde que vacía la fila. Para vaciar un atasco el verde tiene que empezar **lo antes posible**, y la ETA de velocidad libre (cota inferior) es lo que hace eso. Por eso `ETA_SET_MODE` y `ETA_HOLD_MODE` quedan en `"libre"`. Usar la ETA realista solo para *sostener* el verde (`libre / med`) no aporta de forma clara (mediana mejor en `general150`, pero la red gana menos y en `avenida` no llegan 7 de 32 en lugar de 3).
+
+La implementación de la prueba (tasa de salida medida en `Edge`, `_adapt_eta(..., mode)`, `--eta-set`/`--eta-hold`) se retiró del motor para no chocar con el avance reducido en atascos que se está implementando aparte; está en el commit `2ea5a3b` de la rama `mario/eta-congestion`. Lo que sigue (E2, paso 2): sostener el verde por progreso de la emergencia, no por tiempo.
+
+## Actualización E2 paso 2: verde sostenido por progreso (sin ganancia clara, desactivado)
+**Prueba.** En vez del techo fijo de 60 s, el verde forzado se revisa cada `ADAPT_CHECK_S`=10 s y se sostiene mientras la emergencia avance (cambia su puesto en la fila); se suelta si lleva `ADAPT_STALL_S` sin avanzar o llega al tope `ADAPT_CAP_S`=300 s (`ADAPT_PROGRESS`). Barrido de 8 semillas × 4 viajes por escenario (`research/verde-progreso/`), demora media / mediana de la ambulancia en s:
+
+| | general125 | general150 | avenida | entradas |
+|---|---|---|---|---|
+| techo fijo 60 s (hoy) | 32,9 / 16,8 | 137 / 104 | 1062 / 631 (3 sin llegar) | 630 / 476 |
+| progreso, estancado 30 s | 29,7 / 16,8 | 141 / 83 | 1120 / 550 (6) | 635 / 453 |
+| progreso, estancado 15 s | 31,0 / 16,8 | 132 / 83 | 1117 / 559 (6) | 685 / 455 |
+| progreso, estancado 60 s | 28,9 / 16,8 | 145 / 83 | 1112 / 509 (7) | 587 / 419 |
+| progreso 30 s + cooldown 10 s | 28,9 / 16,8 | 115 / 83 | 1098 / 528 (7) | 655 / 438 |
+
+`calibrado` queda idéntico (1,0 s). **Conclusión:** la mediana mejora algo en `general150`, `avenida` y `entradas`, pero la media queda plana y en `avenida` no llegan 6-7 viajes de 32 (3 con el techo fijo); además la red gana menos (`Δred` en `avenida`/`entradas` pasa de negativo a positivo con 60 s). Con tan pocas semillas la diferencia no es significativa, así que `ADAPT_PROGRESS = False` por defecto. El comportamiento actual no cambia. Queda disponible para reproducir (`--stall`, `--cooldown`, `--no-progress` en `sim/adapt_sweep.py`) y con tests (`tests/test_eta_tolerancia.py`).

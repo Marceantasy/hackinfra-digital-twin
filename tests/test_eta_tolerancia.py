@@ -71,8 +71,9 @@ def test_llegar_tarde_cuesta_a_las_transversales_pero_acotado():
     assert muy_tarde < 3 * tarde
 
 
-def test_expire_viejo_no_suelta_un_verde_nuevo():
+def test_expire_viejo_no_suelta_un_verde_nuevo(monkeypatch):
     """Observación 1 del critic (PR #36): el vencimiento de una concesión anterior no toca la vigente."""
+    monkeypatch.setattr(engine, "ADAPT_PROGRESS", False)  # prueba el vencimiento fijo; el de progreso está en test_verde_por_progreso
     sim = Simulation([Edge("a", "n0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 140, 1, 50)],
                      {"n1": Signal("n1", 90, [(60, {("c", "d")}), (30, {("a", "b")})])})
     sim.edges["c"] = Edge("c", "m0", "n1", 140, 1, 50)
@@ -101,3 +102,50 @@ def test_recuperar_el_cruce_con_verde_anticipado_respeta_su_hora():
     t_ini = [a for n, a, _ in sim.preempt_log if n == "n1" and a > 50]
     assert t_ini and min(t_ini) > 80, "el verde anticipado empieza cerca de su hora (≈ ETA − fila − margen − despeje)"
     assert sim.vehicles[lejana].t_end is not None
+
+
+def _verde_en_fila(monkeypatch):
+    """Ambulancia en fila (2 autos delante) con un verde forzado vigente desde t=0, con la revisión de progreso activa."""
+    from collections import deque
+    monkeypatch.setattr(engine, "ADAPT_PROGRESS", True)
+    sim = Simulation([Edge("a", "n0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 140, 1, 50)],
+                     {"n1": Signal("n1", 90, [(60, {("c", "d")}), (30, {("a", "b")})])})
+    c1, c2 = sim.add_vehicle(["a", "b"], t=0), sim.add_vehicle(["a", "b"], t=0)
+    amb = sim.add_vehicle(["a", "b"], t=0, special="ambulancia", priority=True, adapt=3.0)
+    sim.run(0.5)
+    veh = sim.vehicles[amb]
+    veh.queued = True
+    sim.edges["a"].queue = deque([c1, c2, amb])
+    sim.preempt["n1"] = ("a", 0.0, amb)
+    sim._adapt_prog[(amb, 0)] = (sim._adapt_pos(veh), 0.0)
+    return sim, amb, c1
+
+
+def test_verde_por_progreso_se_sostiene_mientras_la_fila_avanza(monkeypatch):
+    sim, amb, c1 = _verde_en_fila(monkeypatch)
+    sim.t = 25.0
+    sim._on_adapt_expire(amb, 0, 0.0)
+    assert sim.preempt["n1"][2] == amb, "lleva 25 s sin avanzar: aún no llega al límite de estancamiento"
+    sim.edges["a"].queue.remove(c1)  # sale uno: la ambulancia avanzó un puesto
+    sim.t = 45.0
+    sim._on_adapt_expire(amb, 0, 0.0)
+    assert sim.preempt["n1"][2] == amb, "avanzó a los 45 s: el reloj de estancamiento se reinicia"
+    sim.t = 70.0
+    sim._on_adapt_expire(amb, 0, 0.0)
+    assert sim.preempt["n1"][2] == amb, "25 s desde el último avance"
+
+
+def test_verde_por_progreso_se_suelta_si_se_estanca_o_llega_al_tope(monkeypatch):
+    sim, amb, _ = _verde_en_fila(monkeypatch)
+    sim.t = engine.ADAPT_STALL_S + 1.0
+    sim._on_adapt_expire(amb, 0, 0.0)
+    assert "n1" not in sim.preempt, "sin avanzar más que ADAPT_STALL_S ⇒ se suelta"
+    sim, amb, c1 = _verde_en_fila(monkeypatch)
+    paso = iter(range(10_000))
+    monkeypatch.setattr(sim, "_adapt_pos", lambda veh: next(paso))  # la posición cambia en cada revisión: siempre avanza
+    for t in range(10, int(engine.ADAPT_CAP_S) + 20, 10):
+        sim.t = float(t)
+        sim._on_adapt_expire(amb, 0, 0.0)
+        if "n1" not in sim.preempt:
+            break
+    assert "n1" not in sim.preempt and sim.t >= engine.ADAPT_CAP_S, "el tope absoluto corta aunque avance"
