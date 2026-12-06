@@ -1,11 +1,14 @@
 # Pitch de 4 minutos
 
-> **LA FRASE:** *La ambulancia que lleva el hígado de Rosa cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.*
+> **LA FRASE:** *La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.*
 
-- **Persona:** Rosa espera un hígado en Ñuñoa. Es **ilustrativa** (no es un caso real). El caso real que abre el pitch es el
-  del hígado donado en Talcahuano que no llegó a Santiago en diciembre de 2025 ([BioBioChile](https://www.biobiochile.cl/noticias/nacional/region-del-bio-bio/2025/12/11/organo-de-nina-donante-fallecida-se-perdio-por-falta-de-aeronave-para-su-traslado.shtml),
-  [respuesta del Minsal](https://www.biobiochile.cl/noticias/nacional/chile/2025/12/12/minsal-responde-por-organo-donado-que-no-pudo-ser-trasladado-a-la-rm-los-tiempos-eran-muy-acotados.shtml)).
-  Ahí faltó el avión, no hubo taco: el pitch lo dice así y usa el caso solo para mostrar que los tiempos de un órgano son acotados.
+- **Persona:** Luis sufre un paro cardíaco en Ñuñoa. Es **ilustrativo** (no es un caso real): no encontramos en la prensa chilena
+  un caso documentado de una muerte atribuida a una ambulancia atrapada en el tránsito, y no lo inventamos.
+- **Gancho:** el estudio de las maratones de EE.UU. ([Jena et al., NEJM 2017](https://pubmed.ncbi.nlm.nih.gov/28402772/);
+  [Harvard Medical School](https://hms.harvard.edu/news/marathon-risk-non-runners)). En 11 ciudades, los días de maratón, con
+  calles cortadas, el traslado en ambulancia de pacientes con infarto o paro fue 4,4 min más lento (+32 %) y la mortalidad a
+  30 días subió de 24,9 % a 28,2 %: unas 3 muertes más por cada 100. Es observacional (asociación, no causa probada).
+- **Cada minuto en un paro** resta 7 a 10 % de supervivencia ([Rev. Chilena de Medicina de Urgencia](https://rcem.uchile.cl/index.php/rcem/article/download/72589/74634), en `research/problema.md`).
 - **Cifras:** todas salen de [`docs/cifras.md`](../docs/cifras.md) (red completa de Irarrázaval, 12 viajes por celda, mismo
   tráfico para cada estrategia), en **tiempo total de viaje**, tras la corrección de la PR #77.
 - **Demo:** red completa (`make demo`).
@@ -14,15 +17,15 @@
 
 ## A. Guion con tiempos
 
-**Total: 480 palabras ≈ 3:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:57. Lo que va entre corchetes es una acción, no se dice.
+**Total: 483 palabras ≈ 3:43 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:58. Lo que va entre corchetes es una acción, no se dice.
 
-### 1. Problema · 30 s · 71 palabras
+### 1. Problema · 30 s · 67 palabras
 
-Diciembre de 2025. En Talcahuano, una familia dona el hígado de su hija. Ese hígado nunca llega a Santiago. El Ministerio lo
-explicó en una frase: los tiempos no cuadraban.
+En once ciudades de Estados Unidos, los días de maratón cortan calles. La ambulancia tarda cuatro minutos más en llegar al
+hospital. Y de cada cien infartos, mueren tres más. No cambió el médico. Cambió el tráfico.
 
-Ahora piensen en Rosa. Rosa espera un hígado en Ñuñoa. Esta vez el órgano sí aterriza. Pero la ambulancia tiene que cruzar la
-ciudad en hora punta. Y en cada rojo, el chofer elige: esperar, o cruzar y arriesgar un choque.
+Ahora piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. La ambulancia viene por Irarrázaval. En cada rojo, el chofer
+elige: esperar, o cruzar y arriesgar un choque.
 
 ### 2. Demo · 120 s · 223 palabras (+ ~15 s de espera a que llegue la ambulancia)
 
@@ -33,7 +36,7 @@ video. Es nuestro simulador calculando cada auto, en vivo.
 
 [Clic en «Verde anticipado · ambulancia atrapada».]
 
-Pongo el barrio al ciento cincuenta por ciento. Un viernes malo. Las calles se ponen rojas. Y sale la ambulancia de Rosa.
+Pongo el barrio al ciento cincuenta por ciento. Un viernes malo. Las calles se ponen rojas. Y sale la ambulancia hacia Luis.
 
 Miren delante de ella. Los semáforos se ponen verdes antes de que llegue. No cuando llega: antes. Así la fila alcanza a
 vaciarse, y la ambulancia pasa sin frenar.
@@ -67,20 +70,20 @@ fila.
 Y para medirlo sin trampa, escribimos nuestro propio simulador. Cada estrategia corre sobre una copia exacta del mismo tráfico.
 Si no, cualquier mejora puede ser pura suerte.
 
-### 4. Qué sigue · 30 s · 56 palabras
+### 4. Qué sigue · 30 s · 63 palabras
 
 ¿Qué sigue? Primero, llevarlo a la UOCT, que ya opera los semáforos de Santiago desde una central. Esto no es obra civil: es un
 GPS en la ambulancia y semáforos conectados.
 
 Segundo, calibrar con conteos reales y probar un corredor piloto.
 
-Y tercero, sumar el resto del viaje del órgano por la ciudad, tramo a tramo.
+Y tercero, pasar de un viaje a un turno completo: cuántas llamadas del SAMU llegan dentro de la meta de ocho minutos.
 
 ### 5. La frase otra vez · 15 s · 41 palabras
 
-Los tiempos del hígado de Talcahuano no cuadraron. Queremos que los de Rosa sí.
+En un paro, cada minuto le quita a Luis hasta un diez por ciento de probabilidad de vivir.
 
-La ambulancia que lleva el hígado de Rosa cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.
+La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.
 
 Somos Marcelo, Conso y Mario.
 
@@ -90,16 +93,16 @@ Somos Marcelo, Conso y Mario.
 
 Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y referencias) va abajo, en gris.
 
-### Slide 1 · «Los tiempos no cuadraban»
-- **Texto:** «Los tiempos no cuadraban.» Abajo, chico: *Minsal, sobre el hígado donado en Talcahuano · dic. 2025*.
-- **Visual:** captura del titular de BioBioChile del 11 dic. 2025, recortada y desaturada.
-- **Digo:** la historia de Talcahuano (sección 1, primer párrafo). No leo la cita: la dejo en pantalla mientras cuento el caso.
+### Slide 1 · Calles lentas
+- **Texto:** «Calles cortadas: 4 minutos más, 3 muertes más de cada 100.» Abajo, chico: *Jena et al., NEJM 2017 · 11 ciudades de
+  EE.UU. · pacientes con infarto o paro*.
+- **Visual:** dos barras de mortalidad a 30 días: «Día normal: 24,9 %» y «Día de maratón: 28,2 %».
+- **Digo:** el estudio contado como historia (sección 1, primer párrafo), sin leer las cifras de la slide.
 
-### Slide 2 · Rosa
+### Slide 2 · Luis
 - **Texto:** «Cada rojo: esperar, o arriesgar un choque.»
-- **Visual:** ilustración o foto de una ambulancia detenida detrás de una fila, frente a un semáforo en rojo, con una caja
-  térmica de trasplante en el asiento.
-- **Digo:** quién es Rosa y por qué el órgano tiene que cruzar la ciudad (sección 1, segundo párrafo).
+- **Visual:** ilustración o foto de una ambulancia con balizas, detenida detrás de una fila frente a un semáforo en rojo.
+- **Digo:** quién es Luis y dónde está la ambulancia (sección 1, segundo párrafo).
 
 ### Slide 3 · En vivo
 - **Texto:** «Irarrázaval, Ñuñoa · en vivo.»
@@ -129,8 +132,8 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 ### Slide 7 · Qué sigue
 - **Texto:** «Software, no obra civil.»
 - **Visual:** mapa de Santiago con Irarrázaval resaltado y una línea punteada que sigue hacia otros corredores. Tres íconos
-  chicos: central UOCT, conteo de autos, ruta del órgano.
-- **Digo:** los tres pasos (UOCT, calibración y piloto, resto del viaje).
+  chicos: central UOCT, conteo de autos, turno SAMU.
+- **Digo:** los tres pasos (UOCT, calibración y piloto, turno completo).
 
 ### Slide 8 · Cierre
 - **Texto:** LA FRASE, completa.
@@ -196,12 +199,12 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 
   | Sección | Meta | Palabras | Tiempo a 130 ppm |
   |---|---|---|---|
-  | Problema | 30 s | 71 | 33 s |
+  | Problema | 30 s | 67 | 31 s |
   | Demo | 120 s | 223 | 103 s (+ ~15 s de espera) |
   | La parte difícil | 45 s | 89 | 41 s |
-  | Qué sigue | 30 s | 56 | 26 s |
+  | Qué sigue | 30 s | 63 | 29 s |
   | La frase otra vez | 15 s | 41 | 19 s |
-  | **Total** | **240 s** | **480** | **≈ 222 s (3:42) + ~15 s de espera = 3:57** |
+  | **Total** | **240 s** | **483** | **≈ 223 s (3:43) + ~15 s de espera = 3:58** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
@@ -226,10 +229,9 @@ Lo decimos tal cual: el verde anticipado rinde cuando hay filas largas, y siempr
 En 50 % y 100 % de demanda, las colas de las transversales cambian menos de 1 %. En saturación hay un costo: unos 30 viajes de
 fondo más quedan pendientes en 15 minutos, con la demora media dentro de 1 %.
 
-**4. ¿Veinte segundos salvan un órgano?**
-Solos no: un órgano aguanta horas y se pierde por la suma de todo el traslado. Nosotros medimos un tramo; el sistema va en cada
-tramo urbano y la misma ambulancia lleva paros cardíacos, donde cada minuto resta 7 a 10 % de supervivencia
-([Rev. Chilena de Medicina de Urgencia](https://rcem.uchile.cl/index.php/rcem/article/download/72589/74634), en `research/problema.md`).
+**4. ¿El estudio de las maratones aplica a Santiago?**
+Es de EE.UU. y observacional: muestra asociación, no causa probada. Lo usamos por el orden de magnitud; lo chileno es la meta
+del SAMU de 8 minutos y su promedio medido de 16,2 minutos (U. de Chile, 2025, en `research/problema.md`).
 
 **5. ¿Cuánto cuesta y quién lo autoriza?**
 No requiere obra civil: un GPS en la ambulancia y semáforos conectados a la central de la UOCT, que depende del MTT y es quien
