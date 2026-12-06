@@ -32,3 +32,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0024 | [Verde propagado contra el spillback, replanificación y aviso previo](0024-ruta-adaptativa-y-verde-propagado.md) | Aceptada |
 | 0025 | [Umbral del turno de llamadas SAMU](0025-umbral-turno-samu.md) | Aceptada |
 | 0026 | [La referencia de la demo es la ruta con tráfico (tipo Waze)](0026-referencia-con-trafico.md) | Propuesta |
+| 0027 | [La emergencia con la prioridad pasa al frente de la fila de su acceso](0027-emergencia-adelanta-la-fila.md) | Propuesta |
