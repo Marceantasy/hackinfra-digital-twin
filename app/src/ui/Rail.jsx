@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { OCC_GRADIENT, SATURATED, occCss } from '../map/colors.js';
 import { CONTROL_ICONS } from '../map/icons.js';
 import { edgeLabel } from '../data/network.js';
+import Segmented from './Segmented.jsx';
+import Dispatch from './Dispatch.jsx';
 
 const SPEEDS = [1, 5, 20];
 
@@ -56,25 +58,7 @@ function Pulse({ history }) {
   );
 }
 
-function Segmented({ label, options, value, onChange, disabled }) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          disabled={disabled}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export default function Rail({ sim, onHighlight }) {
+export default function Rail({ sim, trip, onHighlight }) {
   const { mode, link, error, network, frame, history, playing, speed, params } = sim;
   const [demand, setDemand] = useState(null); // valor del slider mientras se arrastra
   const live = mode === 'live';
@@ -100,7 +84,7 @@ export default function Rail({ sim, onHighlight }) {
     return [...frame.edges]
       .filter((e) => (e.occupancy || 0) > 0)
       .sort((a, b) => b.occupancy - a.occupancy || b.queue - a.queue)
-      .slice(0, 5)
+      .slice(0, 4)
       .map((e) => ({ ...e, edge: network.byId.get(String(e.edge_id)) }));
   }, [frame, network]);
 
@@ -119,6 +103,8 @@ export default function Rail({ sim, onHighlight }) {
           {error}
         </p>
       )}
+
+      <Dispatch trip={trip} ready={Boolean(network)} />
 
       <section className="block block--hero" aria-label="Estado de la red">
         <div className="hero">

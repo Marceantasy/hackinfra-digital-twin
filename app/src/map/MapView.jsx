@@ -1,17 +1,22 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport } from '@deck.gl/core';
-import { IconLayer, PathLayer, ScatterplotLayer } from '@deck.gl/layers';
+import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { Map } from 'react-map-gl/maplibre';
 import { occColor, VEHICLE } from './colors.js';
 import { CONTROL_ICONS, CONTROL_LABEL } from './icons.js';
-import { edgeLabel } from '../data/network.js';
+import { edgeLabel, nodeLabel } from '../data/network.js';
 
 // Mapa base oscuro con nombres de calles; theme.css le baja la saturación hacia el asfalto.
 const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const RAIL_PX = 360;
 const offsetExt = [new PathStyleExtension({ offset: true })];
+
+const INK = [18, 17, 16, 255];
+const BALIZA = [250, 247, 240, 255]; // blanco de baliza: la ruta de la emergencia
+const PASO = [76, 195, 138, 230];
+const FRENO = [224, 69, 58];
 
 function fitView(bounds) {
   const width = Math.max(320, window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
@@ -20,6 +25,8 @@ function fitView(bounds) {
   const { longitude, latitude, zoom } = vp.fitBounds(bounds, { padding: 56 });
   return { longitude, latitude, zoom: Math.min(zoom, 17.5), pitch: 0, bearing: 0 };
 }
+
+const tip = (rows) => ({ html: rows.join(''), className: 'map-tip' });
 
 function tooltip({ object, layer }) {
   if (!object) return null;
@@ -32,18 +39,54 @@ function tooltip({ object, layer }) {
       `<span>Pistas</span><em>${edge.lanes}</em>`,
     ];
     if (edge.maxspeed) rows.push(`<span>Vel. máx.</span><em>${edge.maxspeed} km/h</em>`);
-    return { html: rows.join(''), className: 'map-tip' };
+    return tip(rows);
   }
   if (layer.id === 'controles') {
-    const rows = [`<b>${CONTROL_LABEL[object.control]}</b>`, `<span>Nodo</span><em>${object.id}</em>`];
+    const rows = [`<b>${CONTROL_LABEL[object.control]}</b>`, `<span>Cruce</span><em>${nodeLabel(object)}</em>`];
     if (object.phase != null) rows.push(`<span>Fase activa</span><em>${object.phase + 1}</em>`);
-    return { html: rows.join(''), className: 'map-tip' };
+    return tip(rows);
+  }
+  if (layer.id === 'esperas') {
+    return tip([
+      `<b>${nodeLabel(object.node, object.node_id)}</b>`,
+      `<span>Espera de la emergencia</span><em>${Math.round(object.wait_s)} s</em>`,
+    ]);
   }
   return null;
 }
 
-export default function MapView({ network, frame, highlightId }) {
+export default function MapView({ network, frame, highlightId, trip }) {
   const initialViewState = useMemo(() => (network ? fitView(network.bounds) : null), [network]);
+
+  // Props estables para deck.gl (un objeto nuevo en cada frame reinicia el controlador).
+  const picking = Boolean(trip?.picking);
+  const controller = useMemo(() => ({ doubleClickZoom: !picking }), [picking]);
+
+  // Elegir A/B con clic nativo sobre el contenedor: el reconocedor de "tap" de deck.gl pierde clics
+  // de forma intermitente mientras llegan frames. Se ignoran los arrastres (> 5 px).
+  const deckRef = useRef(null);
+  const downAt = useRef(null);
+  const onPointerDown = useCallback((e) => {
+    downAt.current = [e.clientX, e.clientY];
+  }, []);
+  const onContainerClick = useCallback(
+    (e) => {
+      if (!trip?.picking || !downAt.current) return;
+      const [x0, y0] = downAt.current;
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) > 5) return;
+      const deck = deckRef.current?.deck;
+      const viewport = deck?.getViewports()[0];
+      if (!viewport) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const [lon, lat] = viewport.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+      trip.pickAt([lon, lat]);
+    },
+    [trip],
+  );
+  const getCursor = useCallback(
+    ({ isDragging, isHovering }) => (picking ? 'crosshair' : isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
+    [picking],
+  );
 
   // Une la geometría (estática) con el estado del frame (dinámico) por edge_id.
   const occById = useMemo(() => {
@@ -69,6 +112,26 @@ export default function MapView({ network, frame, highlightId }) {
   );
 
   const highlighted = highlightId && network?.byId.get(highlightId);
+
+  // Viaje de emergencia: ruta, cruces donde esperó, semáforos que dieron prioridad y marcadores A/B.
+  const result = trip?.result;
+  const waitNodes = useMemo(() => {
+    if (!result?.waits || !network) return [];
+    return result.waits
+      .filter((w) => w.wait_s > 0)
+      .map((w) => ({ ...w, node: network.nodeById.get(String(w.node_id)) }))
+      .filter((w) => w.node);
+  }, [result, network]);
+  const preempted = useMemo(() => {
+    if (!result?.preempted_signals || !network) return [];
+    return result.preempted_signals.map((p) => network.nodeById.get(String(p.node_id))).filter(Boolean);
+  }, [result, network]);
+  const markers = [
+    trip?.origin && { label: 'A', position: trip.origin.position },
+    trip?.dest && { label: 'B', position: trip.dest.position },
+  ].filter(Boolean);
+  const emergency = result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
+  const route = result?.route_coords?.length > 1 ? [result.route_coords] : null;
 
   const layers = [
     highlighted &&
@@ -100,6 +163,55 @@ export default function MapView({ network, frame, highlightId }) {
       highlightColor: [255, 248, 236, 90],
       transitions: { getColor: 220 },
     }),
+    route &&
+      new PathLayer({
+        id: 'ruta-borde',
+        data: route,
+        getPath: (p) => p,
+        getColor: [18, 17, 16, 230],
+        getWidth: 11,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
+    route &&
+      new PathLayer({
+        id: 'ruta',
+        data: route,
+        getPath: (p) => p,
+        getColor: BALIZA,
+        getWidth: 5,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
+    preempted.length > 0 &&
+      new ScatterplotLayer({
+        id: 'prioridad',
+        data: preempted,
+        getPosition: (n) => n.position,
+        getRadius: 11,
+        radiusUnits: 'pixels',
+        filled: false,
+        stroked: true,
+        getLineColor: PASO,
+        getLineWidth: 2.5,
+        lineWidthUnits: 'pixels',
+      }),
+    waitNodes.length > 0 &&
+      new ScatterplotLayer({
+        id: 'esperas',
+        data: waitNodes,
+        getPosition: (w) => w.node.position,
+        getRadius: (w) => 8 + Math.sqrt(w.wait_s) * 2.2,
+        radiusUnits: 'pixels',
+        getFillColor: [...FRENO, 46],
+        stroked: true,
+        getLineColor: [...FRENO, 220],
+        getLineWidth: 2,
+        lineWidthUnits: 'pixels',
+        pickable: true,
+      }),
     new ScatterplotLayer({
       id: 'vehiculos',
       data: frame?.vehicles || [],
@@ -108,7 +220,7 @@ export default function MapView({ network, frame, highlightId }) {
       radiusUnits: 'pixels',
       getFillColor: (v) => VEHICLE[v.special] || VEHICLE.fondo,
       stroked: true,
-      getLineColor: (v) => (v.special ? [18, 17, 16, 255] : [0, 0, 0, 0]),
+      getLineColor: (v) => (v.special ? INK : [0, 0, 0, 0]),
       lineWidthUnits: 'pixels',
       getLineWidth: (v) => (v.special ? 2 : 0),
     }),
@@ -122,13 +234,60 @@ export default function MapView({ network, frame, highlightId }) {
       sizeMinPixels: 8,
       pickable: true,
     }),
+    emergency &&
+      new ScatterplotLayer({
+        id: 'emergencia-halo',
+        data: [emergency],
+        getPosition: (v) => [v.lon, v.lat],
+        getRadius: 16,
+        radiusUnits: 'pixels',
+        getFillColor: [250, 247, 240, 40],
+        stroked: true,
+        getLineColor: [250, 247, 240, 200],
+        getLineWidth: 1.5,
+        lineWidthUnits: 'pixels',
+      }),
+    markers.length > 0 &&
+      new ScatterplotLayer({
+        id: 'marcadores',
+        data: markers,
+        getPosition: (d) => d.position,
+        getRadius: 11,
+        radiusUnits: 'pixels',
+        getFillColor: (d) => (d.label === 'A' ? [237, 232, 224, 255] : [242, 165, 65, 255]),
+        stroked: true,
+        getLineColor: INK,
+        getLineWidth: 2.5,
+        lineWidthUnits: 'pixels',
+      }),
+    markers.length > 0 &&
+      new TextLayer({
+        id: 'marcadores-texto',
+        data: markers,
+        getPosition: (d) => d.position,
+        getText: (d) => d.label,
+        getSize: 13,
+        getColor: INK,
+        fontFamily: 'Barlow, sans-serif',
+        fontWeight: 600,
+        characterSet: ['A', 'B'],
+      }),
   ].filter(Boolean);
 
   if (!initialViewState) return <div className="map-empty" />;
 
   return (
-    <DeckGL initialViewState={initialViewState} controller layers={layers} getTooltip={tooltip}>
-      <Map mapStyle={MAP_STYLE} reuseMaps attributionControl={{ compact: true }} />
-    </DeckGL>
+    <div className="map-frame" onPointerDown={onPointerDown} onClick={onContainerClick}>
+      <DeckGL
+        ref={deckRef}
+        initialViewState={initialViewState}
+        controller={controller}
+        layers={layers}
+        getTooltip={tooltip}
+        getCursor={getCursor}
+      >
+        <Map mapStyle={MAP_STYLE} reuseMaps attributionControl={{ compact: true }} />
+      </DeckGL>
+    </div>
   );
 }
