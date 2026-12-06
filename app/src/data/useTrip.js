@@ -14,10 +14,10 @@ export const VEHICLES = [
 // Solo se ofrecen los dos métodos finales (decisión 0023). La base ("escenario actual") no se elige: es contra lo que
 // se compara, con la misma demanda.
 export const STRATEGIES = [
-  { value: 'anticipada_ruteo', label: 'Verde anticipado inteligente', short: 'Verde anticipado' },
+  { value: 'vaciado_adaptativo', label: 'Verde anticipado adaptativo', short: 'Verde anticipado' },
   { value: 'agente_ruteo', label: 'Agente de IA (Velum Labs)', short: 'Agente IA' },
 ];
-// La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0026).
+// La referencia es un GPS con tráfico (A* con las colas de ahora) cuya ambulancia cruza en rojo tras una pausa (decisión 0028).
 export const BASELINE = { value: 'base_rojo', label: 'Sin el algoritmo (GPS con tráfico; cruza en rojo tras una pausa)', short: 'Actual' };
 export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
@@ -39,7 +39,7 @@ export function useTrip({ mode, network, signals, frame }) {
   const frameRef = useRef(frame); // el frame del instante del despacho, sin recrear el callback en cada tick
   frameRef.current = frame;
   const [vehicleType, setVehicleType] = useState('ambulancia');
-  const [strategy, setStrategy] = useState('anticipada_ruteo');
+  const [strategy, setStrategy] = useState('vaciado_adaptativo');
   const [origin, setOrigin] = useState(null); // nodo de la red
   const [dest, setDest] = useState(null);
   const [picking, setPicking] = useState(null); // 'origin' | 'dest' | null
@@ -180,7 +180,7 @@ export function useTrip({ mode, network, signals, frame }) {
 
   // Despacho programático (C2): de un punto [lon, lat] a otro, al cruce más cercano de cada uno.
   const launch = useCallback(
-    ({ from, to, vehicleType: vt = 'ambulancia', strategy: st = 'anticipada_ruteo', compare = false, select = false }) => {
+    ({ from, to, vehicleType: vt = 'ambulancia', strategy: st = 'vaciado_adaptativo', compare = false, select = false }) => {
       if (!network) return null;
       const o = nearestNode(network, from);
       const d = nearestNode(network, to);

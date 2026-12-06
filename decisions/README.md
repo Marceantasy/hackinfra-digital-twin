@@ -34,3 +34,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0026 | [La referencia de la demo es la ruta con tráfico (tipo Waze)](0026-referencia-con-trafico.md) | Propuesta |
 | 0027 | [La emergencia con la prioridad pasa al frente de la fila de su acceso](0027-emergencia-adelanta-la-fila.md) | Propuesta |
 | 0028 | [Base realista, la emergencia cruza en rojo](0028-base-realista-cruce-en-rojo.md) | Aceptada |
+| 0029 | [La propuesta pasa a `vaciado_adaptativo`](0029-propuesta-vaciado-adaptativo.md) | Aceptada |

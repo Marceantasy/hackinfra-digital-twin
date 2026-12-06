@@ -14,9 +14,9 @@ const DEFAULT_KMH = 30;
 const HEADWAY_S = 2;
 const PRIORITY_QUEUE = 0.5;
 const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre verdes (LOST_S del motor)
-// En el respaldo sin API, `anticipada_ruteo` y `agente_ruteo` se estiman como `ruteo_prioridad`: el verde anticipado
+// En el respaldo sin API, `vaciado_adaptativo`, `anticipada_ruteo` y `agente_ruteo` se estiman como `ruteo_prioridad`: el verde anticipado
 // solo existe en el motor.
-const PRIORITY = new Set(['anticipada_ruteo', 'agente_ruteo']);
+const PRIORITY = new Set(['vaciado_adaptativo', 'anticipada_ruteo', 'agente_ruteo']);
 const ROUTING = new Set(['base_rojo', 'ruteo', 'anticipada_ruteo', 'agente_ruteo']);
 const RED_RUN = new Set(['base_rojo']); // cruza en rojo tras RED_RUN_S en la línea (decisión 0028, SUPUESTO)
 const RED_RUN_S = 8;
@@ -51,6 +51,7 @@ function queueDelay(edge, queueById, factor) {
 function bestRoute(network, signals, queueById, origin, dest, strategy) {
   const priority = PRIORITY.has(strategy);
   const routing = ROUTING.has(strategy);
+  const redRun = RED_RUN.has(strategy);
   const qf = priority ? PRIORITY_QUEUE : 1;
   const out = new globalThis.Map();
   for (const e of network.edges) {
@@ -62,7 +63,7 @@ function bestRoute(network, signals, queueById, origin, dest, strategy) {
   const turn = (prev, e) => {
     const w = signalWait(signals?.[prev.v], prev.id, e.id);
     if (w === null) return null;
-    return routing && !priority ? w : 0;
+    return routing && !priority && !redRun ? w : 0; // el GPS de referencia no cobra la espera: cruza en rojo tras una pausa
   };
   const dist = new globalThis.Map();
   const prevOf = new globalThis.Map();

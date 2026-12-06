@@ -34,8 +34,8 @@ export const SCENARIOS = [
     // 2 s antes: en 7 de 8 la de Irarrázaval termina esperándola (+5 a +14 s de demora; sin conflicto serían 1-3 s) y en el
     // octavo se invierte el orden. Antes salían a la par y la de Pedro de Valdivia llegaba hasta 14 s tarde por su fila.
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.alvaroPuga, to: P.dubleAlmeyda },
-      { wait: 2, vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalOeste, to: P.suecia },
+      { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.alvaroPuga, to: P.dubleAlmeyda },
+      { wait: 2, vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.irarrazavalOeste, to: P.suecia },
     ],
   },
   {
@@ -45,8 +45,8 @@ export const SCENARIOS = [
     story:
       'Dos ambulancias por la misma ruta, la segunda sale 20 s después. Cada semáforo tiene que volver a darle el verde a la de atrás cuando le toca, sin que alcance a la de adelante.',
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.camposDeportes, to: P.suecia },
-      { wait: 20, vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.camposDeportes, to: P.suecia },
+      { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.camposDeportes, to: P.suecia },
+      { wait: 20, vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.camposDeportes, to: P.suecia },
     ],
   },
   {
@@ -56,22 +56,22 @@ export const SCENARIOS = [
     story:
       'La 2.ª Compañía de Bomberos de Ñuñoa está a una cuadra de Irarrázaval: cada rojo en su salida es tiempo perdido. Se compara el mismo viaje sin prioridad y con el verde anticipado inteligente.',
     steps: [
-      { vehicleType: 'bomberos', strategy: 'anticipada_ruteo', from: P.segundaCia, to: P.suecia, compare: true, select: true },
+      { vehicleType: 'bomberos', strategy: 'vaciado_adaptativo', from: P.segundaCia, to: P.suecia, compare: true, select: true },
     ],
   },
-  // Casos de la `anticipada` (research/anticipada-casos.md). El front compara contra la ruta de un GPS con tráfico y sin
-  // prioridad (decisión 0026), no contra la prioridad sola: aquí se muestra el contraste con el escenario actual, y el
-  // aporte aislado del verde anticipado está en el informe. `demand` reinicia la simulación con ese multiplicador. Medido en
-  // API el 6 dic con la semilla 42, tiempo total contra la referencia `base_rojo` (GPS con tráfico que cruza en rojo): control 179 → 179 s; filas 244 → 220 s; atrapada 138 → 122 s (docs/cifras.md).
+  // Casos de la propuesta `vaciado_adaptativo` (decisión 0029). El front compara contra la referencia `base_rojo` (GPS con tráfico que
+  // cruza en rojo, decisión 0028). `demand` reinicia la simulación con ese multiplicador. Medido en la API el 6 dic con la semilla 42, tiempo
+  // total (referencia → propuesta): control 131 → 108 s; filas 255 → 205 s; atrapada 138 → 187 s (PEOR con esta semilla; con las semillas 1-3
+  // gana: 138 → 110 s). Un viaje por botón, elegidos por mostrar el efecto; la media está en docs/cifras.md.
   {
     id: 'ant-control',
     title: 'Verde anticipado · avenida sin fila',
     where: 'Irarrázaval, de oriente a poniente · demanda 55 %',
     demand: 0.55,
     story:
-      'Punta observada y la avenida casi libre: no hay fila que vaciar, así que el verde anticipado no tiene nada que adelantar y el viaje demora lo mismo con o sin él. El verde anticipado no empeora el viaje cuando no hace falta.',
+      'Punta observada y la avenida casi libre. Sin fila que vaciar, el GPS con tráfico (131 s) todavía pierde unos segundos en cada rojo que cruza; la propuesta ya tiene el verde y no frena (108 s). Con otras semillas el ahorro va de 19 a 24 s.',
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
+      { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
     ],
   },
   {
@@ -80,9 +80,9 @@ export const SCENARIOS = [
     where: 'Trayecto de 2,7 km · demanda 100 %',
     demand: 1.0,
     story:
-      'Un viaje largo cruza varios semáforos con fila. Sin prioridad, la ambulancia espera cada fila completa; con el verde anticipado, cada semáforo empieza a vaciar su fila justo antes de que llegue, y la ruta evita las calles llenas. Se compara contra la ruta que haría un GPS con tráfico.',
+      'Un viaje largo cruza varios semáforos con fila. La propuesta va por la ruta más corta y cada semáforo empieza a vaciar su fila justo antes de que llegue la ambulancia. Se compara contra un GPS con tráfico que cruza en rojo (255 s contra 205 s).',
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.aleatorio1Origen, to: P.aleatorio1Destino, compare: true, select: true },
+      { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio1Origen, to: P.aleatorio1Destino, compare: true, select: true },
     ],
   },
   {
@@ -91,9 +91,9 @@ export const SCENARIOS = [
     where: 'Trayecto de 1,5 km · demanda 150 %',
     demand: 1.5,
     story:
-      'Con 150 % de demanda las calles están llenas y una ambulancia sin prioridad puede quedar atrapada cientos de segundos en filas que no avanzan. El verde anticipado vacía las filas de la ruta y de las calles de salida llenas antes de que llegue.',
+      'Con 150 % de demanda las calles están llenas. La propuesta adelanta el verde para vaciar las filas de la ruta. Ojo: con la semilla de este botón llega peor que el GPS (187 s contra 138 s); con otras semillas gana unos 28 s, y en 36 viajes a 150 % promedia −29,3 s con 3 peores.',
     steps: [
-      { vehicleType: 'ambulancia', strategy: 'anticipada_ruteo', from: P.aleatorio2Origen, to: P.aleatorio2Destino, compare: true, select: true },
+      { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio2Origen, to: P.aleatorio2Destino, compare: true, select: true },
     ],
   },
 ];

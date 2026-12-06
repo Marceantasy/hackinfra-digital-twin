@@ -80,7 +80,7 @@ def test_trip_no_corre_en_paralelo_con_el_bucle():
 
 def test_trip_rechaza_las_estrategias_descartadas():
     with TestClient(app) as client:
-        for strategy in ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo"):
+        for strategy in ("prioridad", "ruteo_prioridad", "prioridad_vaciado"):
             r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": strategy})
             assert r.status_code == 422, strategy
 
@@ -96,3 +96,11 @@ def test_trip_acepta_base_rojo_como_referencia():
             assert r.status_code in (200, 422), r.text
             if r.status_code == 200:
                 assert r.json()["strategy"] == strategy
+
+
+def test_trip_acepta_vaciado_adaptativo_como_propuesta():
+    """Decisión 0029: la propuesta es `vaciado_adaptativo` (default del turno SAMU); antes la API la rechazaba."""
+    with TestClient(app) as client:
+        r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": "vaciado_adaptativo",
+                                       "inject": False})
+        assert r.status_code == 200 and r.json()["strategy"] == "vaciado_adaptativo"
