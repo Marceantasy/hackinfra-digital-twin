@@ -174,7 +174,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **G1. Botón "Limpiar simulación"** (front: cancela el caso, vacía viaje y flota y reinicia el motor) · ✅ **Mario** (agente) · 06:37 · PR #51
 - [x] **G2. La referencia de la demo es la ruta con tráfico (`ruteo`, tipo Waze)** + decisión 0026 · ✅ **Mario** (agente) · 06:37 · PR #51
 - [x] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · ✅ **Mario** (agente) · 06:37 · PR #52
-- [ ] **G4. Inversión de prioridad entre dos ambulancias** (el cruce lo tiene quien pidió primero, no quien llega antes; ajusta la decisión 0022) · 🔒 **Mario** (agente) · desde 06:45 · rama `mario/prioridad-eta`
+- [x] **G4. Inversión de prioridad entre dos ambulancias** (el cruce lo tiene quien pidió primero, no quien llega antes; ajusta la decisión 0022) · ✅ **Mario** (agente) · 07:10 · PR #55
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [ ] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · 🔒 **Conso** (agente) · desde 06:38 · rama `conso/sin-impactbar`
