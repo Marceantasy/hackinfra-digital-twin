@@ -4,7 +4,6 @@ import { nodeLabel } from '../data/network.js';
 
 const HELP = {
   vaciado_adaptativo: 'Toma la ruta más corta y adelanta el verde en los semáforos del camino justo cuando hace falta (según la fila y la hora de llegada), para que cada fila se vacíe antes de que llegue la emergencia. Es el método que mejor rindió en las tres demandas.',
-  anticipada_ruteo: 'Elige la ruta más rápida con el tráfico de ahora y adelanta el verde en los semáforos del camino, para que cada fila se vacíe justo antes de que llegue la emergencia.',
   agente_ruteo: 'Igual que el verde anticipado, pero un agente de IA (Velum Labs) decide en qué cruces adelantar el verde. En las pruebas rinde igual que la regla; si el agente no responde, se aplica la regla.',
 };
 

@@ -15,7 +15,6 @@ export const VEHICLES = [
 // se compara, con la misma demanda.
 export const STRATEGIES = [
   { value: 'vaciado_adaptativo', label: 'Verde anticipado adaptativo', short: 'Verde anticipado' },
-  { value: 'anticipada_ruteo', label: 'Verde anticipado con ruta A*', short: 'Anticipado + A*' },
   { value: 'agente_ruteo', label: 'Agente de IA (Velum Labs)', short: 'Agente IA' },
 ];
 // La referencia es un GPS con tráfico (A* con las colas de ahora) cuya ambulancia cruza en rojo tras una pausa (decisión 0028).

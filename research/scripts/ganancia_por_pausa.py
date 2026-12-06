@@ -3,7 +3,7 @@
 Uso:  python research/scripts/ganancia_por_pausa.py [--pausas 4 8 15] [--demands 0.5 1.0 1.5] [--seeds 1 2 3]
 Escribe research/ganancia-por-pausa.csv: por pausa y demanda, demora media de `base_rojo` y de `vaciado_adaptativo`
 (12 corridas por celda: semillas × 4 trayectos, mismo estado de tráfico) y la ganancia (negativa = mejora), en DOS medidas:
-- demora = T_real − T_libre de la PROPIA ruta (la la propuesta elige rutas más largas, con más T_libre, así que su demora sale baja);
+- demora = T_real − T_libre de la PROPIA ruta (la propuesta elige rutas más largas, con más T_libre, así que su demora sale baja);
 - tiempo total de viaje (T_real), la medida que importa a quien espera la ambulancia. `peor_en` = viajes donde llega más tarde.
 La pausa (`emergency.STRATEGY_RED_RUN["base_rojo"]`) es un SUPUESTO sin fuente; `vaciado_adaptativo` no depende de ella.
 """
