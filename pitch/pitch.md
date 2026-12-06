@@ -16,7 +16,7 @@
 
 ## A. Guion con tiempos
 
-**Total: 478 palabras ≈ 3:41 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:56. Lo que va entre corchetes es una acción, no se dice.
+**Total: 470 palabras ≈ 3:37 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:52. Lo que va entre corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 69 palabras
 
@@ -58,15 +58,14 @@ Ahora, la pregunta del desafío: ¿le pasamos el taco a otra calle? Medimos las 
 cambian menos de un uno por ciento. En saturación sí hay un costo: unos diez autos más quedan sin terminar su viaje en quince
 minutos. Lo mostramos igual. Para eso sirve un gemelo digital: para ver el costo antes de instalar nada.
 
-### 3. El agente · 45 s · 86 palabras
+### 3. El agente · 45 s · 78 palabras
 
 Detrás hay un agente que gestiona los semáforos de la ruta y de las calles vecinas.
 
 El tráfico nunca se comporta igual, así que el agente no sigue un plan fijo. Cada pocos segundos mira cómo viene el tráfico,
-decide qué semáforos cambiar y por cuánto tiempo, y se reajusta cuando el tráfico reacciona a esos cambios.
+decide qué semáforos cambiar y cuándo soltarlos, y se reajusta cuando el tráfico reacciona a esos cambios.
 
-Cuando la ambulancia pasa, les devuelve el turno a las demás calles, y a ese cruce lo deja descansar. Por eso el resto del
-tráfico casi no lo nota.
+Cuando la ambulancia pasa, les devuelve el turno a las demás calles. Por eso el resto del tráfico casi no lo nota.
 
 ### 4. Qué sigue · 30 s · 63 palabras
 
@@ -122,7 +121,7 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 - **Texto:** «Un agente que gestiona los semáforos.» Debajo: «El tráfico nunca es igual: el agente gestiona los semáforos de la
   ruta y de las calles vecinas, y se reajusta a medida que el tráfico reacciona a sus cambios.»
 - **Visual:** un ciclo de tres pasos con ícono: «Observa» (cada pocos segundos, la ruta y las calles vecinas) · «Decide» (qué
-  semáforos cambiar y por cuánto tiempo) · «Se reajusta» (según cómo reacciona el tráfico; al pasar la ambulancia, devuelve el
+  semáforos cambiar y cuándo soltarlos) · «Se reajusta» (según cómo reacciona el tráfico; al pasar la ambulancia, devuelve el
   turno a las demás calles).
 - **Digo:** qué hace el agente y cómo se reajusta al tráfico (sección 3), sin términos técnicos.
 
@@ -198,10 +197,10 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   |---|---|---|---|
   | Problema | 30 s | 69 | 32 s |
   | Demo | 120 s | 227 | 105 s (+ ~15 s de espera) |
-  | El agente | 45 s | 86 | 40 s |
+  | El agente | 45 s | 78 | 36 s |
   | Qué sigue | 30 s | 63 | 29 s |
   | La frase otra vez | 15 s | 33 | 15 s |
-  | **Total** | **240 s** | **478** | **≈ 221 s (3:41) + ~15 s de espera = 3:56** |
+  | **Total** | **240 s** | **470** | **≈ 217 s (3:37) + ~15 s de espera = 3:52** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
