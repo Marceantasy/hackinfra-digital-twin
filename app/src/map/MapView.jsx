@@ -5,7 +5,7 @@ import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/laye
 import { PathStyleExtension } from '@deck.gl/extensions';
 import { Map } from 'react-map-gl/maplibre';
 import { occColor, VEHICLE } from './colors.js';
-import { CONTROL_ICONS, CONTROL_LABEL } from './icons.js';
+import { ALERT_ICON, CONTROL_ICONS, CONTROL_LABEL } from './icons.js';
 import { edgeLabel, nodeLabel } from '../data/network.js';
 
 // Mapa base oscuro con nombres de calles; theme.css le baja la saturación hacia el asfalto.
@@ -80,16 +80,13 @@ function tooltip({ object, layer }) {
     if (object.phase != null) rows.push(`<span>Fase activa</span><em>${object.phase + 1}</em>`);
     return tip(rows);
   }
-  if (layer.id === 'esperas') {
-    return tip([
-      `<b>${nodeLabel(object.node, object.node_id)}</b>`,
-      `<span>Espera de la emergencia</span><em>${Math.round(object.wait_s)} s</em>`,
-    ]);
+  if (layer.id === 'modificado') {
+    return tip([`<b>Semáforo modificado por el motor</b>`, `<span>Cruce</span><em>${nodeLabel(object)}</em>`, '<span>Motivo</span><em>prioridad a la emergencia</em>']);
   }
   return null;
 }
 
-export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, arrived = true }) {
+export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, preemptNow = null }) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
   const boundsKey = network ? JSON.stringify(network.bounds) : null;
@@ -150,19 +147,15 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
 
   const highlighted = highlightId && network?.byId.get(highlightId);
 
-  // Viaje de emergencia: ruta, cruces donde esperó, semáforos que dieron prioridad y marcadores A/B.
+  // Viaje de emergencia: ruta y marcadores A/B.
   const result = trip?.result;
-  const waitNodes = useMemo(() => {
-    if (!result?.waits || !network) return [];
-    return result.waits
-      .filter((w) => w.wait_s > 0)
-      .map((w) => ({ ...w, node: network.nodeById.get(String(w.node_id)) }))
-      .filter((w) => w.node);
-  }, [result, network]);
-  const preempted = useMemo(() => {
-    if (!result?.preempted_signals || !network) return [];
-    return result.preempted_signals.map((p) => network.nodeById.get(String(p.node_id))).filter(Boolean);
-  }, [result, network]);
+  // Semáforos que el motor está modificando ahora (prioridad a la emergencia): en vivo vienen marcados en el
+  // frame (`preempt`); sin API, de la línea de tiempo del viaje estimado (preemptNow).
+  const modifiedNodes = useMemo(() => {
+    const s = new Set((frame?.signals || []).filter((x) => x.preempt).map((x) => String(x.node_id)));
+    for (const n of preemptNow || []) s.add(String(n));
+    return s;
+  }, [frame, preemptNow]);
   const markers = [
     trip?.origin && { label: 'A', position: trip.origin.position },
     trip?.dest && { label: 'B', position: trip.dest.position },
@@ -252,33 +245,6 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
         capRounded: true,
         jointRounded: true,
       }),
-    preempted.length > 0 &&
-      new ScatterplotLayer({
-        id: 'prioridad',
-        data: preempted,
-        getPosition: (n) => n.position,
-        getRadius: 11,
-        radiusUnits: 'pixels',
-        filled: false,
-        stroked: true,
-        getLineColor: PASO,
-        getLineWidth: 2.5,
-        lineWidthUnits: 'pixels',
-      }),
-    arrived && waitNodes.length > 0 && // dónde esperó: se revela al terminar el trayecto
-      new ScatterplotLayer({
-        id: 'esperas',
-        data: waitNodes,
-        getPosition: (w) => w.node.position,
-        getRadius: (w) => 8 + Math.sqrt(w.wait_s) * 2.2,
-        radiusUnits: 'pixels',
-        getFillColor: [...FRENO, 46],
-        stroked: true,
-        getLineColor: [...FRENO, 220],
-        getLineWidth: 2,
-        lineWidthUnits: 'pixels',
-        pickable: true,
-      }),
     new IconLayer({
       id: 'controles',
       data: controls,
@@ -357,6 +323,16 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
         fontWeight: 600,
         characterSet: ['A', 'B'],
       }),
+    new IconLayer({
+      id: 'modificado', // encima de todo: luces, sirena y marcadores no lo tapan
+      data: controls.filter((n) => n.control === 'signal' && (n.nodes || [n.id]).some((id) => modifiedNodes.has(id))),
+      getPosition: (n) => n.position,
+      getIcon: () => ALERT_ICON,
+      getSize: CONTROL_ICONS.signal.size, // mismo tamaño que el semáforo
+      sizeUnits: 'pixels',
+      getPixelOffset: [0, -CONTROL_ICONS.signal.size], // encima del semáforo
+      pickable: true,
+    }),
   ].filter(Boolean);
 
   if (!initialViewState) return <div className="map-empty" />;

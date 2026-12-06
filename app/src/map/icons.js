@@ -27,6 +27,16 @@ const GIVE_WAY = svg(
   `<polygon points="3,3 37,3 20,33" fill="#f5f1e8" stroke="#c8362d" stroke-width="4" stroke-linejoin="round"/>`,
 );
 
+// Aviso de semáforo modificado por el motor (prioridad a la emergencia): signo de exclamación azul.
+const ALERT = svg(
+  24,
+  48,
+  `<rect x="3" y="2" width="18" height="44" rx="9" fill="#1d5fff" stroke="#f5f1e8" stroke-width="2"/>
+   <rect x="9.5" y="8" width="5" height="22" rx="2.5" fill="#f5f1e8"/>
+   <circle cx="12" cy="37.5" r="3.2" fill="#f5f1e8"/>`,
+);
+export const ALERT_ICON = { id: 'alerta', url: ALERT, width: 24, height: 48 };
+
 export const CONTROL_ICONS = {
   signal: { id: 'signal', url: SIGNAL, width: 24, height: 48, size: 22 },
   stop: { id: 'stop', url: STOP, width: 40, height: 40, size: 14 },

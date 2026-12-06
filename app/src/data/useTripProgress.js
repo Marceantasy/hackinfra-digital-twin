@@ -50,12 +50,16 @@ export function useTripProgress(result, frame, { playing = true, speed = 1 } = {
   }, [frame, phase, result]);
 
   // Sin resultado (p. ej. "Otro viaje" mientras va en camino) no hay nada que seguir.
-  if (!result) return { phase: null, elapsed: null, ghost: null };
+  if (!result) return { phase: null, elapsed: null, ghost: null, preemptNow: null };
   if (result.estimate) {
     const pos = phase === 'en-ruta' ? positionAt(result.timeline, offT) : null;
     const ghost = pos && { id: result.vehicle_id, lon: pos[0], lat: pos[1], special: result.vehicle_type };
-    return { phase, elapsed: phase === 'en-ruta' ? offT : null, ghost };
+    const preemptNow =
+      phase === 'en-ruta'
+        ? (result.preempted_signals || []).filter((s) => offT >= s.t_start && offT <= s.t_end).map((s) => s.node_id)
+        : null;
+    return { phase, elapsed: phase === 'en-ruta' ? offT : null, ghost, preemptNow };
   }
   const elapsed = phase === 'en-ruta' && frame ? Math.max(0, frame.t - (result.t_start ?? frame.t)) : null;
-  return { phase, elapsed, ghost: null };
+  return { phase, elapsed, ghost: null, preemptNow: null };
 }

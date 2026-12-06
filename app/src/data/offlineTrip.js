@@ -124,7 +124,8 @@ export function offlineTrip({ network, signals, frame, origin, dest, vehicleType
     const red = priority ? 0 : redBase;
     const wait = red + queueDelay(e, queueById, qf);
     if (prog && priority && redBase > 0) { // solo cuenta los semáforos que de verdad le habrían dado rojo
-      preempted.push({ node_id: e.v, t_start: Math.round(t), t_end: Math.round(t + Math.max(wait, 1)) });
+      // Como en el motor, el semáforo cambia cuando la emergencia entra al acceso y vuelve tras cruzar.
+      preempted.push({ node_id: e.v, t_start: Math.round(t - free), t_end: Math.round(t + Math.max(wait, 2)) });
     }
     if (wait > 0.5) {
       waits.push({ node_id: e.v, wait_s: Math.round(wait * 10) / 10 });
