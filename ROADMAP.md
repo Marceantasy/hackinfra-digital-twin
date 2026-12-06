@@ -182,6 +182,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **G7. Corregir "¿se traslada la fila?" de docs/cifras.md** (comparar contra `ruteo`, citar el +13,8 de saturación, redondeo) · ✅ **Mario** (agente) · 07:50 · PR #62
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
+- [ ] Quitar el trazo de color de la ruta de cada emergencia de la flota en el mapa (`flota-rutas` en `app/src/map/MapView.jsx`) · 🔒 **Mario** (agente) · desde 09:00 · rama `mario/sin-ruta-flota`
 - [ ] Casos de la `anticipada` disponibles en el front como casos con un clic (control, fila en la ruta, ambulancia atrapada) con la demanda de cada uno · 🔒 **Mario** (agente) · desde 07:47 · rama `mario/front-casos-anticipada`
 - [x] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · ✅ **Conso** (agente) · 07:03 · PR #59
 - [x] El cartel de la calle (tooltip) desaparece al quitar el mouse, arrastrar o hacer zoom; ya no se queda pegado en la última calle · ✅ **Conso** (agente) · 07:03 · PR #63
