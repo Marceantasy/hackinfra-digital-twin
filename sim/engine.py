@@ -49,6 +49,10 @@ SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
 GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
+# Decisión 0026: la emergencia que tiene la prioridad del cruce pasa al frente de la fila de su acceso (los autos se abren).
+# Sin esto, una ambulancia con verde a su favor espera a que salgan los autos de adelante (FIFO). Apagar para reproducir lo anterior.
+EMERGENCY_OVERTAKES_QUEUE = True
+YIELD_HOLD_MAX_S = 30.0  # SUPUESTO (0026): el verde forzado se sostiene como mucho esto para que salgan los autos que la emergencia adelantó
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
 DOSE_MAX_S = 90.0  # SUPUESTO: duración máxima de un corte total (una vez por emergencia y movimiento)
@@ -253,6 +257,7 @@ class Simulation:
         # prioridad semafórica activa: nodo -> (arco con verde forzado, inicio del verde, id del vehículo)
         self.preempt: dict[str, tuple[str, float, str]] = {}
         self._preempt_waiters: dict[str, set[str]] = {}
+        self._yielded: dict[str, list[str]] = {}  # 0026: emergencia -> autos de la fila que adelantó
         # emergencias que esperan la prioridad de un cruce ocupado por otra (decisión 0022): nodo -> [(id, índice en la ruta)]
         self._prio_wait: dict[str, list[tuple[str, int]]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
@@ -436,6 +441,9 @@ class Simulation:
             # llegó en rojo y sin verde anticipado (antes de lo previsto): prioridad normal, sin cortar un verde natural
             if not self.signals[edge.v].allows((eid, veh.route[veh.idx + 1]), self.t):
                 self._request_priority(veh, veh.idx)
+        cur = self.preempt.get(edge.v)
+        if cur is not None and cur[2] == vid and cur[0] == eid:  # llega con el verde ya concedido a su nombre
+            self._promote(veh, eid)
         if len(edge.queue) == 1:
             self._push(max(self.t, edge.next_free_t), "try", (eid,))
 
@@ -573,7 +581,7 @@ class Simulation:
         veh.queued = False
         veh.t_edge_enter = self.t
         self._push(self.t + nxt.free_time_s, "arrive", (nxt.id, veh.id))
-        if veh.priority and self.preempt.get(edge.v, (None, 0, None))[2] == veh.id:
+        if self.preempt.get(edge.v, (None, 0, None))[2] == veh.id and not self._hand_over_green(edge, veh):
             self._release_preempt(edge.v)
         self._update_dosing(veh)
         self._update_flush(veh)
@@ -602,9 +610,47 @@ class Simulation:
                 return j
         return None
 
+    def _promote(self, veh: Vehicle, eid: str) -> None:
+        """Decisión 0026: `veh`, dueña de la prioridad del cruce al final de `eid`, pasa al frente de la fila de ese acceso,
+        detrás de las emergencias que ya iban adelante (una no adelanta a otra: decisión 0022, A2)."""
+        if not EMERGENCY_OVERTAKES_QUEUE or not veh.priority or not veh.queued or veh.t_end is not None:
+            return
+        edge = self.edges[eid]
+        q = edge.queue
+        if veh.id not in q or veh.idx >= len(veh.route) or veh.route[veh.idx] != eid:
+            return
+        pos = list(q).index(veh.id)
+        k = 0  # justo después de la última emergencia que va adelante: una no adelanta a otra
+        for i in range(pos):
+            if self.vehicles[q[i]].priority:
+                k = i + 1
+        if k == pos:
+            return  # ya va adelante (solo emergencias delante)
+        self._yielded.setdefault(veh.id, []).extend(q[i] for i in range(k, pos))
+        q.remove(veh.id)
+        q.insert(k, veh.id)
+        self._push(max(self.t, edge.next_free_t), "try", (eid,))
+
+    def _hand_over_green(self, edge: Edge, veh: Vehicle) -> bool:
+        """0026: la emergencia cruzó, pero los autos que adelantó siguen en la fila de este acceso: el verde forzado pasa a
+        nombre del último de ellos (se suelta cuando cruza, o a los `YIELD_HOLD_MAX_S`) para que salgan igual que antes."""
+        left = [c for c in self._yielded.pop(veh.id, []) if c in edge.queue]
+        if not left:
+            return False
+        eid, start, _ = self.preempt[edge.v]
+        self.preempt[edge.v] = (eid, start, left[-1])
+        self._push(self.t + YIELD_HOLD_MAX_S, "yield_expire", (edge.v, left[-1], start))
+        return True
+
+    def _on_yield_expire(self, node: str, cid: str, start: float) -> None:
+        cur = self.preempt.get(node)
+        if cur is not None and cur[2] == cid and cur[1] == start:
+            self._release_preempt(node)
+
     def _grant_priority(self, node: str, veh: Vehicle, j: int, start: float) -> None:
         edge = self.edges[veh.route[j]]
         self.preempt[node] = (edge.id, start, veh.id)
+        self._promote(veh, edge.id)
         if veh.adapt is not None and ADAPT_PROGRESS:
             self._adapt_prog[(veh.id, j)] = (self._adapt_pos(veh), self.t)
             self._push(start + ADAPT_CHECK_S, "adapt_expire", (veh.id, j, start))  # revisión de progreso
@@ -672,6 +718,8 @@ class Simulation:
         start = self.t if sig.allows((eid, next_eid), self.t) else self.t + PREEMPT_CLEAR_S
         self.preempt[node] = (eid, start, vid)
         edge = self.edges[eid]
+        if vid in self.vehicles:
+            self._promote(self.vehicles[vid], eid)
         if edge.queue:
             self._push(max(start, edge.next_free_t), "try", (eid,))
         return True

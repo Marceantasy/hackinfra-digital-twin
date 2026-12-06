@@ -31,3 +31,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0023 | [La mejor regla y el agente en la API y el frontend](0023-mejor-metodo-en-la-api.md) | Aceptada |
 | 0024 | [Verde propagado contra el spillback, replanificación y aviso previo](0024-ruta-adaptativa-y-verde-propagado.md) | Aceptada |
 | 0025 | [Umbral del turno de llamadas SAMU](0025-umbral-turno-samu.md) | Aceptada |
+| 0026 | [La emergencia con la prioridad pasa al frente de la fila de su acceso](0026-emergencia-adelanta-la-fila.md) | Propuesta |
