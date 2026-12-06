@@ -7,7 +7,7 @@
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
-  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base` (referencia),
+  a la simulación en vivo para verlo en el stream (`special`). Estrategias `ruteo` (referencia: ruta con tráfico, sin prioridad; decisión 0025), `base` (ruta estática),
   `anticipada_ruteo` y `agente_ruteo` (decisión 0023); cualquier otra → 422.
 
 Uso:  uvicorn api.main:app --reload --port 8000
@@ -51,7 +51,10 @@ WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 
 
 # Solo lo que ofrece la demo (decisión 0023): la base es contra lo que se compara; las demás variantes quedan en el
 # motor para reproducir los experimentos, pero la API no las acepta.
-Strategy = Literal["base", "anticipada_ruteo", "agente_ruteo"]
+Strategy = Literal["base", "ruteo", "anticipada_ruteo", "agente_ruteo"]
+# Contra lo que compara la demo (decisión 0025): la ruta que haría un Waze (A* con las colas de ahora), sin prioridad.
+# `base` (ruta estática, sin tráfico) queda en el motor y en la API para reproducir los experimentos, pero no es la referencia.
+BASELINE_STRATEGY = "ruteo"
 VehicleType = Literal["ambulancia", "bomberos"]
 
 
@@ -301,10 +304,10 @@ class SimManager:
         strategy = self.shift.params.strategy if self.shift.params else "anticipada_ruteo"
         common = {"vehicle_type": call["vehicle_type"], "origin": call["origin"], "dest": call["dest"]}
         try:
-            if strategy == "base":  # una sola medición, inyectada (se ve en el mapa)
-                base = chosen = await self.trip(TripRequest(**common, strategy="base", inject=True))
+            if strategy == BASELINE_STRATEGY:  # una sola medición, inyectada (se ve en el mapa)
+                base = chosen = await self.trip(TripRequest(**common, strategy=BASELINE_STRATEGY, inject=True))
             else:  # como la vista comparativa: la base sin inyectar y luego la estrategia, una tras otra
-                base = await self.trip(TripRequest(**common, strategy="base", inject=False))
+                base = await self.trip(TripRequest(**common, strategy=BASELINE_STRATEGY, inject=False))
                 chosen = await self.trip(TripRequest(**common, strategy=strategy, inject=True))
         except (TripError, NotImplementedError):
             with self._lock:

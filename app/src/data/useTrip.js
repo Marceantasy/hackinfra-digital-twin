@@ -17,7 +17,8 @@ export const STRATEGIES = [
   { value: 'anticipada_ruteo', label: 'Mejor método: ruteo + verde anticipado', short: 'Anticipada' },
   { value: 'agente_ruteo', label: 'Agente (Velum Labs)', short: 'Agente' },
 ];
-export const BASELINE = { value: 'base', label: 'Sin prioridad', short: 'Base' };
+// La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0025).
+export const BASELINE = { value: 'ruteo', label: 'Sin prioridad (ruta con tráfico)', short: 'Base' };
 export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
 async function postTrip(body) {
@@ -124,11 +125,11 @@ export function useTrip({ mode, network, signals, frame }) {
         // La base se mide primero y sin inyectar: así su copia del tráfico no lleva a la emergencia con
         // prioridad y el mapa en vivo muestra solo a la elegida. Las dos parten del mismo estado (el motor
         // detiene el reloj mientras mide; entre una medición y la otra pasa a lo más un paso de la simulación).
-        if (compare) base = await postTrip({ ...body, strategy: 'base', inject: false });
+        if (compare) base = await postTrip({ ...body, strategy: BASELINE.value, inject: false });
         r = await postTrip(body);
       } else {
         const args = { network, signals, frame: frameRef.current, origin, dest, vehicleType };
-        if (compare) base = offlineTrip({ ...args, strategy: 'base' });
+        if (compare) base = offlineTrip({ ...args, strategy: BASELINE.value });
         r = offlineTrip({ ...args, strategy });
       }
       if (base) {
@@ -165,7 +166,7 @@ export function useTrip({ mode, network, signals, frame }) {
   }, [network, signals, mode]);
 
   const dispatch = useCallback(
-    () => run({ origin, dest, vehicleType, strategy, compare: strategy !== 'base', select: true }),
+    () => run({ origin, dest, vehicleType, strategy, compare: strategy !== BASELINE.value, select: true }),
     [run, origin, dest, vehicleType, strategy],
   );
 
