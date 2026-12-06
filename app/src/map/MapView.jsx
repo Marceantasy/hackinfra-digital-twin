@@ -175,10 +175,12 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
     if (!network) return undefined;
     let raf;
     let last = performance.now();
+    let drawn = false; // en pausa se dibuja una vez y no se vuelve a calcular (critic de la #30)
     const tick = (now) => {
       const dt = (now - last) / 1000;
-      if (dt >= 1 / FLOW_FPS) {
+      if (dt >= 1 / FLOW_FPS && (animate || !drawn)) {
         last = now;
+        drawn = true;
         setComets(stepFlow(flowRef.current, occRef.current, animate ? Math.min(dt, 0.2) : 0));
       }
       raf = requestAnimationFrame(tick);

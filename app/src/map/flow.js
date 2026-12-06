@@ -15,6 +15,9 @@ const OFFSET_FACTOR = 0.6; // mismo desplazamiento a la derecha que la capa de c
 const TAIL_POINTS = 6; // vértices de cada cometa (más = degradé más suave)
 const MIN_SPEED = 0.6; // m/s: una calle saturada igual "respira"
 const VISUAL_SPEED = 0.7; // fracción de la velocidad máxima de la calle a la que fluye una calle vacía
+const OCC_TAU_S = 1.5; // suavizado de la ocupación: la velocidad y el color cambian de a poco, no a saltos
+const ADJUST_S = 0.35; // como mucho una cometa entra o sale por calle cada este tiempo
+const FADE_S = 0.6; // las cometas que entran o salen aparecen y desaparecen en este tiempo
 
 // Geometría estática: cada arco como polilínea en metros locales, desplazada a la derecha si es de doble mano.
 export function prepareFlow(network) {
@@ -31,7 +34,7 @@ export function prepareFlow(network) {
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const length = cum[cum.length - 1];
     if (length < 1) continue;
-    edges.push({ id: e.id, pts, cum, length, vmax: ((e.maxspeed || 40) / 3.6) * VISUAL_SPEED, progress: Math.random() * length });
+    edges.push({ id: e.id, pts, cum, length, vmax: ((e.maxspeed || 40) / 3.6) * VISUAL_SPEED, occ: null, parts: null, adjust: 0 });
   }
   return { edges, kx, ky };
 }
@@ -60,29 +63,64 @@ function pointAt(edge, s) {
   return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r];
 }
 
+// Cantidad de cometas que "corresponde" a una calle: más densa cuanto más congestionada.
+const targetCount = (edge, occ) => Math.max(1, Math.min(14, Math.round(edge.length / 70 + (occ * edge.length) / 18)));
+
 // Avanza el flujo `dt` segundos de reloj y devuelve las cometas para un PathLayer con colores por vértice.
+// Cada cometa es una partícula PERSISTENTE (posición propia): cuando cambia la congestión no se reacomodan
+// todas a la vez (eso se veía como un reinicio), sino que entran o salen de a una, con un fundido.
 export function stepFlow(flow, occById, dt) {
   if (!flow) return [];
   const comets = [];
   for (const edge of flow.edges) {
-    const occ = Math.max(0, Math.min(1, occById.get(edge.id)?.occupancy ?? 0));
+    const raw = Math.max(0, Math.min(1, occById.get(edge.id)?.occupancy ?? 0));
+    edge.occ = edge.occ == null ? raw : edge.occ + (raw - edge.occ) * (1 - Math.exp(-dt / OCC_TAU_S));
+    const occ = edge.occ;
     // fluido: rápido y espaciado si está libre; lento y denso si está congestionado
     const speed = Math.max(MIN_SPEED, edge.vmax * (1 - occ) ** 1.6);
-    edge.progress = (edge.progress + speed * dt) % edge.length;
-    const count = Math.max(1, Math.min(14, Math.round(edge.length / 70 + (occ * edge.length) / 18)));
-    const spacing = edge.length / count;
+    const n = targetCount(edge, occ);
+    if (!edge.parts) {
+      const phase = Math.random() * edge.length;
+      edge.parts = Array.from({ length: n }, (_, k) => ({ s: (phase + (k * edge.length) / n) % edge.length, a: 1, dying: false }));
+    }
+    for (const p of edge.parts) {
+      p.s += speed * dt;
+      if (p.s >= edge.length) p.s -= edge.length; // vuelve a entrar por el inicio de la cuadra
+      p.a = p.dying ? Math.max(0, p.a - dt / FADE_S) : Math.min(1, p.a + dt / FADE_S);
+    }
+    edge.parts = edge.parts.filter((p) => !(p.dying && p.a <= 0));
+    edge.adjust += dt;
+    const alive = edge.parts.filter((p) => !p.dying);
+    if (edge.adjust >= ADJUST_S && alive.length !== n) {
+      edge.adjust = 0;
+      if (alive.length < n) {
+        // entra una en el hueco más grande (aparece con fundido, sin mover a las demás)
+        const ss = alive.map((p) => p.s).sort((x, y) => x - y);
+        let best = 0;
+        let at = 0;
+        for (let i = 0; i < ss.length; i++) {
+          const gap = (i + 1 < ss.length ? ss[i + 1] : ss[0] + edge.length) - ss[i];
+          if (gap > best) [best, at] = [gap, (ss[i] + gap / 2) % edge.length];
+        }
+        edge.parts.push({ s: ss.length ? at : 0, a: 0, dying: false });
+      } else {
+        // sale la que está más cerca del final de la cuadra (se desvanece mientras sigue avanzando)
+        alive.reduce((x, y) => (y.s > x.s ? y : x)).dying = true;
+      }
+    }
+    const spacing = edge.length / Math.max(1, n);
     const tail = Math.min(spacing * 0.85, 10 + speed * 3); // estela proporcional a la velocidad (larga si fluye)
     const [r, g, b] = occColor(occ);
-    for (let k = 0; k < count; k++) {
-      const head = (edge.progress + k * spacing) % edge.length;
-      if (head < tail * 0.3) continue; // recién entrando: no dibuja una estela partida
+    for (const p of edge.parts) {
+      const head = p.s;
+      if (head < tail * 0.3 || p.a <= 0.01) continue; // recién entrando: no dibuja una estela partida
       const path = [];
       const colors = [];
       for (let j = 0; j < TAIL_POINTS; j++) {
         const f = j / (TAIL_POINTS - 1); // 0 = cola, 1 = cabeza
         const [x, y] = pointAt(edge, Math.max(0, head - tail * (1 - f)));
         path.push([x / flow.kx, y / flow.ky]);
-        colors.push([r, g, b, Math.round(255 * f ** 1.4)]);
+        colors.push([r, g, b, Math.round(255 * p.a * f ** 1.4)]);
       }
       comets.push({ path, colors });
     }
