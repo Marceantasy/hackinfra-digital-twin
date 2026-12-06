@@ -1,0 +1,52 @@
+# Cifras para la ficha y el pitch
+
+Fuente única: `research/cifras-ficha-barrido.md` (y `research/cifras-ficha.csv`), generado con el motor de `main` el 6 dic
+(incluye G3, emergencia adelanta la fila, y G4, prioridad por ETA):
+
+```bash
+python -m sim.sweep --data data --demands 0.5 1.0 1.5 --seeds 1 2 3 --t0 1200 \
+  --strategies base ruteo ruteo_prioridad anticipada_ruteo \
+  --csv research/cifras-ficha.csv --md research/cifras-ficha-barrido.md
+```
+
+Red real de Irarrázaval, 3 semillas × 4 trayectos de ambulancia por demanda (12 corridas por celda), mismo estado de tráfico
+para todas las estrategias, ventana de 900 s. Las 12 llegaron en todos los casos.
+
+## Demora de la emergencia (s) y desglose
+
+| Demanda | Base (GPS sin tráfico) | Ruteo con tráfico, sin prioridad | Ruteo + prioridad (`anticipada_ruteo`) | Mejora total vs base | …de la cual, ruteo | …de la cual, prioridad |
+|---|---|---|---|---|---|---|
+| 50 % | 60,5 | 42,1 | 6,0 | −54,6 s | −18,4 s (34 %) | −36,2 s (66 %) |
+| **100 % (punta)** | **96,8** | **46,3** | **6,5** | **−90,3 s** | **−50,5 s (56 %)** | **−39,8 s (44 %)** |
+| 150 % (saturación) | 515,4 | 62,9 | 26,4 | −489,1 s | −452,5 s (93 %) | −36,5 s (7 %) |
+
+Los porcentajes del desglose son cálculo propio sobre las medias de la tabla del barrido. `ruteo_prioridad` y
+`anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
+
+**Cómo citarlo.** Contra un GPS con tráfico (la referencia de la demo, decisión 0026) la prioridad semafórica aporta
+**~40 s** a 100 % de demanda (46,3 → 6,5 s), no los ~90 s contra la base estática. Con la red saturada, casi todo el
+ahorro de la base estática es ruteo.
+
+## Efecto en el resto del tráfico (¿se traslada la fila?)
+
+Δ de `anticipada_ruteo` contra `base`, misma demanda y semilla (cociente de sumas, ver el barrido):
+
+| Demanda | Δ demora del tráfico de fondo | Δ cola de los accesos transversales | Δ cola máxima transversal |
+|---|---|---|---|
+| 50 % | −0,2 % | +0,3 % | +0 veh |
+| 100 % | −0,1 % | +0,3 % | +0,4 veh |
+| 150 % | +0,4 % | −0,7 % | −0,6 veh |
+
+Los cambios son menores a 1 % del tráfico de fondo: en este barrido la prioridad no traslada la fila a otra calle.
+
+## Qué quedó desactualizado
+
+- `research/resultados-comparacion.md` y `decisions/0026-referencia-con-trafico.md` traen **24,2 s** para ruteo +
+  prioridad a 100 %. Era antes de G3 y G4; con el motor actual son **6,5 s**. La 0026 lleva ahora una nota.
+- Las tablas históricas de `research/` siguen siendo del motor de entonces y no se regeneran.
+
+## Límites (para no sobreprometer)
+
+- El barrido mide cuatro trayectos de ambulancia en un solo sector; no es una muestra de la ciudad.
+- Ruteo con tráfico (A* con colas) es un supuesto del GPS de referencia; un GPS real no ve las colas de cada semáforo.
+- El efecto de pares y cedas en calles chicas no está validado contra datos de terreno (`SUPUESTO`).
