@@ -86,7 +86,7 @@ def test_trip_rechaza_las_estrategias_descartadas():
 
 
 def test_trip_acepta_ruteo_como_referencia_con_trafico():
-    """Decisión 0025: la referencia de la demo es `ruteo` (A* con colas, sin prioridad), no la ruta estática."""
+    """Decisión 0026: la referencia de la demo es `ruteo` (A* con colas, sin prioridad), no la ruta estática."""
     from api.main import BASELINE_STRATEGY
     assert BASELINE_STRATEGY == "ruteo"
     with TestClient(app) as client:

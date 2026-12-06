@@ -17,7 +17,7 @@ export const STRATEGIES = [
   { value: 'anticipada_ruteo', label: 'Mejor método: ruteo + verde anticipado', short: 'Anticipada' },
   { value: 'agente_ruteo', label: 'Agente (Velum Labs)', short: 'Agente' },
 ];
-// La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0025).
+// La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0026).
 export const BASELINE = { value: 'ruteo', label: 'Sin prioridad (ruta con tráfico)', short: 'Base' };
 export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
