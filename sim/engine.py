@@ -234,6 +234,8 @@ class Simulation:
         # prioridad semafórica activa: nodo -> (arco con verde forzado, inicio del verde, id del vehículo)
         self.preempt: dict[str, tuple[str, float, str]] = {}
         self._preempt_waiters: dict[str, set[str]] = {}
+        # emergencias que esperan la prioridad de un cruce ocupado por otra (decisión 0022): nodo -> [(id, índice en la ruta)]
+        self._prio_wait: dict[str, list[tuple[str, int]]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
         # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
         self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
@@ -278,6 +280,8 @@ class Simulation:
                 nd[k] = list(v)
             elif k == "_preempt_waiters":
                 nd[k] = {n: set(w) for n, w in v.items()}
+            elif k == "_prio_wait":
+                nd[k] = {n: list(w) for n, w in v.items()}
             else:  # rng y cualquier atributo futuro
                 nd[k] = copy.deepcopy(v)
         return new
@@ -482,15 +486,74 @@ class Simulation:
         """La emergencia entró a `edge`: si al final hay semáforo, se le da verde a su acceso."""
         if not veh.priority or veh.adapt is not None or veh.idx >= len(veh.route) - 1:
             return  # con `adapt` el verde forzado lo decide `_on_adapt`, no la entrada al arco
-        node = edge.v
-        sig = self.signals.get(node)
-        if sig is None or node in self.preempt:
-            return
-        mov = (edge.id, veh.route[veh.idx + 1])
-        start = self.t if sig.allows(mov, self.t) else self.t + PREEMPT_CLEAR_S
+        self._request_priority(veh, veh.idx)
+
+    # ---------- varias emergencias en un cruce (decisión 0022) ----------
+    def _eta_to(self, veh: Vehicle, j: int) -> float:
+        """Llegada (cota inferior) de `veh` a la línea de detención del arco `j` de su ruta."""
+        return self._adapt_eta(veh, j)
+
+    def _prio_pos(self, veh: Vehicle, eid: str) -> int | None:
+        """Índice (≥ idx) del arco `eid` en la ruta de `veh`, o None si ya lo cruzó."""
+        for j in range(veh.idx, len(veh.route) - 1):
+            if veh.route[j] == eid:
+                return j
+        return None
+
+    def _grant_priority(self, node: str, veh: Vehicle, j: int, start: float) -> None:
+        edge = self.edges[veh.route[j]]
         self.preempt[node] = (edge.id, start, veh.id)
+        if veh.adapt is not None:
+            self._push(start + ADAPT_MAX_S, "adapt_expire", (veh.id, j))
         if edge.queue:  # la fila delante de la emergencia también avanza
             self._push(max(start, edge.next_free_t), "try", (edge.id,))
+
+    def _request_priority(self, veh: Vehicle, j: int) -> bool:
+        """Pide la prioridad del cruce al final del arco `j`. Si lo tiene otra emergencia se atiende primero a la
+        que llega antes (ETA); la otra queda en `_prio_wait` y la recibe al liberarse el cruce (+ despeje)."""
+        edge = self.edges[veh.route[j]]
+        node = edge.v
+        sig = self.signals.get(node)
+        if sig is None or j >= len(veh.route) - 1:
+            return False
+        cur = self.preempt.get(node)
+        mov = (edge.id, veh.route[j + 1])
+        if cur is None:
+            self._grant_priority(node, veh, j, self.t if sig.allows(mov, self.t) else self.t + PREEMPT_CLEAR_S)
+            return True
+        if cur[2] == veh.id:
+            return True
+        holder = self.vehicles.get(cur[2])
+        hj = self._prio_pos(holder, cur[0]) if holder is not None and holder.t_end is None else None
+        if (hj is not None and cur[0] != edge.id
+                and self._eta_to(veh, j) + PREEMPT_CLEAR_S <= self._eta_to(holder, hj)):
+            # llega antes que quien tiene el cruce: se lo quita y la otra pasa a esperar su turno
+            self._prio_wait.setdefault(node, []).append((holder.id, hj))
+            self._grant_priority(node, veh, j, self.t + PREEMPT_CLEAR_S if cur[1] <= self.t else
+                                 (self.t if sig.allows(mov, self.t) else self.t + PREEMPT_CLEAR_S))
+            return True
+        waiting = self._prio_wait.setdefault(node, [])
+        if (veh.id, j) not in waiting:
+            waiting.append((veh.id, j))
+        return False
+
+    def _next_waiter(self, node: str) -> tuple[Vehicle, int] | None:
+        """Quita de la espera a las que ya no corresponde y devuelve la de menor ETA (empate: la que pidió antes)."""
+        best: tuple[float, int, Vehicle, int] | None = None
+        keep = []
+        for order, (vid, j) in enumerate(self._prio_wait.get(node, [])):
+            veh = self.vehicles.get(vid)
+            if veh is None or veh.t_end is not None or veh.idx > j:
+                continue  # terminó o ya cruzó ese cruce
+            keep.append((vid, j))
+            key = (self._eta_to(veh, j), order)
+            if best is None or key < best[:2]:
+                best = (*key, veh, j)
+        if keep:
+            self._prio_wait[node] = keep
+        else:
+            self._prio_wait.pop(node, None)
+        return (best[2], best[3]) if best else None
 
     def force_green(self, eid: str, next_eid: str, vid: str) -> bool:
         """Verde anticipado al acceso `eid` a nombre de la emergencia `vid` (lo pide un controlador externo, ver
@@ -511,9 +574,18 @@ class Simulation:
             self._release_preempt(node)
 
     def _release_preempt(self, node: str) -> None:
-        """La emergencia cruzó: el semáforo vuelve a su programación normal."""
-        _, start, _ = self.preempt.pop(node)
+        """La emergencia cruzó: el cruce pasa a la siguiente que espera, o vuelve a su programación normal."""
+        eid, start, _ = self.preempt.pop(node)
         self.preempt_log.append((node, start, self.t))
+        nxt = self._next_waiter(node)
+        if nxt is not None:
+            veh, j = nxt
+            self._prio_wait[node].remove((veh.id, j))
+            if not self._prio_wait[node]:
+                del self._prio_wait[node]
+            same = self.edges[veh.route[j]].id == eid  # mismo acceso: no hay que despejar
+            self._grant_priority(node, veh, j, self.t if same else self.t + PREEMPT_CLEAR_S)
+            return  # los autos de otros accesos siguen esperando: el cruce no volvió a su ciclo
         for w in sorted(self._preempt_waiters.pop(node, set())):
             self._push(self.t, "try", (w,))
 
@@ -556,8 +628,8 @@ class Simulation:
             return
         edge = self.edges[veh.route[j]]
         node = edge.v
-        if node in self.preempt:
-            return
+        if self.preempt.get(node, (None, 0, None))[2] == vid:
+            return  # ya lo tiene
         t_set = self._adapt_set_time(veh, j)
         if t_set > self.t + 0.5:  # la emergencia va más lenta que a velocidad libre: se revisa más tarde
             self._push(t_set, "adapt", (vid, j))
@@ -573,10 +645,10 @@ class Simulation:
             start = self.t
         else:  # se adelanta el verde, pero la fase en curso conserva al menos MIN_GREEN_S
             start = self.t + max(PREEMPT_CLEAR_S, MIN_GREEN_S - sig.phase_elapsed(self.t))
-        self.preempt[node] = (edge.id, start, veh.id)
-        self._push(start + ADAPT_MAX_S, "adapt_expire", (vid, j))
-        if edge.queue:
-            self._push(max(start, edge.next_free_t), "try", (edge.id,))
+        if node in self.preempt:  # lo tiene otra emergencia: se atiende por ETA (decisión 0022)
+            self._request_priority(veh, j)
+            return
+        self._grant_priority(node, veh, j, start)
 
     def _on_adapt_expire(self, vid: str, j: int) -> None:
         veh = self.vehicles.get(vid)
