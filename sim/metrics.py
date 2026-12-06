@@ -51,7 +51,7 @@ def _queue(sim: Simulation, edges: tuple[str, ...]) -> int:
 def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Corridor, origin: str, dest: str,
                      strategy: str, vehicle_type: str = "ambulancia", window_s: float = BG_WINDOW_S,
                      vid: str = "emergencia", dose: tuple | None = None,
-                     flush: tuple[int, float] | None = None, adapt: float | None = None) -> dict:
+                     flush: tuple[int, float] | None = None, adapt: float | None = None, controller=None) -> dict:
     t0 = sim.t
     route = plan_route(sim, net, router, origin, dest, strategy)
     sc = sim.copy()
@@ -65,6 +65,8 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
     all_edges = tuple(sc.edges)
     t = t0
     while t < t0 + window_s - 1e-9:
+        if controller:
+            controller(sc, vid)
         t = min(t + SAMPLE_S, t0 + window_s)
         sc.run(t)
         cross_q.append(_queue(sc, corridor.cross))
@@ -73,7 +75,9 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
     background = background_stats(sc, t0, t0 + window_s)
     releases = sum(1 for r in sc.gridlock_releases[n_rel0:] if r[0] <= t0 + window_s)
     while sc.vehicles[vid].t_end is None and sc.t < t0 + MAX_TRIP_S:
-        sc.run(sc.t + 60)
+        if controller:
+            controller(sc, vid)
+        sc.run(sc.t + (SAMPLE_S if controller else 60))
     m = sc.trip_metrics(vid)
     n = max(len(cross_q), 1)
     return {

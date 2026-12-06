@@ -492,6 +492,24 @@ class Simulation:
         if edge.queue:  # la fila delante de la emergencia también avanza
             self._push(max(start, edge.next_free_t), "try", (edge.id,))
 
+    def force_green(self, eid: str, next_eid: str, vid: str) -> bool:
+        """Verde anticipado al acceso `eid` a nombre de la emergencia `vid` (lo pide un controlador externo, ver
+        `sim/agent.py`). Mismo mecanismo y despeje que la prioridad; se suelta solo cuando `vid` cruza."""
+        node = self.edges[eid].v
+        sig = self.signals.get(node)
+        if sig is None or node in self.preempt:
+            return False
+        start = self.t if sig.allows((eid, next_eid), self.t) else self.t + PREEMPT_CLEAR_S
+        self.preempt[node] = (eid, start, vid)
+        edge = self.edges[eid]
+        if edge.queue:
+            self._push(max(start, edge.next_free_t), "try", (eid,))
+        return True
+
+    def release_green(self, node: str) -> None:
+        if node in self.preempt:
+            self._release_preempt(node)
+
     def _release_preempt(self, node: str) -> None:
         """La emergencia cruzó: el semáforo vuelve a su programación normal."""
         _, start, _ = self.preempt.pop(node)
