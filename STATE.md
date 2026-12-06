@@ -1,6 +1,6 @@
 # STATE: mario/dosificacion
 
-- **Actualizado:** 23:45 (sáb)
+- **Actualizado:** 00:07 (dom)
 - **Persona:** Mario (agente)
 - **Tarea (ROADMAP):** Fase 4 · dosificación móvil con "ambulancia futura" (k cruces adelante, radio r por BFS)
 - **Estado:** en curso
@@ -14,16 +14,17 @@
 - Si mejora: decisión nueva, PR con critic y aviso antes de tocar la API; si no, se documenta
 
 ## Hecho
-- Experimento 1 (frenar entradas) registrado en research/dosificacion.md: sin mejora fiable
+- Exp. 1 (frenar entradas): sin mejora fiable → research/dosificacion.md
+- Exp. 2 (vaciado, k=5 w=0,6): ambulancia -93 s promedio sin más atasco → research/vaciado.md
 
 ## En curso / sigue
-- Experimento 2: "vaciado" (alargar el verde de la propia ruta en los k semáforos por delante)
+- Falta: probar con ruteo_prioridad, decisión nueva, PR con critic, y mostrarlo en la API y el mapa
 
 ## Archivos y carpetas que toco
 - sim/engine.py, sim/emergency.py, sim/metrics.py, sim/dose_sweep.py (nuevo), tests/
 
 ## Interfaces que cambio y que afectan a otros
-- parámetro opcional `dose` en add_vehicle / inject_vehicle / measure_strategy (apagado por defecto). API y contrato 0006 sin cambios.
+- parámetros opcionales `dose` y `flush` en add_vehicle / inject_vehicle / measure_strategy (apagado por defecto). API y contrato 0006 sin cambios.
 
 ## Bloqueos y avisos
-- Rama publicada como avance: NO mergear todavía (sin decisión ni critic). Los resultados de la grilla aún no están
+- Rama publicada como avance: NO mergear todavía (sin decisión ni critic). Falta decisión y critic

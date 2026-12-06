@@ -21,6 +21,11 @@ además vence a los `DOSE_MAX_S`.
 Compensación (`dose_compensation`): al liberarse, el acceso afectado alarga cada verde en `f × verde`
 durante lo mismo que estuvo restringido (tope `DOSE_COMP_MAX_S`); los otros accesos esperan.
 
+Vaciado (`add_vehicle(..., flush=(k, w))`): en los `k` semáforos por delante, el acceso de la propia ruta
+alarga cada verde en `w × verde` hasta que la emergencia cruza, para sacar la fila antes de que llegue.
+Después los otros accesos de ese cruce recuperan el tiempo (si `dose_compensation`). Ninguna extensión
+deja a la fase que sigue con menos de `MIN_GREEN_S`.
+
 Pare y ceda el paso aplican solo a los accesos secundarios (`minor_edges`); si no se entrega
 esa información, el pare aplica a todos los accesos y el ceda el paso no exige nada.
 Grafo desde network.geojson: `sim/network.py`. Demanda: `sim/demand.py`. Frames: `sim/frames.py`.
@@ -45,6 +50,8 @@ DOSE_MAX_S = 90.0  # SUPUESTO: duración máxima de un corte total (una vez por 
 DOSE_F0 = 0.8  # SUPUESTO: fracción del verde que se quita en el cruce de la ambulancia futura (d = 0)
 DOSE_LAMBDA = 2.0  # SUPUESTO: escala del decaimiento exponencial, en cruces
 DOSE_COMP_MAX_S = 120.0  # SUPUESTO: duración máxima de la compensación
+FLUSH_MAX_S = 120.0  # SUPUESTO: duración máxima del vaciado en un cruce
+MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
 
 Movement = tuple[str, str]  # (edge_id entrada, edge_id salida)
@@ -119,6 +126,21 @@ class Signal:
         start = t + EPS - x + sum(g for g, _ in self.phases[:i])
         return start, start + self.phases[i][0]
 
+    def extension_limits(self, eid: str, i: int) -> tuple[float, float]:
+        """Para el verde de `eid` que termina en la fase `i`: (alargue máximo, despeje que le sigue).
+        El alargue lo paga entero la fase siguiente, que conserva al menos `MIN_GREEN_S`; el todo rojo se
+        corre, no se usa."""
+        clearance, n = 0.0, len(self.phases)
+        for step in range(1, n):
+            j = (i + step) % n
+            g, movs = self.phases[j]
+            if eid in self._in_edges[j]:
+                break
+            if movs:
+                return max(0.0, g - MIN_GREEN_S), clearance
+            clearance += g
+        return 0.0, 0.0
+
     def next_green(self, mov: Movement, t: float) -> float | None:
         """Primer instante >= t en que `mov` tiene verde (None si nunca lo tiene)."""
         base = t - ((t - self.offset_s) % self.cycle_s)
@@ -163,6 +185,8 @@ class Vehicle:
     priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
     dose: tuple | None = None  # (k, r[, f0, lam]) de la dosificación móvil
     dose_upto: int = -1  # último índice de la ruta por el que ya pasó la ambulancia futura
+    flush: tuple[int, float] | None = None  # (k, w) del vaciado
+    flush_upto: int = -1
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
@@ -199,6 +223,8 @@ class Simulation:
         self._dose_spent: set[tuple[str, Movement]] = set()  # ya agotaron DOSE_MAX_S: no se vuelven a cortar
         self.dose_log: list[tuple[float, Movement]] = []  # (inicio, movimiento) para métricas
         self.dose_compensation = True
+        self.flushed: dict[str, tuple[str, str, int, float]] = {}  # nodo -> (id, acceso, índice, inicio)
+        self.flush_log: list[tuple[float, str]] = []  # (inicio, nodo) para métricas
         self.comp: dict[str, dict[str, tuple[float, float]]] = {}  # nodo -> acceso -> (fracción extra, hasta)
         # anti-bloqueo circular (como el teleport de SUMO): None lo desactiva
         self.gridlock_release_s: float | None = GRIDLOCK_RELEASE_S
@@ -240,12 +266,12 @@ class Simulation:
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
                     vid: str | None = None, units: int = 1, priority: bool = False,
-                    dose: tuple | None = None) -> str:
+                    dose: tuple | None = None, flush: tuple[int, float] | None = None) -> str:
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
-        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose)
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush)
         self._push(t, "spawn", (vid,))
         return vid
 
@@ -315,6 +341,7 @@ class Simulation:
         veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
         self._update_dosing(veh)
+        self._update_flush(veh)
         self._maybe_preempt(veh, first)
         if oq:  # puede que quepa el siguiente que espera
             self._push(self.t, "spawn", (oq[0],))
@@ -328,6 +355,8 @@ class Simulation:
             self.completed.append(vid)
             if veh.dose:
                 self._release_dosing(vid, veh.idx + 1)
+            if veh.flush:
+                self._release_flush(vid, veh.idx + 1)
             self._wake(edge)
             return
         veh.t_stopline = self.t
@@ -353,9 +382,9 @@ class Simulation:
 
         sig = self.signals.get(edge.v)
         pre = self.preempt.get(edge.v)
-        extended = self._extensions(edge.v) if pre is None and edge.v in self.comp else {}
-        if extended and eid not in extended:  # otro acceso está recuperando tiempo: este espera
-            self._push(max(extended.values()), "try", (eid,))
+        extended, hold = self._extensions(edge.v) if pre is None and edge.v in self.comp else ({}, None)
+        if hold is not None and eid not in extended:  # otro acceso tiene el verde alargado (o hay despeje)
+            self._push(hold, "try", (eid,))
             return
         if pre is not None:
             p_edge, p_start, _ = pre
@@ -420,6 +449,7 @@ class Simulation:
         if veh.priority and self.preempt.get(edge.v, (None, 0, None))[2] == veh.id:
             self._release_preempt(edge.v)
         self._update_dosing(veh)
+        self._update_flush(veh)
         self._maybe_preempt(veh, nxt)
         self._wake(edge)
         if edge.queue:
@@ -547,25 +577,64 @@ class Simulation:
                 if eid in sig._in_edges[i] and self.t <= end < until:
                     self._push(end + EPS, "try", (eid,))
 
-    def _extensions(self, node: str) -> dict[str, float]:
-        """Accesos que en este instante usan su tiempo de compensación -> fin de esa extensión."""
-        sig, active = self.signals[node], {}
+    def _extensions(self, node: str) -> tuple[dict[str, float], float | None]:
+        """Estado de las extensiones del cruce ahora: (accesos con verde alargado -> fin del alargue,
+        hasta cuándo esperan los demás, que incluye el despeje posterior)."""
+        sig, active, hold = self.signals[node], {}, None
         x = (self.t - sig.offset_s + EPS) % sig.cycle_s
         for eid, (factor, until) in list(self.comp[node].items()):
             if self.t >= until:
                 del self.comp[node][eid]
                 continue
+            now_phase = sig.phase_at(self.t)
+            if now_phase is not None and eid in sig._in_edges[now_phase]:
+                continue  # está en su verde normal
             acc = 0.0
             for i, (g, _) in enumerate(sig.phases):
                 acc += g
                 if eid not in sig._in_edges[i]:
                     continue
                 since_end = (x - acc) % sig.cycle_s
-                now_phase = sig.phase_at(self.t)
-                if since_end < factor * g - 1e-3 and (  # sin este margen el redondeo reprograma en el mismo instante
-                        now_phase is None or eid not in sig._in_edges[now_phase]):
-                    active[eid] = self.t - since_end + factor * g
-        return active
+                cap, clearance = sig.extension_limits(eid, i)
+                length = min(factor * g, cap)
+                # sin el margen de 1e-3 el redondeo reprograma en el mismo instante
+                if length <= 0 or since_end >= length + clearance - 1e-3:
+                    continue
+                if since_end < length - 1e-3:
+                    active[eid] = self.t - since_end + length
+                hold = max(hold or 0.0, self.t - since_end + length + clearance)
+        return active, hold
+
+    # ---------- vaciado de la ruta ----------
+    def _update_flush(self, veh: Vehicle) -> None:
+        if not veh.flush:
+            return
+        self._release_flush(veh.id, veh.idx)
+        k, w = veh.flush
+        if k <= 0:
+            return
+        last = min(veh.idx + k - 1, len(veh.route) - 2)
+        for i in range(max(veh.flush_upto + 1, veh.idx), last + 1):
+            eid = veh.route[i]
+            node = self.edges[eid].v
+            if node not in self.signals or node in self.flushed:
+                continue
+            self.flushed[node] = (veh.id, eid, i, self.t)
+            self.flush_log.append((self.t, node))
+            self._compensate((eid, veh.route[i + 1]), w, FLUSH_MAX_S)  # extiende el verde de la ruta
+        veh.flush_upto = max(veh.flush_upto, last)
+
+    def _release_flush(self, vid: str, idx: int) -> None:
+        for node, (owner, eid, i, start) in list(self.flushed.items()):
+            if owner != vid or i >= idx:
+                continue
+            del self.flushed[node]
+            factor, _ = self.comp.get(node, {}).pop(eid, (0.0, 0.0))
+            duration = min(self.t - start, DOSE_COMP_MAX_S)
+            if factor and self.dose_compensation and duration > 0:  # devuelve el tiempo a los otros accesos
+                for other in self._incoming.get(node, []):
+                    if other != eid:
+                        self._compensate((other, ""), factor, duration)
 
     @staticmethod
     def _has_room(edge: Edge, veh: Vehicle) -> bool:

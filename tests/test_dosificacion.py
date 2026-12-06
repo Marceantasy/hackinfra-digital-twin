@@ -98,4 +98,42 @@ def test_compensacion_alarga_el_verde_y_frena_al_otro_acceso():
     other = sim.add_vehicle(["c", "d"], t=35)  # verde normal desde t=40, pero espera la extensión
     sim.run(400)
     assert sim.vehicles[car].edge_log[0][2] == pytest.approx(40 + 140 / (50 / 3.6), abs=0.01)
-    assert sim.vehicles[other].edge_log[0][2] == pytest.approx(60, abs=0.01)
+    assert sim.vehicles[other].edge_log[0][2] == pytest.approx(60, abs=0.01)  # sin todo rojo en este cruce
+
+
+def _cruce():
+    edges = [Edge("a", "m0", "n1", 140, 1, 50), Edge("b", "n1", "n2", 700, 1, 50),
+             Edge("c", "m1", "n1", 140, 1, 50), Edge("d", "n1", "n3", 140, 1, 50)]
+    return edges, Signal("n1", 100, [(40, {("a", "b")}), (60, {("c", "d")})])
+
+
+def test_vaciado_alarga_el_verde_de_la_ruta():
+    edges, sig = _cruce()
+    sim = Simulation(edges, {"n1": sig})
+    sim.add_vehicle(["a", "b"], t=40, special="ambulancia", vid="amb", flush=(1, 0.5))  # extensión 40-60 s
+    late = sim.add_vehicle(["a", "b"], t=35)  # llega a la línea a los ~45 s, con el verde ya terminado en 40
+    sim.run(400)
+    assert sim.vehicles[late].edge_log[0][2] == pytest.approx(35 + 140 / (50 / 3.6), abs=0.01)
+    assert not sim.flushed
+
+
+def test_vaciado_respeta_el_verde_minimo_de_la_transversal():
+    edges, sig = _cruce()
+    sim = Simulation(edges, {"n1": sig})
+    sim.dose_compensation = False
+    sim.flushed["n1"] = ("x", "a", 0, 0.0)
+    sim._compensate(("a", "b"), 5.0, 90.0)  # extensión exagerada
+    side = sim.add_vehicle(["c", "d"], t=35)
+    sim.run(400)
+    assert sim.vehicles[side].edge_log[0][2] <= 100 - 7 + 0.01
+
+
+def test_la_extension_conserva_el_despeje():
+    edges, _ = _cruce()
+    sig = Signal("n1", 100, [(40, {("a", "b")}), (5, set()), (50, {("c", "d")}), (5, set())])
+    sim = Simulation(edges, {"n1": sig})
+    sim.dose_compensation = False
+    sim._compensate(("a", "b"), 0.5, 90.0)  # 20 s más: verde hasta 60, despeje hasta 65
+    side = sim.add_vehicle(["c", "d"], t=35)
+    sim.run(400)
+    assert sim.vehicles[side].edge_log[0][2] == pytest.approx(65, abs=0.01)
