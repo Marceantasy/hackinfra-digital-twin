@@ -14,9 +14,9 @@ const DEFAULT_KMH = 30;
 const HEADWAY_S = 2;
 const PRIORITY_QUEUE = 0.5;
 const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre verdes (LOST_S del motor)
-// En el respaldo sin API, `anticipada_ruteo` y `agente_ruteo` se estiman como `ruteo_prioridad`: el verde anticipado
+// En el respaldo sin API, `vaciado_adaptativo`, `anticipada_ruteo` y `agente_ruteo` se estiman como `ruteo_prioridad`: el verde anticipado
 // solo existe en el motor.
-const PRIORITY = new Set(['anticipada_ruteo', 'agente_ruteo']);
+const PRIORITY = new Set(['vaciado_adaptativo', 'anticipada_ruteo', 'agente_ruteo']);
 const ROUTING = new Set(['base_rojo', 'ruteo', 'anticipada_ruteo', 'agente_ruteo']);
 const RED_RUN = new Set(['base_rojo']); // cruza en rojo tras RED_RUN_S en la línea (decisión 0028, SUPUESTO)
 const RED_RUN_S = 8;

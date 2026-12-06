@@ -30,7 +30,7 @@ export default function Shift({ shift, network }) {
   const [rate, setRate] = useState(12);
   // El turno usa el mejor método (decisión 0023). El agente queda fuera: con la caché vacía cada medición tarda y
   // frenaría el reloj de la demo.
-  const strategy = 'anticipada_ruteo';
+  const strategy = 'vaciado_adaptativo';
   const st = shift.stats;
   const running = Boolean(st?.running);
   const thrMin = st ? Math.round(st.threshold_s / 60) : 4;

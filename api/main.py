@@ -8,7 +8,7 @@
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
   a la simulación en vivo para verlo en el stream (`special`). Estrategias `base_rojo` (referencia: ruta con tráfico como un GPS, cruza en rojo tras una pausa; decisión 0028), `ruteo` (ruta con tráfico, sin prioridad; 0026), `base` (ruta estática),
-  `anticipada_ruteo` y `agente_ruteo` (decisión 0023); cualquier otra → 422.
+  `vaciado_adaptativo` (la propuesta, decisión 0029), `anticipada_ruteo` y `agente_ruteo` (decisión 0023); cualquier otra → 422.
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -51,7 +51,7 @@ WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 
 
 # Solo lo que ofrece la demo (decisión 0023): la base es contra lo que se compara; las demás variantes quedan en el
 # motor para reproducir los experimentos, pero la API no las acepta.
-Strategy = Literal["base", "base_rojo", "ruteo", "anticipada_ruteo", "agente_ruteo"]
+Strategy = Literal["base", "base_rojo", "ruteo", "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo"]
 # Contra lo que compara la demo (decisión 0028, enmienda: reemplaza la referencia de la 0026): un GPS con tráfico (misma ruta A* que la propuesta)
 # cuya ambulancia pasa al frente de la fila y cruza en rojo tras `RED_RUN_S` en la línea. `base` (respeta el rojo) y `ruteo` (Waze, respeta
 # el rojo) quedan en la API para reproducir los experimentos, pero no son la referencia.
@@ -97,7 +97,7 @@ SHIFT_HOSPITAL = ("Hospital de Carabineros", -33.44987, -70.60895)
 
 class CallsStart(BaseModel):
     rate_per_h: float = Field(12.0, gt=0, le=30)  # cada tramo detiene el reloj ~0,3 s: con más de 30/h se nota
-    strategy: Strategy = "anticipada_ruteo"  # decisión 0023: el mejor método; agente_ruteo con la caché vacía frena el reloj
+    strategy: Strategy = "vaciado_adaptativo"  # decisión 0029: la propuesta; agente_ruteo con la caché vacía frena el reloj
     mix: dict[VehicleType, float] | None = None  # obsoleto: el turno SAMU es solo de ambulancias (se ignora)
     seed: int = 7
 
@@ -378,7 +378,7 @@ class SimManager:
             self.shift.sync(self.sc.sim.t)
             if call["gen"] != self.shift.gen or call["epoch"] != self.shift.epoch:
                 return
-        strategy = self.shift.params.strategy if self.shift.params else "anticipada_ruteo"
+        strategy = self.shift.params.strategy if self.shift.params else "vaciado_adaptativo"
         common = {"vehicle_type": call["vehicle_type"], "origin": call["origin"], "dest": call["dest"]}
         try:
             if strategy == BASELINE_STRATEGY:  # una sola medición, inyectada (se ve en el mapa)
