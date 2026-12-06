@@ -3,7 +3,7 @@
 - **Actualizado:** 03:32 (dom)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 4b · bug de A2 (adelantamiento dibujado entre emergencias)
-- **Estado:** en curso
+- **Estado:** PR abierto, pasando critic
 - **Objetivo:** que ninguna ambulancia se dibuje delante de otra que va antes en el motor
 
 ## Hecho

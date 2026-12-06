@@ -72,3 +72,27 @@ def test_una_emergencia_no_adelanta_a_otra():
                 assert sb[0] <= sa[0] + 1e-6, f"{strategy}: la segunda se dibuja delante de la primera"
         if same_route:
             assert A.t_end is not None and A.t_end <= B.t_end, f"{strategy}: la segunda llegó antes"
+
+
+def test_no_adelanta_con_estrategias_mezcladas():
+    """Bug reportado: con base + base + prioridad, la 3.ª ambulancia se dibujaba delante de las otras cuando la de
+    adelante ya había cruzado en el motor pero su dibujo seguía en la cuadra (la regla agrupaba por cuadra del motor)."""
+    import itertools
+    m = am.SimManager(DATA)
+    m.speed = 1
+    o, d = (-33.4545, -70.612), (-33.4545, -70.597)
+    ids = []
+    for st in ("base", "base", "prioridad"):
+        ids.append(asyncio.run(m.trip(am.TripRequest(origin=o, dest=d, strategy=st)))["vehicle_id"])
+        for _ in range(12):
+            m.step(0.25)
+            m.frame()
+    V = [m.sc.sim.vehicles[v] for v in ids]
+    assert all(v.route == V[0].route for v in V)
+    while any(v.t_end is None for v in V) and m.sc.sim.t < 6000:
+        m.step(0.25)
+        m.frame()
+        for a, b in itertools.combinations(V, 2):  # a salió antes que b
+            sa, sb = m.frames._st.get(a.id), m.frames._st.get(b.id)
+            if sa and sb:
+                assert sb[0] <= sa[0] + 0.5, f"{b.id} se dibuja delante de {a.id} en t={m.sc.sim.t}"

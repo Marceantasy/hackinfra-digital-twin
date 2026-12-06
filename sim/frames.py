@@ -155,6 +155,7 @@ class SmoothFrames:
         creep_cache: dict[str, float] = {}
         prev_d: dict[str, float | None] = {}
         alive, out, active = set(), [], []
+        eng_target: dict[str, float] = {}
         hold: dict[str, str] = {}  # nodo -> acceso cuya prioridad se sigue mostrando hasta que pase el dibujo
         for veh in sim.vehicles.values():
             if veh.t_enter is None or veh.t_end is not None:
@@ -208,19 +209,26 @@ class SmoothFrames:
                 d = min(d + v * dt, target)
             st[0], st[1] = d, v
             active.append((veh, st))
+            eng_target[veh.id] = target  # posición del motor a lo largo de su ruta (para ordenar)
         # Orden en cada cuadra (A2): nadie se dibuja delante (ni encima) del que va antes en el motor.
-        # Orden del motor: primero la fila (por puesto), después los que vienen llegando (por hora de entrada).
+        # Se agrupa por la cuadra donde está DIBUJADO cada vehículo (no por la del motor: si el de adelante ya
+        # cruzó en el motor pero su dibujo sigue en esta cuadra, también cuenta) y se ordena por cuánto avanzó
+        # cada uno en el motor, medido desde el inicio de esa cuadra.
         by_edge: dict[str, list] = {}
         for veh, st in active:
-            by_edge.setdefault(veh.route[veh.idx], []).append((veh, st))
+            cum = st[2]
+            k_draw = min(max(0, bisect.bisect_right(cum, st[0]) - 1), len(veh.route) - 1)
+            ahead = eng_target[veh.id] - cum[k_draw]  # avance del motor desde el inicio de la cuadra dibujada
+            tie = (0, qpos[veh.id]) if veh.queued else (1, veh.t_edge_enter)
+            by_edge.setdefault(veh.route[k_draw], []).append((-ahead, tie, veh.id, veh, st, k_draw))
         for eid, lst in by_edge.items():
             if len(lst) < 2:
                 continue
             gap = ORDER_GAP * VEH_LEN_M / sim.edges[eid].lanes
-            lst.sort(key=lambda it: (0, qpos[it[0].id], "") if it[0].queued else (1, it[0].t_edge_enter, it[0].id))
+            lst.sort(key=lambda it: it[:3])
             lead = None
-            for veh, st in lst:
-                base = st[2][veh.idx]
+            for _, _, _, veh, st, k_draw in lst:
+                base = st[2][k_draw]
                 local = st[0] - base
                 if lead is not None and local > lead[0] - gap:
                     # se queda detrás del de adelante; si ya estaba más adelante (p. ej. recién llegó a esta
