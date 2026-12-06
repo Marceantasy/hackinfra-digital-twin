@@ -24,7 +24,7 @@ Qué dice cada caso:
 
 ## Con ruteo libre: lo que rescata y el atasco que nadie evita
 
-Los casos anteriores fijan la ruta (sin `ruteo`) para aislar el verde anticipado. Un juez puede objetar que, con ruteo inteligente, la ambulancia esquivaría esas filas. Se midió entonces `ruteo_prioridad` (A* con colas y prioridad) contra `anticipada_ruteo` (lo mismo más el verde anticipado), ambas libres de elegir la ruta, en 40 casos (demanda de 125 % y 150 %, semillas 4 a 8, cuatro trayectos). En 33 casos dan lo mismo o difieren por menos de 1 s; en el resto:
+Los casos anteriores fijan la ruta (sin `ruteo`) para aislar el verde anticipado. Un juez puede objetar que, con ruteo inteligente, la ambulancia esquivaría esas filas. Se midió entonces `ruteo_prioridad` (A* con colas y prioridad) contra `anticipada_ruteo` (lo mismo más el verde anticipado), ambas libres de elegir la ruta, en 40 casos (demanda de 125 % y 150 %, semillas 4 a 8, cuatro trayectos). En 29 casos dan lo mismo (diferencia menor a 1 s), en 10 gana la `anticipada_ruteo` (de 1,1 s a no llegar contra llegar) y en 1 pierde por 1,4 s (general150 · 7 · aleatorio 2: 6,1 s contra 7,5 s). Los casos más marcados:
 
 | caso | escenario · semilla · trayecto | `ruteo_prioridad` | `anticipada_ruteo` |
 |---|---|---|---|
