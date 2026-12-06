@@ -3,6 +3,7 @@
 #
 # Uso:  scripts/demo.sh [--mock] [--api-port 8000] [--app-port 5173] [--no-app]
 #   --mock      usa data/mock/ en vez de la red real de data/
+#   --recorte   usa data/demo/: recorte de Irarrázaval con un semáforo por cruce (decisión 0016)
 #   --no-app    solo la API (útil mientras el frontend no está en main)
 # Variables:   PYTHON (default python3), VENV (default .venv)
 #
@@ -19,10 +20,11 @@ RUN_APP=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --mock) MOCK=1 ;;
+    --recorte) MOCK=2 ;;
     --no-app) RUN_APP=0 ;;
     --api-port) API_PORT="$2"; shift ;;
     --app-port) APP_PORT="$2"; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "Opción desconocida: $1" >&2; exit 2 ;;
   esac
   shift
@@ -52,6 +54,9 @@ fi
 # 2. Datos
 if [ "$MOCK" = 1 ]; then
   export DATA_DIR="$ROOT/data/mock"
+elif [ "$MOCK" = 2 ]; then
+  [ -f data/demo/network.geojson ] || die "No existe data/demo/ (python data/build_demo.py)"
+  export DATA_DIR="$ROOT/data/demo"
 elif [ -f data/network.geojson ]; then
   export DATA_DIR="$ROOT/data"
 else
