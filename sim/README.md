@@ -31,4 +31,5 @@ Para usar la red real basta con cambiar `--data data` cuando existan `data/netwo
 - Semáforo por defecto: ciclo de 90 s, 2 fases por eje N-S / O-P, 5 s de todo rojo por fase. Se reemplaza por Webster (`signals.json`).
 - Un movimiento que no aparece en `signals.json` hereda el verde de su arco de entrada.
 - **Anti-bloqueo circular (`SUPUESTO`: 120 s sin fuente; SUMO usa 300 s):** si la cabeza de una fila lleva más de 120 s (`GRIDLOCK_RELEASE_S`) **seguidos sin espacio en el arco siguiente** (el plazo se reinicia apenas hay espacio, aunque esté esperando un rojo), entra al arco siguiente aunque exceda su capacidad (equivale al *teleport* de SUMO). Las entradas forzadas quedan en `sim.gridlock_releases`. Con la red de Irarrázaval a 30 min de demanda hay 19 entradas forzadas al 100 % y 87 al 150 %. Se desactiva con `sim.gridlock_release_s = None`.
-- Sin U-turns salvo en calles ciegas. OSM no trae restricciones de giro.
+- Sin U-turns salvo en calles ciegas.
+- **Rendimiento:** `sim.copy()` es una copia propia equivalente a deepcopy (decisión 0010). Con `sim.purge_completed_s` (la API usa 300 s), los viajes terminados se borran de memoria y quedan en `n_purged` y `purged_tt_sum`. Los vehículos que no caben en su arco de origen esperan en `edge.origin_queue` y entran cuando se libera espacio, sin reintentos periódicos. OSM no trae restricciones de giro.

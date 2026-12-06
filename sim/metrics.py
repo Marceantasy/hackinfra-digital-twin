@@ -54,6 +54,7 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
     t0 = sim.t
     route = plan_route(sim, net, router, origin, dest, strategy)
     sc = sim.copy()
+    sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     n_rel0 = len(sc.gridlock_releases)
     inject_vehicle(sc, route, vehicle_type, strategy, vid)
 

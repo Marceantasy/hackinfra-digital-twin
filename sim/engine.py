@@ -32,7 +32,6 @@ GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
-SPAWN_RETRY_S = 1.0
 EPS = 1e-9
 
 Movement = tuple[str, str]  # (edge_id entrada, edge_id salida)
@@ -51,6 +50,7 @@ class Edge:
     count: int = 0  # espacio ocupado en el arco, en unidades de auto (en movimiento + en cola)
     next_free_t: float = 0.0  # próximo instante en que la cabeza puede descargar (headway)
     waiters: set = field(default_factory=set)  # arcos aguas arriba bloqueados por spillback
+    origin_queue: deque = field(default_factory=deque)  # vehículos esperando entrar a la red por este arco
 
     def __post_init__(self) -> None:
         if not self.storage:
@@ -110,6 +110,21 @@ class Signal:
         return None
 
 
+def _copy_edge(e: "Edge") -> "Edge":
+    n = copy.copy(e)
+    n.queue = deque(e.queue)
+    n.waiters = set(e.waiters)
+    n.origin_queue = deque(e.origin_queue)
+    return n
+
+
+def _copy_vehicle(v: "Vehicle") -> "Vehicle":
+    n = copy.copy(v)  # la ruta no se modifica nunca: se comparte
+    n.edge_log = list(v.edge_log)
+    n.waits = list(v.waits)
+    return n
+
+
 @dataclass
 class Vehicle:
     id: str
@@ -125,6 +140,7 @@ class Vehicle:
     units: int = 1  # espacio que ocupa (auto/ambulancia = 1, bomberos = 2)
     priority: bool = False  # pide prioridad semafórica (estrategia `prioridad`)
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
+    at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
     stops: int = 0
     waits: list[tuple[str, float]] = field(default_factory=list)  # (nodo, espera_s)
@@ -156,11 +172,40 @@ class Simulation:
         # anti-bloqueo circular (como el teleport de SUMO): None lo desactiva
         self.gridlock_release_s: float | None = GRIDLOCK_RELEASE_S
         self.gridlock_releases: list[tuple[float, str, str]] = []  # (t, arco, vehículo) entradas forzadas
+        # purga de vehículos terminados (simulación en vivo): None = se guardan todos
+        self.purge_completed_s: float | None = None
+        self.n_purged = 0  # viajes terminados que ya se borraron de `vehicles`
+        self.purged_tt_sum = 0.0  # suma de sus tiempos de viaje (para promedios)
 
     # ---------- API pública ----------
+    # atributos que nunca cambian durante la simulación: se comparten entre copias
+    _SHARED = frozenset({"stops", "give_ways", "minor_edges", "_incoming"})
+
     def copy(self) -> "Simulation":
-        """Copia profunda e independiente (para comparar estrategias con el mismo tráfico)."""
-        return copy.deepcopy(self)
+        """Copia independiente para comparar estrategias con el mismo tráfico (decisión 0010).
+
+        Equivale a `copy.deepcopy`, pero más rápida: comparte lo que no cambia (vehículos que ya
+        terminaron, semáforos, rutas, estructura de la red) y copia solo el estado mutable.
+        Cualquier atributo nuevo que no esté contemplado aquí se copia con deepcopy (seguro por defecto).
+        """
+        new = object.__new__(type(self))
+        nd = new.__dict__
+        for k, v in self.__dict__.items():
+            if k in self._SHARED or v is None or isinstance(v, (bool, int, float, str)):
+                nd[k] = v
+            elif k == "edges":
+                nd[k] = {eid: _copy_edge(e) for eid, e in v.items()}
+            elif k == "vehicles":
+                nd[k] = {vid: (x if x.t_end is not None else _copy_vehicle(x)) for vid, x in v.items()}
+            elif k in ("signals", "preempt"):  # valores inmutables (Signal no se modifica; tuplas)
+                nd[k] = dict(v)
+            elif k in ("_events", "completed", "preempt_log", "gridlock_releases"):  # listas de inmutables
+                nd[k] = list(v)
+            elif k == "_preempt_waiters":
+                nd[k] = {n: set(w) for n, w in v.items()}
+            else:  # rng y cualquier atributo futuro
+                nd[k] = copy.deepcopy(v)
+        return new
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
                     vid: str | None = None, units: int = 1, priority: bool = False) -> str:
@@ -178,6 +223,23 @@ class Simulation:
             self.t = t
             getattr(self, f"_on_{kind}")(*args)
         self.t = max(self.t, until)
+        if self.purge_completed_s is not None:
+            self._purge(self.t - self.purge_completed_s)
+
+    def _purge(self, cutoff: float) -> None:
+        """Borra de `vehicles` los viajes terminados antes de `cutoff` (guarda conteo y tiempo total).
+        `completed` está en orden de llegada, así que basta con recortar desde el inicio."""
+        k = 0
+        for vid in self.completed:
+            veh = self.vehicles[vid]
+            if veh.t_end >= cutoff:
+                break
+            self.n_purged += 1
+            self.purged_tt_sum += veh.t_end - veh.t_spawn
+            del self.vehicles[vid]
+            k += 1
+        if k:
+            del self.completed[:k]
 
     def edge_state(self) -> list[dict]:
         """Ocupación por arco = autos en la fila / capacidad (decisión 0005)."""
@@ -202,15 +264,27 @@ class Simulation:
 
     def _on_spawn(self, vid: str) -> None:
         veh = self.vehicles[vid]
-        first = self.edges[veh.route[0]]
-        if not self._has_room(first, veh):  # el arco de origen está lleno: espera fuera de la red
-            self._push(self.t + SPAWN_RETRY_S, "spawn", (vid,))
+        if veh.t_enter is not None:  # evento repetido de un vehículo que ya entró
             return
+        first = self.edges[veh.route[0]]
+        oq = first.origin_queue
+        if not self._has_room(first, veh) or (oq and oq[0] != vid):
+            # arco de origen lleno (o hay otros esperando antes): espera fuera de la red, en orden de llegada,
+            # hasta que `_wake(first)` avise que se liberó espacio (sin reintentos periódicos)
+            if not veh.at_origin:
+                veh.at_origin = True
+                oq.append(vid)
+            return
+        if oq and oq[0] == vid:
+            oq.popleft()
+            veh.at_origin = False
         first.count += veh.units
         veh.t_enter = self.t
         veh.t_edge_enter = self.t
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
         self._maybe_preempt(veh, first)
+        if oq:  # puede que quepa el siguiente que espera
+            self._push(self.t, "spawn", (oq[0],))
 
     def _on_arrive(self, eid: str, vid: str) -> None:
         edge, veh = self.edges[eid], self.vehicles[vid]
@@ -332,6 +406,8 @@ class Simulation:
         for w in sorted(edge.waiters):
             self._push(self.t, "try", (w,))
         edge.waiters.clear()
+        if edge.origin_queue:  # y a los vehículos que esperan entrar a la red por este arco
+            self._push(self.t, "spawn", (edge.origin_queue[0],))
 
     def _validate_route(self, route: list[str]) -> None:
         for a, b in zip(route, route[1:]):

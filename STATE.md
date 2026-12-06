@@ -1,21 +1,22 @@
 # STATE: marcelo/perf
 
-- **Actualizado:** 22:31 (sáb)
+- **Actualizado:** 22:52 (sáb)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 2 · optimizar la simulación en vivo
-- **Estado:** en curso
+- **Estado:** PR abierto, pasando critic
 - **Objetivo:** que `/trip` y la copia del estado no se pongan más lentos con el tiempo (hoy: 0,7 s a los 30 min → 2,8 s a las 2 h)
 
 ## Hecho
-- Diagnóstico: los vehículos terminados nunca se borran (17 656 en memoria a las 2 h) y `deepcopy` copia todo
+- Copia propia (871 → 8–30 ms), purga de terminados en vivo (300 s), espera en origen sin reintentos (era el 90 % del costo de /trip)
+- /trip: 0,25–0,4 s a las 0,5/1/2 h (antes 0,7 → 2,8 s). Barrido: 120 → 52 s, mismos resultados
+- 52 tests; research/ regenerado
 
 ## En curso / sigue
-- Purga opcional de vehículos terminados (`sim.purge_completed_s`), con contadores para que `summary()` no cambie
-- `Simulation.copy()` propia (sin deepcopy de lo que no cambia), con tests de equivalencia contra deepcopy
-- La API activa la purga (1 línea en `SimManager.start`)
+- critic → merge
+- Aparte: a las 3 h la demanda en vivo satura la red (es de modelo, no de rendimiento): coordinar con Mario
 
 ## Archivos y carpetas que toco
-- sim/engine.py, sim/scenario.py (summary), api/main.py (solo 1 línea en SimManager.start), tests/test_perf.py (nuevo)
+- sim/engine.py, sim/scenario.py (summary), sim/emergency.py y sim/metrics.py (1 línea c/u), api/main.py (SimManager.start + constante), tests/test_perf.py, decisions/0010, sim/README.md, research/
 
 ## Interfaces que cambio y que afectan a otros
 - ninguna en el contrato. **Conso:** tu demo-recorte toca /trip en api/main.py; mi cambio es otra función (start), no deberían chocar

@@ -125,6 +125,7 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
     t0 = sim.t
 
     sc = sim.copy()
+    sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     inject_vehicle(sc, route, vehicle_type, strategy, vid)
     sc.run(t0 + BG_WINDOW_S)
     background = _background_stats(sc, t0, t0 + BG_WINDOW_S)
