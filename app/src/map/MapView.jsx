@@ -149,6 +149,21 @@ export default function MapView({
   // de forma intermitente mientras llegan frames. Se ignoran los arrastres (> 5 px).
   const deckRef = useRef(null);
   const downAt = useRef(null);
+
+  // Tooltip propio en vez de getTooltip: el de deck.gl solo se recalcula al mover el mouse, así que al
+  // arrastrar, hacer zoom o salir del mapa quedaba pegado en la última calle. Se borra en esos casos.
+  const [hover, setHover] = useState(null);
+  const onHover = useCallback((info) => {
+    const t = info.object ? tooltip(info) : null;
+    setHover(t ? { x: info.x, y: info.y, html: t.html } : null);
+  }, []);
+  const clearHover = useCallback(() => setHover(null), []);
+  const onInteractionStateChange = useCallback(
+    ({ isDragging, isPanning, isZooming, isRotating }) => {
+      if (isDragging || isPanning || isZooming || isRotating) setHover(null);
+    },
+    [],
+  );
   const onPointerDown = useCallback((e) => {
     downAt.current = [e.clientX, e.clientY];
   }, []);
@@ -591,17 +606,26 @@ export default function MapView({
     : { initialViewState };
 
   return (
-    <div className="map-frame" onPointerDown={onPointerDown} onClick={onContainerClick}>
+    <div className="map-frame" onPointerDown={onPointerDown} onClick={onContainerClick} onPointerLeave={clearHover} onWheel={clearHover}>
       <DeckGL
         ref={deckRef}
         {...view}
         controller={controller}
         layers={layers}
-        getTooltip={tooltip}
+        onHover={onHover}
+        onDragStart={clearHover}
+        onInteractionStateChange={onInteractionStateChange}
         getCursor={getCursor}
       >
         <Map mapStyle={MAP_STYLE} reuseMaps attributionControl={{ compact: true }} />
       </DeckGL>
+      {hover && (
+        <div
+          className="map-tip map-tip--float"
+          style={{ left: hover.x + 12, top: hover.y + 12 }}
+          dangerouslySetInnerHTML={{ __html: hover.html }}
+        />
+      )}
     </div>
   );
 }
