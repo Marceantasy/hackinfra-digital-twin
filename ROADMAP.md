@@ -154,7 +154,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E5. Ruta con borde de color, sin tapar la congestión** · ✅ **Mario** (agente) · PR #53 (también anima la base con los tiempos reales por cuadra, `edge_times`). La ruta de la emergencia se dibuja con una línea blanca que cubre el color de ocupación de la avenida; pasa a un borde de color a los lados (`app/src/map/MapView.jsx`). **Criterio:** con la avenida congestionada se ve el rojo de la calle bajo la ruta.
 
-- [ ] **E6. Script para precalentar la caché del agente** · 🔒 **Mario** (agente) · desde 06:34 · rama `mario/precalentar-agente`. `scripts/precalentar_agente.py`: reinicia y pausa la simulación y mide con `agente_ruteo` los viajes de los escenarios de un clic. **Criterio:** una segunda corrida sale de la caché (segundos).
+- [x] **E6. Script para precalentar la caché del agente** · ✅ **Mario** (agente) · PR #54 (pendiente menor: avisar que deja la simulación en pausa y capturar errores por viaje). `scripts/precalentar_agente.py`: reinicia y pausa la simulación y mide con `agente_ruteo` los viajes de los escenarios de un clic. **Criterio:** una segunda corrida sale de la caché (segundos).
 
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
