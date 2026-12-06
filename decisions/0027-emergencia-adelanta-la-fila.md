@@ -1,4 +1,4 @@
-# 0026: La emergencia con la prioridad pasa al frente de la fila de su acceso
+# 0027: La emergencia con la prioridad pasa al frente de la fila de su acceso
 
 - **Fecha / hora:** dom 6 dic
 - **Estado:** Propuesta
@@ -38,7 +38,7 @@ Barrido `python -m sim.sweep --demands 1.0 --seeds 1-6` (red real, 24 corridas p
 `ruteo` (sin prioridad) no cambia: 52,0 s en ambos.
 
 ## Consecuencias
-- Las cifras de la ficha con `anticipada_ruteo` mejoran; hay que regenerarlas con este motor (decisión 0025 para la referencia).
+- Las cifras de la ficha con `anticipada_ruteo` mejoran; hay que regenerarlas con este motor (decisión 0026 para la referencia).
 - Aplica a toda estrategia con prioridad semafórica, no solo a la anticipada.
 - Limitación: la fila se reordena al instante; el dibujo (`SmoothFrames`) puede mostrar un salto de la ambulancia al frente.
 - Pruebas: `tests/test_adelanta_fila.py`; se actualizó `test_prioridad.py::test_fila_delante_de_la_emergencia_tambien_avanza`

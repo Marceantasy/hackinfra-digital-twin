@@ -49,10 +49,10 @@ SAT_HEADWAY_S = 2.0  # por pista
 STOP_MIN_S = 2.0
 GIVE_WAY_RETRY_S = 1.0
 PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
-# Decisión 0026: la emergencia que tiene la prioridad del cruce pasa al frente de la fila de su acceso (los autos se abren).
+# Decisión 0027: la emergencia que tiene la prioridad del cruce pasa al frente de la fila de su acceso (los autos se abren).
 # Sin esto, una ambulancia con verde a su favor espera a que salgan los autos de adelante (FIFO). Apagar para reproducir lo anterior.
 EMERGENCY_OVERTAKES_QUEUE = True
-YIELD_HOLD_MAX_S = 30.0  # SUPUESTO (0026): el verde forzado se sostiene como mucho esto para que salgan los autos que la emergencia adelantó
+YIELD_HOLD_MAX_S = 30.0  # SUPUESTO (0027): el verde forzado se sostiene como mucho esto para que salgan los autos que la emergencia adelantó
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
 DOSE_MAX_S = 90.0  # SUPUESTO: duración máxima de un corte total (una vez por emergencia y movimiento)
@@ -257,7 +257,7 @@ class Simulation:
         # prioridad semafórica activa: nodo -> (arco con verde forzado, inicio del verde, id del vehículo)
         self.preempt: dict[str, tuple[str, float, str]] = {}
         self._preempt_waiters: dict[str, set[str]] = {}
-        self._yielded: dict[str, list[str]] = {}  # 0026: emergencia -> autos de la fila que adelantó
+        self._yielded: dict[str, list[str]] = {}  # 0027: emergencia -> autos de la fila que adelantó
         # emergencias que esperan la prioridad de un cruce ocupado por otra (decisión 0022): nodo -> [(id, índice en la ruta)]
         self._prio_wait: dict[str, list[tuple[str, int]]] = {}
         self.preempt_log: list[tuple[str, float, float]] = []  # (nodo, inicio, fin) para métricas
@@ -611,7 +611,7 @@ class Simulation:
         return None
 
     def _promote(self, veh: Vehicle, eid: str) -> None:
-        """Decisión 0026: `veh`, dueña de la prioridad del cruce al final de `eid`, pasa al frente de la fila de ese acceso,
+        """Decisión 0027: `veh`, dueña de la prioridad del cruce al final de `eid`, pasa al frente de la fila de ese acceso,
         detrás de las emergencias que ya iban adelante (una no adelanta a otra: decisión 0022, A2)."""
         if not EMERGENCY_OVERTAKES_QUEUE or not veh.priority or not veh.queued or veh.t_end is not None:
             return
@@ -632,7 +632,7 @@ class Simulation:
         self._push(max(self.t, edge.next_free_t), "try", (eid,))
 
     def _hand_over_green(self, edge: Edge, veh: Vehicle) -> bool:
-        """0026: la emergencia cruzó, pero los autos que adelantó siguen en la fila de este acceso: el verde forzado pasa a
+        """0027: la emergencia cruzó, pero los autos que adelantó siguen en la fila de este acceso: el verde forzado pasa a
         nombre del último de ellos (se suelta cuando cruza, o a los `YIELD_HOLD_MAX_S`) para que salgan igual que antes."""
         left = [c for c in self._yielded.pop(veh.id, []) if c in edge.queue]
         if not left:

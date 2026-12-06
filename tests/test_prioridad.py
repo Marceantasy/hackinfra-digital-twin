@@ -38,7 +38,7 @@ def test_sin_prioridad_espera_el_rojo():
 
 
 def test_fila_delante_de_la_emergencia_tambien_avanza():
-    """Decisión 0026: la emergencia puede pasar al frente de la fila, pero la fila sale igual con el verde forzado."""
+    """Decisión 0027: la emergencia puede pasar al frente de la fila, pero la fila sale igual con el verde forzado."""
     sim = Simulation(_cross(), {"n1": _sig()})
     cars = [sim.add_vehicle(["a", "b"], t=0) for _ in range(5)]
     sim.run(15)  # los autos esperan el rojo en la línea

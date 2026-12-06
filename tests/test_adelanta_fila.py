@@ -1,4 +1,4 @@
-"""Decisión 0026: la emergencia con la prioridad del cruce pasa al frente de la fila de su acceso."""
+"""Decisión 0027: la emergencia con la prioridad del cruce pasa al frente de la fila de su acceso."""
 import sim.engine as eng
 from sim.engine import Edge, Signal, Simulation
 
@@ -58,7 +58,7 @@ def test_una_emergencia_no_adelanta_a_otra_de_su_misma_cuadra():
 
 
 def test_los_autos_adelantados_no_pierden_el_verde_forzado():
-    """Al cruzar la ambulancia, el verde pasa a los autos que adelantó: no esperan un ciclo entero (0026)."""
+    """Al cruzar la ambulancia, el verde pasa a los autos que adelantó: no esperan un ciclo entero (0027)."""
     sim, amb, autos = _correr(True)
     t_amb = _cruza(sim, amb, "a")
     ultimo = max(_cruza(sim, a, "a") for a in autos)
