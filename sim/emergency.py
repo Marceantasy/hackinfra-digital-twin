@@ -10,7 +10,7 @@
 
 Estrategias:
 - `base`: ruta estática, la emergencia espera como cualquier auto (escenario actual).
-- `base_rojo` (decisión 0028): la base realista. Ruta estática; en rojo la emergencia pasa al frente de la fila, espera
+- `base_rojo` (decisión 0028): la base realista, como un GPS con tráfico (ruta A* con colas, sin prioridad); en rojo la emergencia pasa al frente de la fila, espera
   `RED_RUN_S` en la línea (o hasta el verde, si llega antes) y cruza. No fuerza el verde ni detiene a los demás.
 - `prioridad`: misma ruta estática + prioridad semafórica. Al entrar a un acceso con semáforo,
   ese acceso recibe verde (tras 4 s de despeje si estaba en rojo), los demás quedan en rojo y,
@@ -51,7 +51,7 @@ VEHICLE_TYPES: dict[str, dict] = {
 STRATEGIES_READY = ("base", "base_rojo", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
                     "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                     "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill")
-SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
+SMART_ROUTE = ("base_rojo", "ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill",
                "anticipada_ruteo_spill")  # eligen la ruta con A* y colas
 REPLAN = ("ruteo_replan", "ruteo_prioridad_replan", "adaptativo_ruteo_replan")  # además la recalculan en el camino
@@ -194,7 +194,7 @@ def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest:
     if strategy in SMART_ROUTE:
         sw = SIGNAL_WAIT_PRIORITY if strategy in PRIORITY else 1.0
         route = astar_route(sim, net, origin, dest, signal_wait=sw)
-        if route and ASTAR_MARGIN > 0:
+        if route and ASTAR_MARGIN > 0 and strategy in PRIORITY:
             fixed = router.route(origin, dest)
             if fixed and fixed != route:
                 c_fixed = sum(dynamic_cost(sim, e, sw) for e in fixed)
