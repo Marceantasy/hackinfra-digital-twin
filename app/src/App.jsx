@@ -42,7 +42,7 @@ export default function App() {
         {compare ? (
           <CompareStage sim={sim} trip={trip} progress={progress} baseProgress={baseProgress} fleet={fleet} />
         ) : (
-          <MapView fleet={fleet} network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} coverage={coverage} />
+          <MapView fleet={fleet} network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} coverage={coverage} shiftMarks={shift.marks} />
         )}
         {trip.picking && (
           <p className="stage__hint" role="status">

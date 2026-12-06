@@ -86,20 +86,18 @@ class TripRequest(BaseModel):
 
 
 # ── Turno de llamadas SAMU (F2, docs/handoff-funcionalidades.md, decisión 0025) ──────────────────────────────
-SHIFT_THRESHOLD_S = 240.0  # SUPUESTO (0025): tramo de viaje urbano ≤ 4 min, la mitad del presupuesto de 8 min del SAMU
-SHIFT_MIN_DIST_M = 500.0  # destinos al azar a al menos esta distancia de la base
-SHIFT_BASES = [  # research/bases-emergencia.md (OSM)
-    ("Hospital de Carabineros", -33.44987, -70.60895, "ambulancia"),
-    ("1.ª Cía. Bomberos de Ñuñoa", -33.45266, -70.60860, "bomberos"),
-    ("2.ª Cía. Bomberos de Ñuñoa", -33.45264, -70.60892, "bomberos"),
-    ("5.ª Cía. Bomberos de Ñuñoa", -33.46269, -70.60567, "bomberos"),
-]
+SHIFT_THRESHOLD_S = 240.0  # SUPUESTO (0025): tramo de ida urbano ≤ 4 min, la mitad del presupuesto de 8 min del SAMU
+SHIFT_MIN_DIST_M = 500.0  # lugares de las llamadas a al menos esta distancia del hospital
+SHIFT_ON_SCENE_S = 60.0  # SUPUESTO (0025): atención en el lugar, acortada para la demo (en la realidad son ~10–15 min)
+# Las ambulancias salen del único hospital dentro del área y vuelven a él con el paciente (research/bases-emergencia.md,
+# OSM: no hay bases SAMU ni otras clínicas a menos de ~250 m de la red).
+SHIFT_HOSPITAL = ("Hospital de Carabineros", -33.44987, -70.60895)
 
 
 class CallsStart(BaseModel):
-    rate_per_h: float = Field(12.0, gt=0, le=30)  # cada despacho detiene el reloj ~0,3 s: con más de 30/h se nota
+    rate_per_h: float = Field(12.0, gt=0, le=30)  # cada tramo detiene el reloj ~0,3 s: con más de 30/h se nota
     strategy: Strategy = "anticipada_ruteo"  # decisión 0023: el mejor método; agente_ruteo con la caché vacía frena el reloj
-    mix: dict[VehicleType, float] = {"ambulancia": 0.7, "bomberos": 0.3}
+    mix: dict[VehicleType, float] | None = None  # obsoleto: el turno SAMU es solo de ambulancias (se ignora)
     seed: int = 7
 
 
@@ -109,15 +107,16 @@ def _dist_m(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 class CallShift:
-    """Llamadas que aparecen solas (Poisson) desde las bases reales hacia destinos al azar del área.
-    Usa su propio generador aleatorio (no `sim.rng`), así no altera el tráfico de fondo ni la reproducibilidad."""
+    """Llamadas SAMU que aparecen solas (Poisson). Cada una es una ambulancia que sale del hospital, va al lugar de la
+    llamada (un cruce al azar del área), atiende `SHIFT_ON_SCENE_S` y vuelve al hospital con el paciente. Los dos
+    tramos van con baliza y se miden también sin prioridad. Usa su propio generador aleatorio (no `sim.rng`)."""
 
     def __init__(self) -> None:
         self.gen = 0
         self.reset()
 
     def reset(self) -> None:
-        self.gen += 1  # las llamadas en curso de un turno anterior se descartan al terminar
+        self.gen += 1  # los tramos en curso de un turno anterior se descartan al terminar
         self.running = False
         self.params: CallsStart | None = None
         self.rng: random.Random | None = None
@@ -125,50 +124,71 @@ class CallShift:
         self.last_t: float | None = None
         self.shift_id: str | None = None
         self.n_called = 0
-        self.records: list[dict] = []
+        self.calls: dict[int, dict] = {}
         self.failed = 0
+        self.hospital: dict | None = None
         # Reloj propio del turno: el ciclo punta + valle reinicia `sim.t` cada 2 h, así que todo se guarda en
         # tiempo del turno (`sim.t + offset`), que nunca retrocede. `epoch` cuenta esos reinicios.
         self.offset = 0.0
         self.epoch = 0
 
-    def start(self, params: CallsStart, t: float) -> None:
+    def start(self, params: CallsStart, t: float, net=None) -> None:
         self.reset()
         self.running, self.params, self.rng = True, params, random.Random(params.seed)
         self.shift_id = f"{time.time():.0f}-{self.gen}"  # único aunque la API se reinicie (lo usa el contador F4)
         self.next_t, self.last_t = t + self._gap(), t
+        if net is not None:
+            self._locate_hospital(net)
+
+    def _locate_hospital(self, net) -> None:
+        label, lat, lon = SHIFT_HOSPITAL
+        node = net.nearest_node(lat, lon)
+        x, y = net.node_xy[node]
+        self.hospital = {"label": label, "node": node, "pos": (y, x), "lat": lat, "lon": lon}
 
     def _gap(self) -> float:
         return self.rng.expovariate(self.params.rate_per_h / 3600.0)
 
+    def now(self, t: float) -> float:
+        return t + self.offset
+
     def tick(self, t: float, net) -> list[dict]:
-        """Llamadas que tocan hasta el instante `t` (se llama desde el bucle en vivo, con el candado)."""
+        """Tramos que tocan hasta el instante `t`: llamadas nuevas (ida) y vueltas al hospital de las ambulancias que
+        ya terminaron de atender. Se llama desde el bucle en vivo, con el candado."""
         if not self.running:
             return []
+        if self.hospital is None:
+            self._locate_hospital(net)
         if self.sync(t):
             self.next_t = t + self._gap()
         out = []
         while t >= self.next_t:
             out.append(self._make_call(self.next_t, net))
             self.next_t += self._gap()
+        now = self.now(t)
+        for c in self.calls.values():
+            if c["ida"] and not c["vuelta_sent"] and not c["interrupted"] and now >= c["ida"]["t_arrive"] + SHIFT_ON_SCENE_S:
+                c["vuelta_sent"] = True
+                out.append({"gen": self.gen, "epoch": self.epoch, "n": c["n"], "leg": "vuelta", "vehicle_type": "ambulancia",
+                            "origin": c["dest"], "dest": self.hospital["pos"]})
         return out
 
     def sync(self, t: float) -> bool:
-        """Detecta que la simulación se reinició (el reloj retrocedió) y corre el desfase. True si se reinició."""
+        """Detecta que la simulación se reinició (el reloj retrocedió) y corre el desfase. True si se reinició. Las
+        llamadas a medio camino quedan interrumpidas: su ambulancia ya no está en la nueva simulación."""
         restarted = self.last_t is not None and t < self.last_t
         if restarted:
             self.offset += self.last_t - t
             self.epoch += 1
+            for c in self.calls.values():
+                if not c["vuelta"]:
+                    c["interrupted"] = True
         self.last_t = t
         return restarted
 
     def _make_call(self, t_call: float, net) -> dict:
-        p_amb = self.params.mix.get("ambulancia", 0.0) / max(1e-9, sum(self.params.mix.values()))
-        vtype = "ambulancia" if self.rng.random() < p_amb else "bomberos"
-        bases = [b for b in SHIFT_BASES if b[3] == vtype] or SHIFT_BASES
-        label, lat, lon, _ = self.rng.choice(bases)
-        o_node = net.nearest_node(lat, lon)
-        o_xy = net.node_xy[o_node]
+        h = self.hospital
+        o_xy = net.node_xy[h["node"]]
         nodes = sorted(net.node_xy)
         dest = None
         for _ in range(60):
@@ -180,31 +200,87 @@ class CallShift:
             dest = max(nodes, key=lambda n: _dist_m(net.node_xy[n], o_xy))
         d_xy = net.node_xy[dest]
         self.n_called += 1
-        return {"gen": self.gen, "epoch": self.epoch, "n": self.n_called, "t_call": round(t_call + self.offset, 1), "vehicle_type": vtype,
-                "origin_label": label, "origin": (o_xy[1], o_xy[0]), "dest": (d_xy[1], d_xy[0]), "dest_node": dest}
+        n = self.n_called
+        self.calls[n] = {"n": n, "t_call": round(self.now(t_call), 1), "dest": (d_xy[1], d_xy[0]), "dest_node": dest,
+                         "ida": None, "vuelta": None, "vuelta_sent": False, "interrupted": False, "failed": False}
+        return {"gen": self.gen, "epoch": self.epoch, "n": n, "leg": "ida", "vehicle_type": "ambulancia",
+                "origin": h["pos"], "dest": (d_xy[1], d_xy[0])}
+
+    def record(self, call: dict, base: dict, chosen: dict) -> None:
+        c = self.calls.get(call["n"])
+        if c is None or c["interrupted"]:
+            return
+        c[call["leg"]] = {"vehicle_id": chosen["vehicle_id"], "t_arrive": self.now(chosen["t_start"] + chosen["t_real_s"]),
+                          "travel_s": chosen["t_real_s"], "delay_s": chosen["delay_s"],
+                          "base_travel_s": base["t_real_s"], "base_delay_s": base["delay_s"]}
+
+    def fail(self, call: dict) -> None:
+        self.failed += 1
+        c = self.calls.get(call["n"])
+        if c is not None:
+            c["failed"] = True
+
+    def _phase(self, c: dict, now: float) -> str:
+        if c["failed"]:
+            return "sin_ruta"
+        if c["interrupted"]:
+            return "interrumpida"
+        if not c["ida"] or now < c["ida"]["t_arrive"]:
+            return "ida"
+        if not c["vuelta"]:
+            return "en_lugar"
+        if now < c["vuelta"]["t_arrive"]:
+            return "vuelta"
+        return "en_hospital"
 
     def stats(self, t: float) -> dict:
         if self.running:
             self.sync(t)
-        t = t + self.offset  # tiempo del turno
-        arrived = [r for r in self.records if r["t_arrive"] <= t]
+        now = self.now(t)
+        calls = sorted(self.calls.values(), key=lambda c: -c["n"])
+        ida_ok = [c for c in calls if c["ida"] and now >= c["ida"]["t_arrive"]]
+        done = [c for c in calls if c["vuelta"] and now >= c["vuelta"]["t_arrive"]]
 
-        def agg(travel_key: str, delay_key: str) -> dict:
-            if not arrived:
-                return {"pct_under": None, "mean_delay_s": None, "p90_travel_s": None}
-            tr = sorted(r[travel_key] for r in arrived)
-            return {"pct_under": round(100 * sum(x <= SHIFT_THRESHOLD_S for x in tr) / len(tr), 1),
-                    "mean_delay_s": round(sum(r[delay_key] for r in arrived) / len(arrived), 1),
-                    "p90_travel_s": round(tr[min(len(tr) - 1, int(math.ceil(0.9 * len(tr))) - 1)], 1)}
+        def total(c: dict, base: bool) -> float:
+            if base:  # la misma ambulancia sin prioridad: su ida + atención + su vuelta
+                return c["ida"]["base_travel_s"] + SHIFT_ON_SCENE_S + c["vuelta"]["base_travel_s"]
+            return c["vuelta"]["t_arrive"] - c["t_call"]
 
-        recent = sorted(self.records, key=lambda r: -r["t_call"])[:8]
+        def delay(c: dict, base: bool) -> float:
+            k = "base_delay_s" if base else "delay_s"
+            return c["ida"][k] + c["vuelta"][k]
+
+        def agg(base: bool) -> dict:
+            k = "base_travel_s" if base else "travel_s"
+            out = {"pct_under": None, "p90_travel_s": None, "mean_delay_s": None, "mean_total_s": None}
+            if ida_ok:
+                tr = sorted(c["ida"][k] for c in ida_ok)
+                out["pct_under"] = round(100 * sum(x <= SHIFT_THRESHOLD_S for x in tr) / len(tr), 1)
+                out["p90_travel_s"] = round(tr[min(len(tr) - 1, int(math.ceil(0.9 * len(tr))) - 1)], 1)
+            if done:
+                out["mean_delay_s"] = round(sum(delay(c, base) for c in done) / len(done), 1)
+                out["mean_total_s"] = round(sum(total(c, base) for c in done) / len(done), 1)
+            return out
+
+        def row(c: dict) -> dict:
+            ida, vu = c["ida"] or {}, c["vuelta"] or {}
+            fin = c in done
+            return {"n": c["n"], "vehicle_id": ida.get("vehicle_id"), "phase": self._phase(c, now), "t_call": c["t_call"],
+                    "dest": c["dest"], "dest_node": c["dest_node"],
+                    "ida_s": ida.get("travel_s"), "base_ida_s": ida.get("base_travel_s"),
+                    "vuelta_s": vu.get("travel_s"), "base_vuelta_s": vu.get("base_travel_s"),
+                    "total_s": round(total(c, False), 1) if fin else None,
+                    "base_total_s": round(total(c, True), 1) if fin else None,
+                    "delay_s": round(delay(c, False), 1) if fin else None,
+                    "base_delay_s": round(delay(c, True), 1) if fin else None,
+                    "arrived": fin}
+
         return {"running": self.running, "shift_id": self.shift_id, "strategy": self.params.strategy if self.params else None,
                 "rate_per_h": self.params.rate_per_h if self.params else None, "threshold_s": SHIFT_THRESHOLD_S,
-                "n_called": self.n_called, "n_measured": len(self.records), "n_arrived": len(arrived), "failed": self.failed,
-                "chosen": agg("travel_s", "delay_s"), "base": agg("base_travel_s", "base_delay_s"),
-                "recent": [{**{k: r[k] for k in ("vehicle_id", "vehicle_type", "origin", "dest_node", "t_call",
-                                                  "travel_s", "delay_s", "base_travel_s", "base_delay_s")},
-                            "arrived": r["t_arrive"] <= t} for r in recent]}
+                "on_scene_s": SHIFT_ON_SCENE_S,
+                "hospital": {"label": self.hospital["label"], "pos": self.hospital["pos"]} if self.hospital else None,
+                "n_called": self.n_called, "n_measured": sum(1 for c in calls if c["ida"]), "n_arrived": len(done),
+                "failed": self.failed, "chosen": agg(False), "base": agg(True), "recent": [row(c) for c in calls[:8]]}
 
 
 class SimManager:
@@ -295,8 +371,8 @@ class SimManager:
             self._pending_calls.clear()
 
     async def run_call(self, call: dict) -> None:
-        """Despacha una llamada por el mismo camino que POST /trip: la base sin inyectar y después la estrategia
-        (inyectada), las dos desde el mismo estado. Si el turno cambió mientras tanto, se descarta."""
+        """Mide un tramo del turno (ida o vuelta) por el mismo camino que POST /trip: la base sin inyectar y después la
+        estrategia (inyectada), una tras otra. Si el turno cambió o la simulación se reinició mientras tanto, se descarta."""
         with self._lock:
             self.shift.sync(self.sc.sim.t)
             if call["gen"] != self.shift.gen or call["epoch"] != self.shift.epoch:
@@ -312,20 +388,15 @@ class SimManager:
         except (TripError, NotImplementedError):
             with self._lock:
                 if call["gen"] == self.shift.gen:
-                    self.shift.failed += 1
+                    self.shift.fail(call)
             return
         with self._lock:
             sh = self.shift
             sh.sync(self.sc.sim.t)
-            # turno detenido, o la simulación se reinició entre la llamada y la medición: no se mezclan relojes
+            # turno detenido, o la simulación se reinició entre el pedido y la medición: no se mezclan relojes
             if call["gen"] != sh.gen or call["epoch"] != sh.epoch:
                 return
-            sh.records.append({
-                "vehicle_id": chosen["vehicle_id"], "vehicle_type": call["vehicle_type"], "origin": call["origin_label"],
-                "dest_node": chosen["dest_node"], "t_call": call["t_call"],
-                "t_arrive": chosen["t_start"] + chosen["t_real_s"] + sh.offset,
-                "travel_s": chosen["t_real_s"], "delay_s": chosen["delay_s"],
-                "base_travel_s": base["t_real_s"], "base_delay_s": base["delay_s"]})
+            sh.record(call, base, chosen)
 
     def launch_call(self, call: dict) -> None:
         task = asyncio.create_task(self.run_call(call))
@@ -468,7 +539,7 @@ def sim_start(req: SimStart):
 @app.post("/calls/start")
 def calls_start(req: CallsStart):
     with mgr._lock:
-        mgr.shift.start(req, mgr.sc.sim.t)
+        mgr.shift.start(req, mgr.sc.sim.t, mgr.sc.net)
         mgr._pending_calls.clear()
     return mgr.calls_stats()
 

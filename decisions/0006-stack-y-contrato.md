@@ -61,3 +61,8 @@ Desde H1 hay mocks de estos archivos en `data/mock/`, para que el motor, los dat
 - `GET /calls/stats` → `{running, shift_id, strategy, rate_per_h, threshold_s, n_called, n_measured, n_arrived, failed, chosen: {pct_under, mean_delay_s, p90_travel_s}, base: {...}, recent: [{vehicle_id, vehicle_type, origin, dest_node, t_call, travel_s, delay_s, base_travel_s, base_delay_s, arrived}]}`.
 - `POST /sim/start` (el slider) detiene y limpia el turno; el reinicio automático del ciclo no lo hace. Umbral: decisión 0025.
 
+**Turno SAMU con ida y vuelta (6 dic, ~08:00; cambia `GET /calls/stats`, su único consumidor es el panel del frontend):**
+- **Agrega:** `on_scene_s`, `hospital: {label, pos: [lat, lon]}`; en `chosen` y `base`, `mean_total_s` (llamada → hospital).
+- **`recent[]` pasa a ser una fila por llamada:** `{n, vehicle_id, phase: ida|en_lugar|vuelta|en_hospital|interrumpida|sin_ruta, t_call, dest: [lat, lon], dest_node, ida_s, base_ida_s, vuelta_s, base_vuelta_s, total_s, base_total_s, delay_s, base_delay_s, arrived}`. `arrived` significa que ya llegó de vuelta al hospital, y `delay_s` suma los dos tramos.
+- `mix` de `POST /calls/start` es obsoleto (solo ambulancias). Ver la enmienda de la 0025.
+

@@ -119,7 +119,7 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
       <Dispatch trip={trip} ready={Boolean(network)} offline={mode === 'mock'} />
 
       <Fleet fleet={fleet} />
-      {shift && <Shift shift={shift} />}
+      {shift && <Shift shift={shift} network={network} />}
       {coverage && <Coverage coverage={coverage} />}
 
       {cases && <CaseButtons cases={cases} live={mode === 'live'} />}

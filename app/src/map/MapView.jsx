@@ -147,6 +147,7 @@ export default function MapView({
   hideVehicleIds = null,
   noPreempt = false,
   coverage = null,
+  shiftMarks = null,
 }) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
@@ -615,6 +616,81 @@ export default function MapView({
         fontSettings: { sdf: true },
       }),
     );
+  }
+
+  // Turno SAMU: el hospital (H) y el lugar de cada llamada en curso.
+  if (shiftMarks) {
+    const calls = shiftMarks.calls;
+    layers.push(
+      new ScatterplotLayer({
+        id: 'samu-hospital',
+        data: [shiftMarks.hospital],
+        getPosition: (d) => d.position,
+        getRadius: 11,
+        radiusUnits: 'pixels',
+        getFillColor: [250, 247, 240, 255],
+        stroked: true,
+        getLineColor: [...FRENO, 255],
+        getLineWidth: 3,
+        lineWidthUnits: 'pixels',
+      }),
+      new TextLayer({
+        id: 'samu-hospital-h',
+        data: [shiftMarks.hospital],
+        getPosition: (d) => d.position,
+        getText: () => 'H',
+        getSize: 14,
+        getColor: [...FRENO, 255],
+        fontFamily: 'Barlow, sans-serif',
+        fontWeight: 800,
+      }),
+      new TextLayer({
+        id: 'samu-hospital-txt',
+        data: [shiftMarks.hospital],
+        getPosition: (d) => d.position,
+        getText: (d) => d.label,
+        getSize: 12,
+        getColor: [250, 247, 240, 255],
+        getPixelOffset: [0, -22],
+        fontFamily: 'Barlow, sans-serif',
+        fontWeight: 700,
+        characterSet: 'auto',
+        background: true,
+        getBackgroundColor: [25, 24, 22, 235],
+        backgroundPadding: [5, 2],
+      }),
+    );
+    if (calls.length)
+      layers.push(
+        new ScatterplotLayer({
+          id: 'samu-llamadas',
+          data: calls,
+          getPosition: (d) => d.position,
+          getRadius: 8,
+          radiusUnits: 'pixels',
+          getFillColor: (d) => (d.phase === 'en_lugar' ? [...FRENO, 255] : [...FRENO, 150]),
+          stroked: true,
+          getLineColor: INK,
+          getLineWidth: 2,
+          lineWidthUnits: 'pixels',
+          updateTriggers: { getFillColor: calls.map((c) => c.phase).join() },
+        }),
+        new TextLayer({
+          id: 'samu-llamadas-txt',
+          data: calls,
+          getPosition: (d) => d.position,
+          getText: (d) => `Llamada ${d.n}`,
+          getSize: 12,
+          getColor: [250, 247, 240, 255],
+          getPixelOffset: [0, -20],
+          fontFamily: 'Barlow, sans-serif',
+          fontWeight: 700,
+          characterSet: 'auto',
+          background: true,
+          getBackgroundColor: [...FRENO, 235],
+          backgroundPadding: [5, 2],
+        }),
+      );
   }
 
   if (!initialViewState) return <div className="map-empty" />;
