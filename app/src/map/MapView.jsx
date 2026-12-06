@@ -320,8 +320,7 @@ export default function MapView({
     [fleet, hideVehicleIds],
   );
   const fleetById = useMemo(() => new globalThis.Map(fleetItems.map((f) => [f.id, f])), [fleetItems]);
-  const fleetRoutes = fleetItems.filter((f) => f.route_coords?.length > 1);
-  // Etiqueta al lado de cada emergencia en la red ("Amb 1"), con el color de su ruta.
+  // Etiqueta al lado de cada emergencia en la red ("Amb 1"), con el color de la emergencia.
   const fleetLabels = useMemo(
     () =>
       specials
@@ -406,18 +405,6 @@ export default function MapView({
         getOffset: (d) => (d.edge.twoWay ? 0.6 : 0),
         updateTriggers: { getColor: [coverage?.times, coverage?.thresholds] },
         transitions: { getColor: 400 },
-      }),
-    // Las rutas de la flota van DEBAJO del flujo: así los vehículos se siguen viendo encima.
-    fleetRoutes.length > 0 &&
-      new PathLayer({
-        id: 'flota-rutas',
-        data: fleetRoutes,
-        getPath: (f) => f.route_coords,
-        getColor: (f) => [...f.color, 130],
-        getWidth: 6,
-        widthUnits: 'pixels',
-        capRounded: true,
-        jointRounded: true,
       }),
     new PathLayer({
       id: 'flujo',
