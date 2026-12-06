@@ -206,7 +206,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados por estrategia, costos, permisos e incentivos → `docs/ficha.md`
 - [ ] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa
 - [ ] Post público con video o GIF de la demo
-- [ ] Hoja de resultados de la `anticipada` (HTML) para tener a mano en el pitch → `docs/pitch-anticipada.html` · 🔒 **Mario** (agente) · desde 08:30 · rama `mario/pitch-anticipada`
+- [x] Hoja de resultados de la `anticipada` (HTML) para tener a mano en el pitch → `docs/pitch-anticipada.html` · ✅ **Mario** (agente) · 08:55 · PR #71
 - [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
 - [ ] Casos de prueba que muestran los beneficios de la `anticipada` (fila en la ruta, salida llena, ruta obligada, control sin fila, costo en transversales, límite) → `tests/test_anticipada_casos.py` y `research/anticipada-casos.md` · 🔒 **Mario** (agente) · desde 07:36 · rama `mario/anticipada-casos`
 
