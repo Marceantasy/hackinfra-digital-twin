@@ -4,10 +4,9 @@
 
 - **Persona:** Luis sufre un paro cardíaco en Ñuñoa. Es **ilustrativo** (no es un caso real): no encontramos en la prensa chilena
   un caso documentado de una muerte atribuida a una ambulancia atrapada en el tránsito, y no lo inventamos.
-- **Gancho:** el estudio de las maratones de EE.UU. ([Jena et al., NEJM 2017](https://pubmed.ncbi.nlm.nih.gov/28402772/);
-  [Harvard Medical School](https://hms.harvard.edu/news/marathon-risk-non-runners)). En 11 ciudades, los días de maratón, con
-  calles cortadas, el traslado en ambulancia de pacientes con infarto o paro fue 4,4 min más lento (+32 %) y la mortalidad a
-  30 días subió de 24,9 % a 28,2 %: unas 3 muertes más por cada 100. Es observacional (asociación, no causa probada).
+- **Gancho:** la meta del SAMU es llegar antes de 8 min en casos de riesgo vital ([DIPRES](https://www.dipres.gob.cl/597/articles-323652_doc_pdf.pdf));
+  el promedio medido en la RM en 2025 es de 16,2 min ([U. de Chile](https://www.uchile.cl/noticias/209735/matematicas-que-salvan-vidas)).
+  Ambos en `research/problema.md`. Ese tiempo incluye despacho y disponibilidad de ambulancias, no solo el tráfico.
 - **Cada minuto en un paro** resta 7 a 10 % de supervivencia ([Rev. Chilena de Medicina de Urgencia](https://rcem.uchile.cl/index.php/rcem/article/download/72589/74634), en `research/problema.md`).
 - **Cifras:** todas salen de [`docs/cifras.md`](../docs/cifras.md) (red completa de Irarrázaval, 12 viajes por celda, mismo
   tráfico para cada estrategia), en **tiempo total de viaje**, tras la corrección de la PR #77.
@@ -17,12 +16,12 @@
 
 ## A. Guion con tiempos
 
-**Total: 483 palabras ≈ 3:43 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:58. Lo que va entre corchetes es una acción, no se dice.
+**Total: 482 palabras ≈ 3:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:57. Lo que va entre corchetes es una acción, no se dice.
 
-### 1. Problema · 30 s · 67 palabras
+### 1. Problema · 30 s · 69 palabras
 
-En once ciudades de Estados Unidos, los días de maratón cortan calles. La ambulancia tarda cuatro minutos más en llegar al
-hospital. Y de cada cien infartos, mueren tres más. No cambió el médico. Cambió el tráfico.
+En Santiago, la meta del SAMU es llegar en ocho minutos. El promedio medido es de dieciséis: el doble. Y en un paro
+cardíaco, cada minuto sin reanimación resta entre siete y diez por ciento de probabilidad de sobrevivir.
 
 Ahora piensen en Luis. Paro cardíaco en Ñuñoa, seis de la tarde. La ambulancia viene por Irarrázaval. En cada rojo, el chofer
 elige: esperar, o cruzar y arriesgar un choque.
@@ -79,13 +78,13 @@ Segundo, calibrar con conteos reales y probar un corredor piloto.
 
 Y tercero, pasar de un viaje a un turno completo: cuántas llamadas del SAMU llegan dentro de la meta de ocho minutos.
 
-### 5. La frase otra vez · 15 s · 41 palabras
+### 5. La frase otra vez · 15 s · 38 palabras
 
-En un paro, cada minuto le quita a Luis hasta un diez por ciento de probabilidad de vivir.
+La meta son ocho minutos. Y cada semáforo que la ambulancia no frena, la acerca.
 
 La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.
 
-Somos Marcelo, Conso y Mario.
+Somos Marcelo, Agustín y Mario.
 
 ---
 
@@ -93,11 +92,11 @@ Somos Marcelo, Conso y Mario.
 
 Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y referencias) va abajo, en gris.
 
-### Slide 1 · Calles lentas
-- **Texto:** «Calles cortadas: 4 minutos más, 3 muertes más de cada 100.» Abajo, chico: *Jena et al., NEJM 2017 · 11 ciudades de
-  EE.UU. · pacientes con infarto o paro*.
-- **Visual:** dos barras de mortalidad a 30 días: «Día normal: 24,9 %» y «Día de maratón: 28,2 %».
-- **Digo:** el estudio contado como historia (sección 1, primer párrafo), sin leer las cifras de la slide.
+### Slide 1 · La meta y la realidad
+- **Texto:** «La meta: 8 minutos. La realidad: 16.» Abajo, chico: *SAMU, Región Metropolitana · meta DIPRES · promedio medido,
+  U. de Chile, 2025*.
+- **Visual:** dos barras horizontales: «Meta: 8 min» (corta) y «Promedio: 16,2 min» (el doble de largo, en rojo).
+- **Digo:** la meta, el promedio y lo que pesa cada minuto en un paro (sección 1, primer párrafo), sin leer las cifras de la slide.
 
 ### Slide 2 · Luis
 - **Texto:** «Cada rojo: esperar, o arriesgar un choque.»
@@ -137,7 +136,7 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 
 ### Slide 8 · Cierre
 - **Texto:** LA FRASE, completa.
-- **Visual:** captura de la app con la ambulancia en verde. Abajo, chico: «Marcelo · Conso · Mario», el link del repo y su QR.
+- **Visual:** captura de la app con la ambulancia en verde. Abajo, chico: «Marcelo · Agustín · Mario», el link del repo y su QR.
 - **Digo:** el cierre (sección 5).
 
 ---
@@ -199,12 +198,12 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 
   | Sección | Meta | Palabras | Tiempo a 130 ppm |
   |---|---|---|---|
-  | Problema | 30 s | 67 | 31 s |
+  | Problema | 30 s | 69 | 32 s |
   | Demo | 120 s | 223 | 103 s (+ ~15 s de espera) |
   | La parte difícil | 45 s | 89 | 41 s |
   | Qué sigue | 30 s | 63 | 29 s |
-  | La frase otra vez | 15 s | 41 | 19 s |
-  | **Total** | **240 s** | **483** | **≈ 223 s (3:43) + ~15 s de espera = 3:58** |
+  | La frase otra vez | 15 s | 38 | 18 s |
+  | **Total** | **240 s** | **482** | **≈ 222 s (3:42) + ~15 s de espera = 3:57** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
@@ -229,9 +228,9 @@ Lo decimos tal cual: el verde anticipado rinde cuando hay filas largas, y siempr
 En 50 % y 100 % de demanda, las colas de las transversales cambian menos de 1 %. En saturación hay un costo: unos 30 viajes de
 fondo más quedan pendientes en 15 minutos, con la demora media dentro de 1 %.
 
-**4. ¿El estudio de las maratones aplica a Santiago?**
-Es de EE.UU. y observacional: muestra asociación, no causa probada. Lo usamos por el orden de magnitud; lo chileno es la meta
-del SAMU de 8 minutos y su promedio medido de 16,2 minutos (U. de Chile, 2025, en `research/problema.md`).
+**4. ¿Cuánto de esos 16 minutos es tráfico?**
+No lo sabemos con precisión: el tiempo suma despacho, disponibilidad de ambulancias y viaje. Nuestro gemelo mide justo la parte
+del viaje, cruce a cruce, y cuánto se puede recuperar sin pasarle el taco a otra calle.
 
 **5. ¿Cuánto cuesta y quién lo autoriza?**
 No requiere obra civil: un GPS en la ambulancia y semáforos conectados a la central de la UOCT, que depende del MTT y es quien
