@@ -8,7 +8,8 @@ import mockFramesRaw from '../../../data/mock/frames.jsonl?raw';
 import { prepareNetwork } from './network.js';
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
-const WS_URL = API_URL.replace(/^http/, 'ws') + '/sim/stream';
+// VITE_WS_URL es opcional: por defecto se deriva de VITE_API_URL (ws://localhost:8000/sim/stream).
+const WS_URL = import.meta.env.VITE_WS_URL || API_URL.replace(/^http/, 'ws') + '/sim/stream';
 const HISTORY = 240;
 const MOCK_TICK_MS = 500;
 

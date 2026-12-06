@@ -12,7 +12,7 @@ npm run dev          # http://localhost:5173
 **Fuente de datos:**
 - Si la API responde en `http://localhost:8000` (`uvicorn api.main:app --port 8000` en la raíz), el mapa usa `GET /network` y el WebSocket `/sim/stream` (**en vivo**).
 - Si no responde, reproduce en bucle los mocks del contrato 0006 (`data/mock/network.geojson` y `frames.jsonl`).
-- Para forzar una fuente: `?fuente=mock` o `?fuente=vivo`. Para otra URL de la API: `VITE_API_URL=http://... npm run dev`.
+- Para forzar una fuente: `?fuente=mock` o `?fuente=vivo`. Para otra URL de la API: `VITE_API_URL=http://... npm run dev` (y opcionalmente `VITE_WS_URL=ws://.../sim/stream`; por defecto se deriva de `VITE_API_URL`).
 
 La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así que solo funcionan en vivo. Play/pausa y la velocidad llaman a `POST /sim/control`.
 
