@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DeckGL from '@deck.gl/react';
 import { WebMercatorViewport } from '@deck.gl/core';
 import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
@@ -17,6 +17,10 @@ const INK = [18, 17, 16, 255];
 const BALIZA = [250, 247, 240, 255]; // blanco de baliza: la ruta de la emergencia
 const PASO = [76, 195, 138, 230];
 const FRENO = [224, 69, 58];
+// Sirena: el círculo alterna entre rojo y azul sobre la ambulancia o el carro de bomberos.
+const SIRENA = [[235, 40, 40], [40, 110, 255]];
+const SIRENA_MS = 300; // medio ciclo de la baliza (tiempo de reloj, no simulado)
+const MOVE_MS = 250; // suaviza el paso entre frames (la API manda uno cada 0,25 s)
 
 function fitView(bounds) {
   const width = Math.max(320, window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
@@ -131,6 +135,15 @@ export default function MapView({ network, frame, highlightId, trip }) {
     trip?.dest && { label: 'B', position: trip.dest.position },
   ].filter(Boolean);
   const emergency = result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
+  // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
+  const specials = useMemo(() => (frame?.vehicles || []).filter((v) => v.special), [frame]);
+  const [siren, setSiren] = useState(0);
+  const hasSpecials = specials.length > 0;
+  useEffect(() => {
+    if (!hasSpecials) return undefined;
+    const id = setInterval(() => setSiren((s) => 1 - s), SIRENA_MS);
+    return () => clearInterval(id);
+  }, [hasSpecials]);
   const route = result?.route_coords?.length > 1 ? [result.route_coords] : null;
 
   const layers = [
@@ -212,18 +225,6 @@ export default function MapView({ network, frame, highlightId, trip }) {
         lineWidthUnits: 'pixels',
         pickable: true,
       }),
-    new ScatterplotLayer({
-      id: 'vehiculos',
-      data: (frame?.vehicles || []).filter((v) => v.special), // solo la emergencia; sin autos de fondo
-      getPosition: (v) => [v.lon, v.lat],
-      getRadius: (v) => (v.special ? 6 : 1.8),
-      radiusUnits: 'pixels',
-      getFillColor: (v) => VEHICLE[v.special] || VEHICLE.fondo,
-      stroked: true,
-      getLineColor: (v) => (v.special ? INK : [0, 0, 0, 0]),
-      lineWidthUnits: 'pixels',
-      getLineWidth: (v) => (v.special ? 2 : 0),
-    }),
     new IconLayer({
       id: 'controles',
       data: controls,
@@ -234,18 +235,34 @@ export default function MapView({ network, frame, highlightId, trip }) {
       sizeMinPixels: 8,
       pickable: true,
     }),
-    emergency &&
+    hasSpecials &&
       new ScatterplotLayer({
-        id: 'emergencia-halo',
-        data: [emergency],
+        id: 'sirena',
+        data: specials,
         getPosition: (v) => [v.lon, v.lat],
-        getRadius: 16,
+        getRadius: (v) => (v.id === emergency?.id ? 20 : 16),
         radiusUnits: 'pixels',
-        getFillColor: [250, 247, 240, 40],
+        getFillColor: [...SIRENA[siren], 70],
         stroked: true,
-        getLineColor: [250, 247, 240, 200],
-        getLineWidth: 1.5,
+        getLineColor: [...SIRENA[siren], 235],
+        getLineWidth: 2.5,
         lineWidthUnits: 'pixels',
+        updateTriggers: { getFillColor: siren, getLineColor: siren, getRadius: emergency?.id },
+        transitions: { getPosition: MOVE_MS },
+      }),
+    hasSpecials &&
+      new ScatterplotLayer({
+        id: 'vehiculos',
+        data: specials,
+        getPosition: (v) => [v.lon, v.lat],
+        getRadius: 6,
+        radiusUnits: 'pixels',
+        getFillColor: (v) => VEHICLE[v.special] || VEHICLE.ambulancia,
+        stroked: true,
+        getLineColor: INK,
+        getLineWidth: 2,
+        lineWidthUnits: 'pixels',
+        transitions: { getPosition: MOVE_MS },
       }),
     markers.length > 0 &&
       new ScatterplotLayer({

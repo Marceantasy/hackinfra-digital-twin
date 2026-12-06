@@ -324,3 +324,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 /* 5 estrategias en una línea: sin cortes de palabra y con menos relleno */
 .segmented button { white-space: nowrap; }
 .segmented--wide button { padding: 0 4px; }
+
+/* Reproducir arriba y las 5 velocidades debajo, a todo el ancho del panel */
+.row--stack { flex-direction: column; align-items: stretch; }
+.row--stack > .btn { min-height: 36px; justify-content: center; }

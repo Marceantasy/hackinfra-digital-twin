@@ -36,6 +36,7 @@ La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así 
 ## Diseño
 Sigue la skill `interface-design` (`.claude/skills/interface-design/`). La dirección es una sala de control de tránsito de noche: fondo de asfalto cálido, un solo acento (luz de sodio) y las calles que se encienden de tiza a rojo de freno a medida que se llenan. Fuente Barlow (inspirada en la señalética vial). La profundidad se marca solo con bordes y el espaciado usa una base de 4 px.
 
+- Solo se dibujan los vehículos de emergencia, con una sirena (círculo que alterna rojo y azul cada 0,3 s). Velocidades: 0,25×, 0,5×, 1×, 5× y 20×; el movimiento se suaviza entre frames.
 - En el mapa, los semáforos a menos de 35 m se dibujan como un solo ícono por cruce (`CLUSTER_M` en `src/data/network.js`, igual que en `data/build_demo.py`).
 - `SUPUESTO`: se cuenta un arco como "saturado" con ocupación ≥ 80 % (`src/map/colors.js`). Escala de las calles: blanco (0 %) → amarillo (40 %) → rojo (80 % o más); entre dos colores, mezcla por centro de masa según cuál está más cerca.
 - Los clics para elegir A/B se escuchan en el contenedor del mapa y no con `onClick` de deck.gl, porque su reconocedor de gestos perdía clics mientras llegaban frames.

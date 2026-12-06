@@ -5,7 +5,9 @@ import { edgeLabel } from '../data/network.js';
 import Segmented from './Segmented.jsx';
 import Dispatch from './Dispatch.jsx';
 
-const SPEEDS = [1, 5, 20];
+// 0,25× y 0,5×: cámara lenta para ver el efecto de despachar una emergencia.
+const SPEEDS = [0.25, 0.5, 1, 5, 20];
+const speedLabel = (s) => `${String(s).replace('.', ',')}×`;
 
 function clock(t = 0) {
   const s = Math.max(0, Math.floor(t));
@@ -137,7 +139,7 @@ export default function Rail({ sim, trip, onHighlight }) {
         <h2 id="sim-h" className="label">
           Simulación
         </h2>
-        <div className="row">
+        <div className="row row--stack">
           <button
             type="button"
             className="btn btn--primary"
@@ -159,10 +161,11 @@ export default function Rail({ sim, trip, onHighlight }) {
           </button>
           <Segmented
             label="Velocidad"
+            wide
             value={speed}
             disabled={!frame}
             onChange={sim.setSpeed}
-            options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
+            options={SPEEDS.map((s) => ({ value: s, label: speedLabel(s) }))}
           />
         </div>
 
