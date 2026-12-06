@@ -218,6 +218,8 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 - [x] Caso de congestión fuerte (150 %) como sección propia en la hoja del pitch, con las cuatro referencias y su costo · ✅ **Mario** (agente) · PR #75
 
+- [ ] La referencia de la demo (API y front) pasa a `base_rojo`: la ambulancia sin el algoritmo cruza en rojo en vez de esperar el verde → decisión 0029 (enmienda 0026/0023/0006), `api/main.py`, `app/src/data/` · 🔒 **Mario** (agente) · desde 11:20 · rama `mario/referencia-base-rojo`
+
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
 - [ ] Grabar el video de respaldo de la demo
