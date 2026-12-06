@@ -12,6 +12,8 @@ import { useScenarios } from './data/scenarios.js';
 import { CaseBanner } from './ui/Cases.jsx';
 import { VEHICLES } from './data/useTrip.js';
 import { mmss } from './ui/format.js';
+import { useImpact } from './data/useImpact.js';
+import ImpactBar from './ui/ImpactBar.jsx';
 
 export default function App() {
   const sim = useSimulation();
@@ -29,6 +31,8 @@ export default function App() {
   // Casos borde con un clic (C2).
   const cases = useScenarios(sim, trip);
   const loading = trip.status === 'loading';
+  // Contador de impacto de la sesión (F4): minutos devueltos a emergencias con la vista comparativa.
+  const impact = useImpact(trip);
 
   return (
     <div className="shell">
@@ -58,6 +62,7 @@ export default function App() {
           <CompareCard trip={trip} network={sim.network} />
         )}
         <CaseBanner cases={cases} />
+        <ImpactBar impact={impact} />
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
       <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} onHighlight={setHighlightId} />
