@@ -23,10 +23,10 @@ function clock(t = 0) {
 
 function SourceBadge({ mode, link }) {
   let tone = 'sodio';
-  let text = 'Buscando la API…';
-  if (mode === 'mock') text = 'Respaldo · sin API';
+  let text = 'Conectando…';
+  if (mode === 'mock') text = 'Sin conexión · simulación grabada';
   if (mode === 'live') {
-    if (link === 'open') [tone, text] = ['paso', 'En vivo · motor'];
+    if (link === 'open') [tone, text] = ['paso', 'Simulación en tiempo real'];
     else if (link === 'retrying') [tone, text] = ['freno', 'Reconectando…'];
     else if (link === 'error') [tone, text] = ['freno', 'Sin conexión'];
     else text = 'Conectando…';
@@ -103,11 +103,15 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
   return (
     <aside className="rail" aria-label="Panel de control">
       <header className="rail__head">
-        <p className="eyebrow">Gemelo digital · Santiago</p>
+        <p className="eyebrow">Gemelo digital de tráfico · Santiago</p>
         <div className="rail__title">
-          <h1>Sandbox de tráfico</h1>
+          <h1>Prioridad para emergencias</h1>
           <SourceBadge mode={mode} link={link} />
         </div>
+        <p className="rail__intro">
+          Tráfico simulado de Ñuñoa sobre sus calles y semáforos reales. El color de cada calle muestra qué tan llena
+          está y cada semáforo muestra su luz del momento.
+        </p>
       </header>
 
       {error && (
@@ -127,25 +131,25 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
       <section className="block block--hero" aria-label="Estado de la red">
         <div className="hero">
           <div>
-            <p className="label">Cola total</p>
+            <p className="label">Vehículos en fila</p>
             <p className="hero__value num">
               {metrics ? metrics.queue.toLocaleString('es-CL') : '—'}
               <span className="unit">veh</span>
             </p>
           </div>
           <div className="hero__clock">
-            <p className="label">Reloj simulado</p>
+            <p className="label">Tiempo simulado</p>
             <p className="num clock">{clock(frame?.t)}</p>
           </div>
         </div>
         <Pulse history={history} />
         <dl className="stats">
           <div>
-            <dt>Arcos saturados</dt>
+            <dt>Calles saturadas</dt>
             <dd className="num">{metrics ? `${metrics.saturatedPct} %` : '—'}</dd>
           </div>
           <div>
-            <dt>Vehículos en red</dt>
+            <dt>Vehículos circulando</dt>
             <dd className="num">{metrics ? metrics.vehicles.toLocaleString('es-CL') : '—'}</dd>
           </div>
         </dl>
@@ -187,7 +191,7 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
 
         <div className="field">
           <div className="field__head">
-            <label htmlFor="demanda">Demanda de fondo</label>
+            <label htmlFor="demanda">Demanda de tráfico</label>
             <output htmlFor="demanda" className="num">
               {demandPct} %
             </output>
@@ -214,8 +218,8 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
             disabled={!live}
             onChange={(p) => sim.restart({ period: p })}
             options={[
-              { value: 'punta', label: 'Punta' },
-              { value: 'valle', label: 'Valle' },
+              { value: 'punta', label: 'Hora punta' },
+              { value: 'valle', label: 'Fuera de punta' },
             ]}
           />
         </div>
@@ -224,12 +228,12 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
           className="btn btn--block"
           onClick={clearAll}
           disabled={trip.status === 'loading' || Boolean(cases?.running)}
-          aria-label="Limpiar simulación: quita las emergencias y los casos en curso"
+          aria-label="Reiniciar simulación: quita las emergencias y los casos en curso"
         >
-          Limpiar simulación
+          Reiniciar simulación
         </button>
         {!live && mode !== 'probing' && (
-          <p className="hint">Respaldo precalculado del motor (data/demo). Demanda y periodo requieren la API en vivo.</p>
+          <p className="hint">Sin conexión con el servidor: se reproduce una simulación grabada. La demanda y el periodo se cambian con la simulación en tiempo real.</p>
         )}
       </section>
 
@@ -238,9 +242,9 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
           Calles más cargadas
         </h2>
         {!frame ? (
-          <p className="hint">Cargando estado…</p>
+          <p className="hint">Cargando el tráfico…</p>
         ) : top.length === 0 ? (
-          <p className="hint">Sin colas: la red fluye libre.</p>
+          <p className="hint">Sin filas: el tráfico fluye libre.</p>
         ) : (
           <ol className="top">
             {top.map((e) => (
@@ -281,11 +285,11 @@ export default function Rail({ sim, trip, fleet = null, cases = null, shift = nu
             </li>
             <li>
               <img src={CONTROL_ICONS.stop.url} alt="" width="12" height="12" />
-              <span className="num">{network.stats.stops}</span> pare
+              <span className="num">{network.stats.stops}</span> Pare
             </li>
             <li>
               <img src={CONTROL_ICONS.give_way.url} alt="" width="12" height="11" />
-              <span className="num">{network.stats.giveWays}</span> ceda
+              <span className="num">{network.stats.giveWays}</span> Ceda el paso
             </li>
           </ul>
         )}

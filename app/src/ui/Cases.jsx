@@ -1,13 +1,13 @@
 import { SCENARIOS } from '../data/scenarios.js';
 
-// Casos borde con un clic (C2): botones en el riel y un aviso en el mapa con la historia del caso, que sirve
+// Casos de ejemplo con un clic (C2): botones en el riel y un aviso en el mapa con la historia del caso, que sirve
 // de guion para el pitch.
 
 export function CaseButtons({ cases, live }) {
   return (
     <section className="block" aria-labelledby="cases-h">
       <h2 id="cases-h" className="label">
-        Casos borde · un clic
+        Casos de ejemplo · un clic
       </h2>
       <div className="cases">
         {SCENARIOS.map((sc) => (
@@ -24,7 +24,7 @@ export function CaseButtons({ cases, live }) {
           </button>
         ))}
       </div>
-      {!live && <p className="hint">Requiere la API en vivo: las emergencias se inyectan en el motor.</p>}
+      {!live && <p className="hint">Disponible con la simulación en tiempo real.</p>}
     </section>
   );
 }
@@ -36,7 +36,7 @@ export function CaseBanner({ cases }) {
     <aside className="case-banner" role="status" aria-live="polite">
       <div>
         <p className="eyebrow">
-          Caso borde · {sc.where}
+          Caso de ejemplo · {sc.where}
           {cases.running && <span className="tag">despachando…</span>}
         </p>
         <p className="case-banner__title">{sc.title}</p>

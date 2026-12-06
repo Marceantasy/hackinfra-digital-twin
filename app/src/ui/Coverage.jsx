@@ -17,7 +17,7 @@ export default function Coverage({ coverage }) {
     <section className="block" aria-labelledby="cover-h">
       <h2 id="cover-h" className="label">Cobertura desde una base</h2>
       {!c.live ? (
-        <p className="cover__hint">Requiere la API en vivo.</p>
+        <p className="cover__hint">Disponible con la simulación en tiempo real.</p>
       ) : (
         <>
           <p className="cover__hint">

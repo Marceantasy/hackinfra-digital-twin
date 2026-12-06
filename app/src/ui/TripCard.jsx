@@ -18,7 +18,7 @@ export default function TripCard({ trip, network }) {
   if (status === 'loading' && !result) {
     return (
       <section className="tripcard tripcard--loading" aria-live="polite">
-        <p className="label">Midiendo el viaje sobre una copia del tráfico…</p>
+        <p className="label">Midiendo el viaje con el tráfico de este instante…</p>
         <div className="delaybar delaybar--skeleton" />
       </section>
     );
@@ -38,7 +38,7 @@ export default function TripCard({ trip, network }) {
       <header className="tripcard__head">
         <p className="eyebrow">
           {vehicle} · {strategy}
-          {result.estimate && <span className="tag">estimación sin motor</span>}
+          {result.estimate && <span className="tag">estimación sin conexión</span>}
         </p>
         <button type="button" className="icon-btn" onClick={trip.clear} aria-label="Cerrar resultado">
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -62,10 +62,10 @@ export default function TripCard({ trip, network }) {
       <DelayBar free={result.t_free_s} real={result.t_real_s} />
       <div className="tripcard__times num">
         <span>
-          <i className="dot dot--free" /> Calle libre {mmss(result.t_free_s)}
+          <i className="dot dot--free" /> Con calle libre {mmss(result.t_free_s)}
         </span>
         <span>
-          Real {mmss(result.t_real_s)} <i className="dot dot--jam" />
+          Con tráfico {mmss(result.t_real_s)} <i className="dot dot--jam" />
         </span>
       </div>
 

@@ -14,11 +14,11 @@ export const VEHICLES = [
 // Solo se ofrecen los dos métodos finales (decisión 0023). La base ("escenario actual") no se elige: es contra lo que
 // se compara, con la misma demanda.
 export const STRATEGIES = [
-  { value: 'anticipada_ruteo', label: 'Verde anticipado inteligente', short: 'Anticipada' },
-  { value: 'agente_ruteo', label: 'Agente (Velum Labs)', short: 'Agente' },
+  { value: 'anticipada_ruteo', label: 'Verde anticipado inteligente', short: 'Verde anticipado' },
+  { value: 'agente_ruteo', label: 'Agente de IA (Velum Labs)', short: 'Agente IA' },
 ];
 // La referencia es la ruta que haría un Waze (A* con las colas de ahora) sin prioridad semafórica (decisión 0026).
-export const BASELINE = { value: 'ruteo', label: 'Sin prioridad (ruta con tráfico)', short: 'Base' };
+export const BASELINE = { value: 'ruteo', label: 'Sin prioridad (ruta de GPS con tráfico)', short: 'Actual' };
 export const ALL_STRATEGIES = [BASELINE, ...STRATEGIES]; // para rotular resultados, incluida la base
 
 async function postTrip(body) {
@@ -29,8 +29,8 @@ async function postTrip(body) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const detail = typeof data.detail === 'string' ? data.detail : `la API respondió ${res.status}`;
-    throw new Error(res.status === 501 ? `Esa estrategia todavía no está implementada en el motor (${detail}).` : detail);
+    const detail = typeof data.detail === 'string' ? data.detail : `el servidor respondió ${res.status}`;
+    throw new Error(res.status === 501 ? `Esa propuesta todavía no está disponible en el simulador (${detail}).` : detail);
   }
   return data;
 }

@@ -28,7 +28,7 @@ export default function App() {
   const compare = Boolean(r && trip.baseResult);
   // Varias emergencias en la red (C1): estado de cada una en el frame actual.
   const fleet = useFleet(trip, sim.frame, sim.network);
-  // Casos borde con un clic (C2).
+  // Casos de ejemplo con un clic (C2).
   const cases = useScenarios(sim, trip);
   const loading = trip.status === 'loading';
   // Turno de llamadas SAMU (F2).
@@ -46,12 +46,12 @@ export default function App() {
         )}
         {trip.picking && (
           <p className="stage__hint" role="status">
-            {trip.picking === 'origin' ? 'Clic en el mapa para elegir el origen (A)' : 'Ahora el destino (B)'}
+            {trip.picking === 'origin' ? 'Haz clic en el mapa para elegir el origen (A)' : 'Ahora haz clic en el destino (B)'}
           </p>
         )}
         {loading && (
           <p className="stage__hint" role="status">
-            {trip.comparing ? 'Midiendo la base y la estrategia…' : 'Despachando…'}
+            {trip.comparing ? 'Midiendo el escenario actual y la propuesta…' : 'Despachando…'}
           </p>
         )}
         {!compare && progress.phase === 'en-ruta' && !loading && (

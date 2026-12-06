@@ -92,8 +92,8 @@ export default function CompareCard({ trip, network }) {
     <section className="tripcard cmpcard" aria-live="polite" aria-label="Comparación de estrategias">
       <header className="tripcard__head">
         <p className="eyebrow">
-          {vehicle} · Sin prioridad vs. {strat?.label ?? chosen.strategy}
-          {estimate && <span className="tag">estimación sin motor</span>}
+          {vehicle} · Escenario actual vs. {strat?.label ?? chosen.strategy}
+          {estimate && <span className="tag">estimación sin conexión</span>}
         </p>
         <button type="button" className="icon-btn" onClick={trip.clear} aria-label="Cerrar comparación">
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -112,7 +112,7 @@ export default function CompareCard({ trip, network }) {
             <>
               llega al mismo
               <br />
-              tiempo que la base
+              tiempo que sin prioridad
             </>
           ) : (
             <>
@@ -125,7 +125,7 @@ export default function CompareCard({ trip, network }) {
       </div>
 
       <div className="races">
-        <RaceBar label="Base" r={base} max={max} tone="base" />
+        <RaceBar label="Actual" r={base} max={max} tone="base" />
         <RaceBar label={strat?.short ?? chosen.strategy} r={chosen} max={max} tone="propuesta" />
       </div>
 
@@ -133,7 +133,7 @@ export default function CompareCard({ trip, network }) {
         <thead>
           <tr>
             <th scope="col">Emergencia</th>
-            <th scope="col">Base</th>
+            <th scope="col">Actual</th>
             <th scope="col">{strat?.short ?? chosen.strategy}</th>
             <th scope="col">Diferencia</th>
           </tr>
@@ -163,7 +163,7 @@ export default function CompareCard({ trip, network }) {
         )}
       </table>
       {!hasBg && (
-        <p className="hint">Sin el motor no se mide el efecto en el resto del tráfico: levanta la API para verlo.</p>
+        <p className="hint">Sin conexión con el servidor no se mide el efecto en el resto del tráfico.</p>
       )}
     </section>
   );

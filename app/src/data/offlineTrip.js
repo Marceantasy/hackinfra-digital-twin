@@ -104,7 +104,7 @@ export function offlineTrip({ network, signals, frame, origin, dest, vehicleType
   if (origin.id === dest.id) throw new Error('El origen y el destino son el mismo cruce.');
   const queueById = new globalThis.Map((frame?.edges || []).map((e) => [String(e.edge_id), e.queue || 0]));
   const route = bestRoute(network, signals, queueById, origin.id, dest.id, strategy);
-  if (!route) throw new Error('No hay ruta entre esos dos puntos en el recorte.');
+  if (!route) throw new Error('No hay ruta entre esos dos puntos en el mapa.');
 
   const priority = PRIORITY.has(strategy);
   const qf = priority ? PRIORITY_QUEUE : 1;

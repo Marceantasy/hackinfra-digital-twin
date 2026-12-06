@@ -42,7 +42,7 @@ export default function Shift({ shift, network }) {
         Turno SAMU{running && <span className="num"> · {st.n_called} llamadas</span>}
       </h2>
       {!shift.live ? (
-        <p className="shift__hint">Requiere la API en vivo.</p>
+        <p className="shift__hint">Disponible con la simulación en tiempo real.</p>
       ) : (
         <>
           <p className="shift__hint">

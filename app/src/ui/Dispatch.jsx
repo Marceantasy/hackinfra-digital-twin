@@ -3,8 +3,8 @@ import { STRATEGIES } from '../data/useTrip.js';
 import { nodeLabel } from '../data/network.js';
 
 const HELP = {
-  anticipada_ruteo: 'La mejor regla medida: ruta con A* y colas, prioridad semafórica y verde adelantado en los cruces cuya fila tarda en salir casi lo mismo que la emergencia en llegar (decisión 0023). Se compara con el escenario actual: la misma emergencia con la ruta que daría un GPS con tráfico (como Waze), sin prioridad semafórica.',
-  agente_ruteo: 'Igual que el método anterior, pero un agente LLM (Velum Labs) decide qué verdes adelantar. En las pruebas empata con la regla, no la supera; sin conexión o ante un error se aplica la regla.',
+  anticipada_ruteo: 'Elige la ruta más rápida con el tráfico de ahora y adelanta el verde en los semáforos del camino, para que cada fila se vacíe justo antes de que llegue la emergencia.',
+  agente_ruteo: 'Igual que el verde anticipado, pero un agente de IA (Velum Labs) decide en qué cruces adelantar el verde. En las pruebas rinde igual que la regla; si el agente no responde, se aplica la regla.',
 };
 
 function Stop({ letter, label, node, active }) {
@@ -34,11 +34,16 @@ export default function Dispatch({ trip, ready, offline }) {
       <h2 id="dispatch-h" className="label">
         Despacho de emergencia
       </h2>
+      <p className="hint">
+        Elige el origen y el destino en el mapa y despacha: verás dos mapas con la misma ambulancia sobre el mismo
+        tráfico, uno con el escenario actual (la ruta de un GPS con tráfico, sin prioridad semafórica) y otro con la
+        propuesta.
+      </p>
 
       <div className="field">
-        <span className="field__label">Estrategia</span>
+        <span className="field__label">Propuesta</span>
         <Segmented
-          label="Estrategia"
+          label="Propuesta"
           value={strategy}
           onChange={trip.setStrategy}
           wide
@@ -58,8 +63,8 @@ export default function Dispatch({ trip, ready, offline }) {
 
       {offline && (
         <p className="hint" role="note">
-          Sin conexión con la API: la ruta y la demora se estiman en el navegador sobre la red real (sin el
-          motor ni el efecto en el resto del tráfico). Levanta la API y la página se reconecta sola.
+          Sin conexión con el servidor: la ruta y la demora se estiman en el navegador sobre las calles reales, sin
+          medir el efecto en el resto del tráfico. La página se reconecta sola cuando el servidor vuelve.
         </p>
       )}
       {trip.error && (

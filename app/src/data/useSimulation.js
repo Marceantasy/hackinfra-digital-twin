@@ -105,7 +105,7 @@ export function useSimulation() {
       pushFrame(mockFrames.current[0]);
       setLink('open');
     } catch (err) {
-      setError(`No se pudieron leer los mocks: ${err.message}`);
+      setError(`No se pudo cargar la simulación grabada: ${err.message}`);
       setLink('error');
     }
   }, [mode, pushFrame]);
@@ -138,7 +138,7 @@ export function useSimulation() {
       .then(() => fetchJSON('/signals'))
       .then((s) => setSignals(s))
       .catch((err) => {
-        setError(`No se pudo cargar la red desde la API: ${err.message}`);
+        setError(`No se pudo cargar el mapa desde el servidor: ${err.message}`);
         setLink('error');
       });
     fetchJSON('/sim/state')
