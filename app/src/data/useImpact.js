@@ -9,6 +9,7 @@
 // `extra`: ahorros que llegan de otras fuentes (p. ej. el turno de llamadas SAMU, F2): [{ id, saved_s }], con un id
 // único y estable (que incluya el instante); pasar un arreglo memorizado para no recorrerlo en cada render.
 import { useCallback, useEffect, useState } from 'react';
+import { BASELINE } from './useTrip.js';
 
 const KEY = 'sandbox-impacto-v2'; // v2: clave compuesta (la v1 guardaba solo vehicle_id)
 const NO_EXTRA = [];
@@ -42,7 +43,7 @@ export function useImpact(trip, extra = NO_EXTRA) {
   useEffect(() => {
     const r = trip.result;
     const b = trip.baseResult;
-    if (!r || r.estimate || r.strategy === 'base' || !samePair(r, b)) return;
+    if (!r || r.estimate || r.strategy === BASELINE.value || !samePair(r, b)) return;
     add(`${r.vehicle_id}@${r.t_start}@${r.origin_node}-${r.dest_node}`, b.delay_s - r.delay_s);
   }, [trip.result, trip.baseResult, add]);
 

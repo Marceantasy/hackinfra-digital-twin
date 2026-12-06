@@ -3,7 +3,7 @@ import { STRATEGIES, VEHICLES } from '../data/useTrip.js';
 import { nodeLabel } from '../data/network.js';
 
 const HELP = {
-  anticipada_ruteo: 'La mejor regla medida: ruta con A* y colas, prioridad semafórica y verde adelantado en los cruces cuya fila tarda en salir casi lo mismo que la emergencia en llegar (decisión 0023). Se compara con el escenario actual, sin prioridad.',
+  anticipada_ruteo: 'La mejor regla medida: ruta con A* y colas, prioridad semafórica y verde adelantado en los cruces cuya fila tarda en salir casi lo mismo que la emergencia en llegar (decisión 0023). Se compara con el escenario actual: la misma emergencia con la ruta que daría un GPS con tráfico (como Waze), sin prioridad semafórica.',
   agente_ruteo: 'Igual que el método anterior, pero un agente LLM (Velum Labs) decide qué verdes adelantar. En las pruebas empata con la regla, no la supera; sin conexión o ante un error se aplica la regla.',
 };
 
