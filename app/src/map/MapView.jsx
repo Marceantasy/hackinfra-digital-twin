@@ -64,9 +64,11 @@ function lightState(prog, sig, edgeId) {
   return has(phase) ? 'verde' : 'rojo';
 } // suaviza el paso entre frames (la API manda uno cada 0,25 s)
 
-function fitView(bounds) {
-  const width = Math.max(320, window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
-  const height = Math.max(320, window.innerHeight);
+// Encuadre de unos límites [[oeste, sur], [este, norte]] en un mapa de `size` px (por defecto, el escenario
+// completo al lado del riel; la vista comparativa pasa el tamaño de cada mitad).
+export function fitView(bounds, size = null) {
+  const width = Math.max(240, size?.width ?? window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
+  const height = Math.max(240, size?.height ?? window.innerHeight);
   const vp = new WebMercatorViewport({ width, height });
   const { longitude, latitude, zoom } = vp.fitBounds(bounds, { padding: 56 });
   return { longitude, latitude, zoom: Math.min(zoom, 17.5), pitch: 0, bearing: 0 };
@@ -103,7 +105,23 @@ function tooltip({ object, layer }) {
 
 const FLOW_FPS = 30;
 
-export default function MapView({ network, signals, frame, highlightId, trip, ghost = null, arrived = true, animate = true }) {
+// viewState/onViewStateChange (opcionales): vista controlada desde afuera, para que las dos mitades de la
+// vista comparativa se muevan juntas. hideVehicleIds: emergencias del frame que no van en este mapa (la base
+// no muestra a la elegida). noPreempt: dibuja las luces sin el verde forzado de la prioridad.
+export default function MapView({
+  network,
+  signals,
+  frame,
+  highlightId,
+  trip,
+  ghost = null,
+  arrived = true,
+  animate = true,
+  viewState = null,
+  onViewStateChange = null,
+  hideVehicleIds = null,
+  noPreempt = false,
+}) {
   // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
   // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
   const boundsKey = network ? JSON.stringify(network.bounds) : null;
@@ -153,9 +171,10 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
   }, [frame]);
   const sigById = useMemo(() => {
     const m = new globalThis.Map();
-    if (frame?.signals) for (const s of frame.signals) m.set(String(s.node_id), s);
+    if (frame?.signals)
+      for (const s of frame.signals) m.set(String(s.node_id), noPreempt ? { ...s, preempt: false, preempt_edge: null } : s);
     return m;
-  }, [frame]);
+  }, [frame, noPreempt]);
 
   const streets = useMemo(
     () => (network ? network.edges.map((edge) => ({ edge, occ: occById.get(edge.id) })) : []),
@@ -232,8 +251,11 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
     ghost && ghost.id === result?.vehicle_id ? ghost : result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
   // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
   const specials = useMemo(
-    () => [...(frame?.vehicles || []).filter((v) => v.special), ...(ghost ? [ghost] : [])],
-    [frame, ghost],
+    () => [
+      ...(frame?.vehicles || []).filter((v) => v.special && !hideVehicleIds?.includes(v.id)),
+      ...(ghost ? [ghost] : []),
+    ],
+    [frame, ghost, hideVehicleIds],
   );
   const [siren, setSiren] = useState(0);
   const hasSpecials = specials.length > 0;
@@ -416,12 +438,15 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
   ].filter(Boolean);
 
   if (!initialViewState) return <div className="map-empty" />;
+  const view = viewState
+    ? { viewState, onViewStateChange: ({ viewState: vs }) => onViewStateChange?.(vs) }
+    : { initialViewState };
 
   return (
     <div className="map-frame" onPointerDown={onPointerDown} onClick={onContainerClick}>
       <DeckGL
         ref={deckRef}
-        initialViewState={initialViewState}
+        {...view}
         controller={controller}
         layers={layers}
         getTooltip={tooltip}
