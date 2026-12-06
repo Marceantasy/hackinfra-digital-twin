@@ -19,9 +19,9 @@ Con ruteo libre (`ruteo_prioridad` contra `anticipada_ruteo`, la ambulancia pued
 | caso | qué muestra | escenario | trayecto |
 |---|---|---|---|
 | `ruteo_rescata` | aun esquivando filas, el verde anticipado la saca de atascos que la ruta con colas no evita | `general125` sem. 4 y `general150` sem. 7 | `aleatorio 1` |
-| `inevitable` | un atasco que NINGUNA estrategia evita: la espera es en un cruce sin semáforo | `general150` sem. 4 | `Irarrázaval P→O` |
+| `sin_palanca` | un atasco que la `anticipada` no resuelve: la espera es en un cruce sin semáforo (la ruta directa lo evita) | `general150` sem. 4 | `Irarrázaval P→O` |
 
-`inevitable` es un límite, no un beneficio: se deja a propósito para no prometer más de lo que hace la `anticipada`.
+`sin_palanca` es un límite, no un beneficio: se deja a propósito para no prometer más de lo que hace la `anticipada`.
 
 `solo_ruta` es la `anticipada` sin vaciar calles de salida: la diferencia con `anticipada` es lo que aporta el vaciado.
 
@@ -57,9 +57,9 @@ CASES = {  # nombre -> [(escenario, semilla, índice de trayecto)]
     "congestion": [("general150", sd, 2) for sd in (4, 5, 6)],
     "vaciado": [("general150", 6, 1), ("general150", 4, 2)],
     "ruteo_rescata": [("general125", 4, 2), ("general150", 7, 2)],
-    "inevitable": [("general150", 4, 1)],
+    "sin_palanca": [("general150", 4, 1)],
 }
-FREE_ROUTE = {"ruteo_rescata", "inevitable"}  # casos con ruteo libre en ambas políticas
+FREE_ROUTE = {"ruteo_rescata", "sin_palanca"}  # casos con ruteo libre en ambas políticas
 COLS = ("delay_s", "stops", "arrived", "cross_queue_mean", "cross_queue_max", "bg_total_delay_s")
 
 

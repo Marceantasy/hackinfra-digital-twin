@@ -62,10 +62,10 @@ def test_con_ruteo_libre_la_anticipada_sigue_bajando_la_demora():
     assert r["anticipada_ruteo"]["delay_s"] < r["ruteo_prioridad"]["delay_s"] / 2
 
 
-def test_atasco_inevitable_ninguna_estrategia_lo_evita():
-    """Límite conocido: la ambulancia espera ~386 s en la fila de Luis Uribe, cuyo cruce no tiene semáforo. No hay verde
-    que anticipar, así que la anticipada da lo mismo que la prioridad. Si esto cambia (mejora), hay que actualizar el informe."""
-    r = _ruteo("inevitable", 0)
+def test_sin_palanca_la_anticipada_no_cambia_nada():
+    """Límite conocido: la ambulancia espera ~386 s en la fila de Luis Uribe, cuyo cruce no tiene semáforo (la ruta directa
+    lo evita: 2,3 s). No hay verde que anticipar, así que la anticipada da lo mismo que la prioridad. Si esto cambia (mejora), hay que actualizar el informe."""
+    r = _ruteo("sin_palanca", 0)
     assert r["ruteo_prioridad"]["arrived"] and r["anticipada_ruteo"]["arrived"]
     assert r["ruteo_prioridad"]["delay_s"] > 100  # medido: 394,7 s
     assert r["anticipada_ruteo"]["delay_s"] == r["ruteo_prioridad"]["delay_s"]
