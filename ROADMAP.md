@@ -67,6 +67,7 @@
 - [x] Emisión de frames (ocupación por arco y posición de vehículos) según el contrato · ✅ **Marcelo** · 20:15 · PR #4
 - [x] Tests mínimos de las reglas (rojo bloquea, spillback bloquea, conservación de vehículos) · ✅ **Marcelo** · 20:15 · PR #4
 - [x] Romper los bloqueos circulares por spillback en la red real (a demanda 100 % se atascan 332 viajes para siempre) · ✅ **Marcelo** · 21:12 · PR #11
+- [ ] Optimizar la simulación en vivo: purgar vehículos terminados (la memoria crece sin límite y `/trip` pasa de 0,7 s a 2,8 s tras 2 h) + copia rápida del estado en vez de `deepcopy` · 🔒 **Marcelo** (agente) · desde 22:30 · rama `marcelo/perf`
 
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
