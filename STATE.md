@@ -1,18 +1,18 @@
 # STATE: marcelo/make-demo
 
-- **Actualizado:** 22:04 (sáb)
+- **Actualizado:** 22:12 (sáb)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 5 · `make demo`: levantar la API y el frontend desde cero con un comando
-- **Estado:** en curso
+- **Estado:** PR abierto, pasando critic
 - **Objetivo:** `make demo` (Linux/macOS/WSL) y `scripts/demo.ps1` (Windows): venv + deps + API + frontend, con URLs al final
 
 ## Hecho
-- Claim y worktree
+- Makefile (demo, demo-mock, api, test, sweep, mocks, clean), scripts/demo.sh y scripts/demo.ps1; sección en el README
+- Probado en Linux/WSL: solo API, y API + frontend falso (recibe VITE_API_URL/VITE_WS_URL/--port); Ctrl+C cierra todo
+- demo.ps1 sin probar (no hay PowerShell en este PC)
 
 ## En curso / sigue
-- Makefile (demo, api, app, test, sweep, mocks, clean) + scripts/demo.sh + scripts/demo.ps1
-- Healthcheck de la API antes de abrir el frontend; Ctrl+C cierra los dos procesos
-- README: sección "Demo en un comando"
+- critic → merge
 
 ## Archivos y carpetas que toco
 - Makefile, scripts/ (nuevo), README.md (sección de demo)
