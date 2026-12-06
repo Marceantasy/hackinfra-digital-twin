@@ -183,14 +183,14 @@ Toda decisión que cueste revertir (caso de estudio, herramienta de simulación,
 - **Cómo compartirlas:** por el chat privado del equipo, nunca en commits, issues, PRs, código ni logs.
 - **Variables actuales:**
   - `CROMA_API_KEY`: API de Croma.
-  - `MISTRAL_API_KEY`: API de Mistral AI (se crea al canjear los créditos, ver abajo).
+  - `VELUM_API_KEY`: API de Velum Labs (modelo `inkling-2-mini`, ver abajo).
 
 ### APIs disponibles
 
 | API | Qué tenemos | Cómo se usa |
 |---|---|---|
 | **Croma** | API key | `CROMA_API_KEY` en `.env` |
-| **Mistral AI** | Créditos del evento, código **`HACKINFRAFUTURO26`** | Canjear el código en la consola de Mistral (console.mistral.ai), generar una API key y guardarla como `MISTRAL_API_KEY` en `.env` |
+| **Velum Labs** | Créditos del evento (`inkling-2-mini`) | Key en `platform.hackinfrafuturo.cl` (Cupones), guardarla como `VELUM_API_KEY` en `.env`. Endpoint: `https://inkling.velum.sh/v1` (OpenAI-compatible). Auth: `Authorization: Bearer <VELUM_API_KEY>`. Contexto 1M tokens, salida máx. 16384 tokens |
 
 Si aparecen más créditos o APIs de los sponsors, agrégalos a esta tabla (la key va en `.env`, nunca aquí).
 - **En el código:** se leen desde el entorno (`os.environ["CROMA_API_KEY"]` / `process.env.CROMA_API_KEY`, con `python-dotenv` o `dotenv`). Nunca se escriben en el código.

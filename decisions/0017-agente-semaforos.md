@@ -19,5 +19,5 @@ entradas. La regla `anticipada` recomienda. Los límites de seguridad van en el 
 sin llegar menos veces.
 
 ## Consecuencias
-Se adelanta a la condición de la 0008 (reemplazada por la 0018). Contrato 0006 sin cambios. El reloj se detiene mientras el modelo decide
+Se adelanta a la condición de la 0008 (reemplazada por la 0021). Contrato 0006 sin cambios. El reloj se detiene mientras el modelo decide
 (`SUPUESTO`). A Velum Labs solo se envía estado simulado.

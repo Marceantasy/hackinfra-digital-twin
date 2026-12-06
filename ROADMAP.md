@@ -104,7 +104,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Barrido con las 4 estrategias (incluye `ruteo_prioridad`) + ajustes del critic de la PR #14 (trayectos sobre Irarrázaval, sin duplicados, notas de cálculo) · ✅ **Marcelo** · 21:57 · PR #15
 - [x] Dosificación móvil: restringir con anticipación las entradas hacia la ruta alrededor de una "ambulancia futura" (lookahead de k cruces, radio r por BFS); ajustar k y r con simulaciones (`sim/`) · ✅ **Mario** (agente) · PR #23 (dosificación descartada; quedó el vaciado `prioridad_vaciado`, decisión 0018)
 - [x] Mejoras del vaciado: alargue proporcional a la fila (con tope en `MIN_GREEN_S`), adelantar el verde recortando la fase anterior cuando la ambulancia llega en rojo, y k adaptativo según el tiempo de descarga (`sim/`; evaluación con semillas distintas a las de ajuste) · ✅ **Mario** (agente) · PR #28 (estrategia `vaciado_adaptativo`, decisión 0020)
-- [ ] Agente (LLM Mistral) que regula los semáforos para despejar el paso a la ambulancia, recibiendo la recomendación del algoritmo; compararlo con las estrategias actuales (`sim/`) · 🔒 **Mario** (agente) · desde 23:50 · rama `mario/agente-semaforos`
+- [x] Agente (LLM Velum Labs / Inkling 2 Mini) que regula los semáforos para despejar el paso a la ambulancia, recibiendo la recomendación del algoritmo; compararlo con las estrategias actuales (`sim/`) · ✅ **Mario** (agente) · PR #34 (el agente iguala a la regla `anticipada_ruteo`, la mejor determinista, y no la supera; ver `research/informe-agente-vs-deterministas.md`, decisión 0017)
 - [x] Luces coherentes en el mapa: la emergencia nunca se ve pasando en rojo (el mapa muestra el verde de la prioridad y el dibujo no cruza tarde) · ✅ **Marcelo** · 01:28 · PR #29 (240/242 pasos en verde)
 - [x] 🚑 Hotfix: el bucle en vivo moría (y /trip fallaba) si se movía el slider durante el precalentamiento · ✅ **Marcelo** · 01:50 · PR #32
 - [x] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen · ✅ **Conso** · 02:09 · PR #31
@@ -122,7 +122,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Fluidez de la demo: movimiento suave de vehículos (sin frenazos ni saltos en la fila), red precalentada al iniciar (no arranca vacía), reinicio que espera a las emergencias y `make demo-recorte` · ✅ **Marcelo** · 00:53 · PR #26
 - [ ] Escenarios precalculados de respaldo (decisión 0006), con un modo de la UI que los reproduce sin backend en vivo
 - [ ] Probar en un computador limpio
-- [ ] *(Opcional, solo si el Hito C está listo, ver decisión 0008)* Mistral AI: explicación automática de los resultados o preguntas tipo "¿qué pasa si sube la demanda 30 %?"
+- [ ] *(Opcional, solo si el Hito C está listo, ver decisión 0021)* Velum Labs (Inkling 2 Mini): explicación automática de los resultados o preguntas tipo "¿qué pasa si sube la demanda 30 %?"
 
 ## Fase 6: Ficha, pitch y publicación (10:00–12:00)
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados por estrategia, costos, permisos e incentivos → `docs/ficha.md`

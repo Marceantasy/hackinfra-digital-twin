@@ -1,7 +1,7 @@
 # 0008: Uso de Mistral AI
 
 - **Fecha:** 2026-12-05
-- **Estado:** Aceptada (opcional)
+- **Estado:** Reemplazada por 0021 (Velum Labs)
 - **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
