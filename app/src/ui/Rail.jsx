@@ -106,7 +106,7 @@ export default function Rail({ sim, trip, onHighlight }) {
         </p>
       )}
 
-      <Dispatch trip={trip} ready={Boolean(network)} />
+      <Dispatch trip={trip} ready={Boolean(network)} offline={mode === 'mock'} />
 
       <section className="block block--hero" aria-label="Estado de la red">
         <div className="hero">

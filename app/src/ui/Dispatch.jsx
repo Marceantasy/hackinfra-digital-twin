@@ -26,7 +26,7 @@ function Stop({ letter, label, node, active }) {
   );
 }
 
-export default function Dispatch({ trip, ready }) {
+export default function Dispatch({ trip, ready, offline }) {
   const { vehicleType, strategy, origin, dest, picking, status } = trip;
   const loading = status === 'loading';
   const vehicle = VEHICLES.find((v) => v.value === vehicleType)?.label.toLowerCase();
@@ -61,6 +61,12 @@ export default function Dispatch({ trip, ready }) {
         <Stop letter="B" label="Destino" node={dest} active={picking === 'dest'} />
       </ol>
 
+      {offline && (
+        <p className="hint" role="note">
+          Sin conexión con la API: el despacho no se simula (no se ve el recorrido y se muestra un resultado de
+          ejemplo). Levanta la API y la página se reconecta sola.
+        </p>
+      )}
       {trip.error && (
         <p className="alert alert--inline" role="alert">
           {trip.error}

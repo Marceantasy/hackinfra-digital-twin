@@ -83,6 +83,15 @@ export function useSimulation() {
     };
   }, []);
 
+  // 1b) En respaldo (sin forzar), se reintenta la API cada 5 s: si vuelve, se pasa a vivo solo, sin recargar.
+  useEffect(() => {
+    if (mode !== 'mock' || forcedSource() === 'mock') return undefined;
+    const id = setInterval(() => {
+      fetchJSON('/health', { timeout: 1500 }).then(() => setMode('live')).catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [mode]);
+
   // 2a) Modo mock: red + frames precargados, reproducidos en bucle
   const mockFrames = useRef(null);
   const mockIndex = useRef(0);
