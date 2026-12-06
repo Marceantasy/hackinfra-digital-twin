@@ -35,7 +35,7 @@
 ## Fase 0: Setup (19:30–20:00)
 - [ ] Aceptar las invitaciones, clonar y crear `.env` desde `.env.example` (los 3)
 - [x] Esqueleto de carpetas `sim/`, `data/`, `api/`, `app/` y `docs/`, más `requirements.txt` · ✅ **Marcelo** · 20:04 · PR #1
-- [x] Esqueleto del frontend: Vite + React + deck.gl + MapLibre con un mapa base de Santiago · ✅ **Conso** (agente) · 23:51 · PR #19
+- [x] Esqueleto del frontend: Vite + React + deck.gl + MapLibre con un mapa base de Santiago · ✅ **Conso** (agente) · 23:51 · PR #20
 - [x] Generar los archivos mock del contrato (0006) en `data/mock/` · ✅ **Marcelo** · 20:04 · PR #1
 
 ## Fase 1: Investigación + elección del área (20:00–22:00) 🔍
@@ -55,8 +55,8 @@
 **Validación técnica**
 - [x] Spike del motor: cola por arco + descarga en verde con 2 arcos y 1 semáforo, para validar el diseño de eventos discretos · ✅ **Marcelo** · 20:06 · PR #3
 - [x] Definir cómo se copia el estado (`deepcopy` o snapshot) para correr estrategias con el mismo tráfico · ✅ **Marcelo** · 20:06 · PR #3 (decisión 0010)
-- [x] Pintar `network.geojson` mock sobre el mapa, con semáforos y pares como íconos · ✅ **Conso** (agente) · 23:51 · PR #19
-- [x] Pintar arcos por `occupancy` (escala blanco → rojo) leyendo frames mock · ✅ **Conso** (agente) · 23:51 · PR #19
+- [x] Pintar `network.geojson` mock sobre el mapa, con semáforos y pares como íconos · ✅ **Conso** (agente) · 23:51 · PR #20
+- [x] Pintar arcos por `occupancy` (escala blanco → rojo) leyendo frames mock · ✅ **Conso** (agente) · 23:51 · PR #20
 
 ## Fase 2: Tráfico de fondo + calles coloreadas (22:00–03:30)
 **Motor** (`sim/`)
@@ -76,8 +76,8 @@
 
 **API y frontend** (`api/`, `app/`)
 - [x] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream` · ✅ **Marcelo** · 20:24 · PR #5
-- [x] Frontend conectado al WebSocket: calles coloreadas en vivo · ✅ **Conso** (agente) · 23:51 · PR #19
-- [x] Controles: slider de demanda (50–150 %), selector punta/valle, play/pausa y velocidad 1×/5×/20× · ✅ **Conso** (agente) · 23:51 · PR #19
+- [x] Frontend conectado al WebSocket: calles coloreadas en vivo · ✅ **Conso** (agente) · 23:51 · PR #20
+- [x] Controles: slider de demanda (50–150 %), selector punta/valle, play/pausa y velocidad 1×/5×/20× · ✅ **Conso** (agente) · 23:51 · PR #20
 - [ ] **Hito A:** mapa de calor de ocupación en vivo sobre el área real
 
 ## Fase 3: Emergencia + demora (03:30–06:30)
@@ -86,8 +86,8 @@
 - [x] Inyectar el vehículo de emergencia en el estado de la simulación y seguirlo (`sim/`) · ✅ **Marcelo** · 20:33 · PR #6
 - [x] Métricas del viaje: `T_libre`, `T_real`, demora, detenciones, espera por cruce y tramo más lento → contrato `trip_result` (`sim/`) · ✅ **Marcelo** · 20:33 · PR #6
 - [x] `POST /trip` en la API (`api/`) · ✅ **Marcelo** · 20:33 · PR #6
-- [ ] Selector de tipo (ambulancia/bomberos), origen y destino con dos clics, ruta dibujada y vehículo destacado (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui` · listo y probado en mock; falta probar con la API real y PR (después de conso/frontend)
-- [ ] Panel de resultados del viaje (`app/`) · 🔒 **Conso** (agente) · desde 20:50 · rama `conso/emergencia-ui` · listo y probado en mock; falta probar con la API real y PR (después de conso/frontend)
+- [x] Selector de tipo (ambulancia/bomberos), origen y destino con dos clics, ruta dibujada y vehículo destacado (`app/`) · ✅ **Conso** (agente) · 23:57 · sin PR (commit en main)
+- [x] Panel de resultados del viaje (`app/`) · ✅ **Conso** (agente) · 23:57 · sin PR (commit en main)
 - [ ] Validar que `T_libre` y `T_real` tengan sentido (comparar con Google Maps a la misma hora)
 - [ ] **Hito B:** viaje de ambulancia medido de punta a punta en la UI
 
