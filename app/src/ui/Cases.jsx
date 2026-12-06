@@ -1,6 +1,6 @@
 import { SCENARIOS } from '../data/scenarios.js';
 
-// Casos borde con un clic (C2): botones en el riel y un aviso en el mapa con la historia del caso, que sirve
+// Casos de ejemplo con un clic (C2): botones en el riel y un aviso en el mapa con la historia del caso, que sirve
 // de guion para el pitch.
 
 export function CaseButtons({ cases, live }) {

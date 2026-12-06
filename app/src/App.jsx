@@ -28,7 +28,7 @@ export default function App() {
   const compare = Boolean(r && trip.baseResult);
   // Varias emergencias en la red (C1): estado de cada una en el frame actual.
   const fleet = useFleet(trip, sim.frame, sim.network);
-  // Casos borde con un clic (C2).
+  // Casos de ejemplo con un clic (C2).
   const cases = useScenarios(sim, trip);
   const loading = trip.status === 'loading';
   // Turno de llamadas SAMU (F2).
