@@ -1,18 +1,18 @@
 # STATE: marcelo/comparacion
 
-- **Actualizado:** 21:34 (sáb)
+- **Actualizado:** 21:50 (sáb)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 4 · métricas de calles transversales + barrido demanda × estrategia
-- **Estado:** en curso
+- **Estado:** PR abierto, pasando critic
 - **Objetivo:** números para el pitch: cuánto gana la emergencia y cuánto le cuesta al resto (¿se traslada el taco a las transversales?)
 
 ## Hecho
-- Claim y worktree
+- `sim/metrics.py` (transversales, corredor, red, entradas forzadas) + `sim/sweep.py` (CSV + markdown)
+- Barrido 108 corridas en ~100 s: research/comparacion.csv + research/resultados-comparacion.md
+- Resultado: prioridad −77 s al 50 % sin trasladar el taco; ruteo A* −499 s al 100 %; transversales +2 % como máximo
 
 ## En curso / sigue
-- `sim/metrics.py`: cola media y máxima en los accesos transversales a la ruta, en los arcos de la ruta, y entradas forzadas en la ventana
-- `sim/sweep.py`: demanda 50/100/150 % × semillas × estrategias sobre el mismo estado; CSV + resumen markdown en research/
-- Trayectos de emergencia sobre Av. Irarrázaval (23 semáforos) + algunos OD extra
+- critic → merge; después agregar ruteo_prioridad (PR #12 de Mario) al barrido
 
 ## Archivos y carpetas que toco
 - sim/metrics.py (nuevo), sim/sweep.py (nuevo), tests/test_metrics.py (nuevo), research/resultados-comparacion.md (nuevo)
