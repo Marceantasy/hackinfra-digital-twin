@@ -111,12 +111,13 @@ En cada paso de 10 s:
 
 1. **Mantenimiento de lo ya forzado.**
    - Si el cruce ya no tiene verde forzado a nombre de esta ambulancia, o la ambulancia ya está en ese cruce (la `prioridad` toma el relevo), se olvida.
+   - Si la ambulancia ya llegó a su destino, se sueltan todos los verdes que quedaban a su nombre y el controlador termina (las salidas no se sueltan solas, ver 5.2).
    - Si el verde lleva `MAX_ADVANCE_S = 90 s`, se **suelta** y se bloquea el cruce por `COOLDOWN_S = 60 s`.
 2. **Observa** y arma los candidatos (sección 3).
 3. Si un cruce con verde forzado **dejó de ser candidato**, lo suelta.
 4. **Pide la decisión** a la política (la regla sola o el agente). Para cada candidato:
    - nunca el cruce donde va la ambulancia;
-   - si está en el conjunto `verde` y no está bloqueado por descanso, llama a `sim.force_green(...)`;
+   - si está en el conjunto `verde` y no está bloqueado por descanso, llama a `sim.force_green(...)`; solo si devuelve `True` anota el inicio del verde;
    - si estaba forzado y ya no está en `verde`, lo suelta.
 
 ### 5.1 Qué hace `force_green` en el motor
@@ -124,9 +125,10 @@ En cada paso de 10 s:
 ```python
 def force_green(self, eid, next_eid, vid):
     node = self.edges[eid].v
-    if sig is None or node in self.preempt: return False      # sin semáforo o ya ocupado
+    if sig is None or node in self.preempt: return False      # sin semáforo o cruce ocupado (por cualquier emergencia)
     start = self.t if sig.allows((eid, next_eid), self.t) else self.t + PREEMPT_CLEAR_S
     self.preempt[node] = (eid, start, vid)                    # mismo registro que la prioridad
+    if vid in self.vehicles: self._promote(self.vehicles[vid], eid)   # la ambulancia pasa al frente de la fila de ese acceso
     if edge.queue: self._push(max(start, edge.next_free_t), "try", (eid,))
 ```
 
@@ -134,15 +136,19 @@ Es el **mismo mecanismo y despeje que la prioridad** (decisión 0012):
 - Si el movimiento ya está en verde, queda en verde. Si está en rojo, recibe verde tras 4 s de despeje (amarillo + todo rojo).
 - **Todo el acceso** tiene verde, así que la fila avanza, no solo el primer auto.
 - Los **demás accesos del cruce quedan en rojo** mientras dure (en `_on_try`, cualquier acceso distinto del `p_edge` espera en `_preempt_waiters`). Ese es el costo para las transversales.
-- Si el cruce ya tiene verde forzado (de otra emergencia), `force_green` devuelve `False` y no hace nada.
+- `_promote` aplica la decisión 0027 (la emergencia adelanta a los autos de la fila de su acceso). Se llama solo si la ambulancia ya está en el motor (`vid in self.vehicles`).
+- Si el cruce ya está en `preempt` (verde forzado o prioridad normal, de esta u otra emergencia), `force_green` devuelve `False` y no hace nada; el controlador no anota ese verde.
 
 ### 5.2 Cómo se suelta
 
 `release_green(node)` → `_release_preempt(node)`:
-- Elimina el registro de `preempt`, anota el intervalo en `preempt_log` (para las métricas) y despierta a los accesos que estaban esperando.
-- El semáforo **vuelve a su ciclo normal** en la fase que le corresponde por el reloj, **sin compensar** a las transversales (simplificación de la 0012).
+- Elimina el registro de `preempt` y anota el intervalo en `preempt_log` (para las métricas).
+- Si otra emergencia esperaba ese cruce (`_prio_wait`, decisión 0022), **el cruce pasa a ella** y no vuelve al ciclo; los demás accesos siguen en rojo.
+- Si nadie espera, despierta a los accesos que estaban esperando y el semáforo **vuelve a su ciclo normal** en la fase que le corresponde por el reloj, **sin compensar** a las transversales (simplificación de la 0012).
 
-Un verde forzado se suelta cuando: la ambulancia cruza; pasan 90 s; el cruce deja de ser candidato; o el agente/regla deja de pedirlo.
+Un verde forzado se suelta cuando:
+- **Semáforo de la ruta:** la ambulancia cruza (la `prioridad` toma el relevo), pasan 90 s, deja de ser candidato o la regla/agente deja de pedirlo.
+- **Calle de salida:** la ambulancia nunca la cruza, así que solo se suelta por 90 s, porque deja de ser candidata, porque la regla/agente deja de pedirla o porque la ambulancia llega a su destino.
 
 ## 6. Relación con la prioridad y con el agente
 
@@ -177,12 +183,13 @@ Fuentes: ninguna de estas constantes viene de datos de campo. Se eligieron a man
 ## 8. Limitaciones conocidas
 
 1. **La fila se mide en el instante de la decisión.** `despeje_estimado_s` usa la fila de ese momento; si la fila sigue creciendo hasta que llega la ambulancia, se adelanta tarde. `eta_libre_s` ignora las filas que la propia ambulancia va a encontrar (usa velocidad libre).
-2. **Decide cada 10 s.** Un verde puede empezar hasta 10 s tarde respecto del momento óptimo.
-3. **Las transversales pagan:** mientras el verde está forzado, los demás accesos quedan en rojo y no hay compensación al soltar. En las pruebas, el efecto en el tráfico de fondo fue menor a ±0,6 %, pero se midió como promedio de 900 s, no como espera máxima de una transversal.
-4. **Descanso solo por tiempo agotado:** en el código, el bloqueo de `COOLDOWN_S` se aplica únicamente cuando el verde llega a los 90 s, no cada vez que se suelta.
-5. **Solo vehículos con un cruce libre:** si otro verde forzado ocupa el cruce, la petición se ignora.
-6. **Sin latencia ni ruido:** el controlador ve el estado exacto del simulador y, con el agente, el reloj se detiene mientras el modelo decide.
-7. **Una sola emergencia por vez** en las pruebas; el comportamiento con varias no está probado.
+2. **Decide cada 10 s.** Un verde puede empezar hasta 10 s tarde respecto del momento óptimo. Para las salidas, `eta_libre_s` es el ETA de la ambulancia al final del arco donde está la fila que quiere entrar ahí, así que también ignora las filas intermedias.
+3. **El verde se suelta apenas la fila se vacía.** La regla exige `fila_ruta > 0`: cuando la fila termina de salir, en la siguiente decisión (hasta 10 s después) el verde se suelta aunque la ambulancia aún esté lejos. El semáforo vuelve a su ciclo y puede estar en rojo cuando ella llegue (4 s de despeje), y si la fila vuelve a formarse se vuelve a forzar. Es consecuencia de dar el verde "en el último momento útil".
+4. **Las transversales pagan:** mientras el verde está forzado, los demás accesos quedan en rojo y no hay compensación al soltar. En las pruebas, el efecto en el tráfico de fondo fue menor a ±0,6 %, pero se midió como promedio de 900 s, no como espera máxima de una transversal.
+5. **Descanso solo por tiempo agotado:** en el código, el bloqueo de `COOLDOWN_S` se aplica únicamente cuando el verde llega a los 90 s, no cada vez que se suelta.
+6. **Solo con el cruce libre:** si el cruce ya está en `preempt` (por cualquier emergencia), la petición se ignora.
+7. **Sin latencia ni ruido:** el controlador ve el estado exacto del simulador y, con el agente, el reloj se detiene mientras el modelo decide.
+8. **Una sola emergencia por vez** en las pruebas del controlador: el motor ya reparte un cruce entre varias (0022), pero la `anticipada` con varias a la vez no se probó.
 
 ## 9. Resultados (resumen)
 
@@ -192,7 +199,7 @@ Contra la mejor estrategia sin anticipación (`ruteo_prioridad`), sobre 24 casos
 
 | Qué | Dónde |
 |---|---|
-| Constantes y prompt | `sim/agent.py:21-48` |
+| Constantes y prompt | `sim/agent.py:21-48` (constantes en 21-33, prompt hasta 48) |
 | Observación de la ruta | `sim/agent.py: signals_ahead` |
 | Calles de salida | `sim/agent.py: drains_ahead` |
 | Regla `anticipada` | `sim/agent.py: recommend` |
