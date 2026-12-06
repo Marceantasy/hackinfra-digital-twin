@@ -57,6 +57,7 @@ button, input { font: inherit; color: inherit; }
   color: var(--tiza-3); font: 500 13px var(--cond); letter-spacing: 0.08em; text-transform: uppercase;
 }
 .map-empty { position: absolute; inset: 0; background: var(--asfalto-0); }
+.map-frame { position: absolute; inset: 0; }
 /* El canvas de MapLibre (debajo de deck.gl) se entibia hacia el asfalto; las capas de datos no. */
 .maplibregl-canvas { filter: sepia(0.35) saturate(0.55) brightness(0.92); }
 .maplibregl-ctrl-attrib { background: rgb(18 17 16 / 0.7) !important; }
@@ -200,7 +201,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .controls .num { color: var(--tiza); font-weight: 600; }
 
 /* ── Tooltip del mapa ───────────────────────────────── */
-.map-tip.deck-tooltip, .deck-tooltip.map-tip {
+.deck-tooltip.map-tip, .map-tip {
   display: grid !important; grid-template-columns: auto auto; gap: 2px 16px;
   padding: 8px 12px !important; border-radius: var(--r-md);
   background: var(--asfalto-2) !important; color: var(--tiza) !important;
@@ -211,12 +212,113 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .map-tip span { color: var(--tiza-3); }
 .map-tip em { font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ── Despacho de emergencia ─────────────────────────── */
+.segmented--wide { display: flex; width: 100%; }
+.segmented--wide button { flex: 1; padding: 0 8px; }
+.btn--block { flex: 1; }
+.btn--accent-outline { border-color: rgb(242 165 65 / 0.5); color: var(--sodio); background: var(--sodio-tenue); }
+.btn--accent-outline:hover:not(:disabled) { background: rgb(242 165 65 / 0.22); }
+.btn:hover:not(:disabled):not(.btn--primary):not(.btn--accent-outline) { background: var(--asfalto-3); }
+
+.stops { list-style: none; display: grid; gap: 4px; position: relative; }
+.stops::before { /* el trazo entre A y B, como la ruta */
+  content: ''; position: absolute; left: 11px; top: 24px; bottom: 24px; width: 2px;
+  background: repeating-linear-gradient(180deg, var(--linea-fuerte) 0 4px, transparent 4px 8px);
+}
+.stop {
+  display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 0;
+  border-radius: var(--r-sm);
+}
+.stop__pin {
+  position: relative; z-index: 1; flex-shrink: 0;
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  font: 600 12px/1 var(--sans); color: var(--tiza-3);
+  background: var(--asfalto-2); box-shadow: 0 0 0 1px var(--linea-fuerte);
+}
+.stop--set .stop__pin--A { background: var(--tiza); color: var(--asfalto-0); box-shadow: none; }
+.stop--set .stop__pin--B { background: var(--sodio); color: var(--asfalto-0); box-shadow: none; }
+.stop--active .stop__pin { box-shadow: 0 0 0 2px var(--sodio); color: var(--sodio); }
+.stop__text { display: grid; min-width: 0; }
+.stop__label { font-size: 11px; color: var(--tiza-3); }
+.stop__value { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tiza-2); }
+.stop--set .stop__value { color: var(--tiza); }
+.stop--active .stop__value { color: var(--sodio); }
+.alert--inline { margin: 0; }
+
+.stage__hint {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 999px;
+  background: var(--asfalto-2); border: 1px solid rgb(242 165 65 / 0.45);
+  color: var(--sodio); font: 600 12px/1.4 var(--cond); letter-spacing: 0.06em; text-transform: uppercase;
+  pointer-events: none;
+  animation: hint-in 200ms var(--ease-out);
+}
+@keyframes hint-in { from { opacity: 0; transform: translate(-50%, -4px) scale(0.97); } }
+
+/* ── Tarjeta de resultado del viaje ─────────────────── */
+.tripcard {
+  position: absolute; left: 16px; bottom: 32px; width: 344px; max-height: calc(100% - 64px); overflow-y: auto;
+  display: grid; gap: 12px; padding: 16px;
+  background: rgb(25 24 22 / 0.96); border: 1px solid var(--linea-fuerte); border-radius: 10px;
+  backdrop-filter: blur(6px);
+  animation: card-in 220ms var(--ease-out);
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.tripcard--stale { opacity: 0.55; }
+.tripcard__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tag {
+  margin-left: 8px; padding: 0 6px; border-radius: var(--r-sm);
+  background: var(--sodio-tenue); color: var(--sodio); letter-spacing: 0.06em;
+}
+.icon-btn {
+  display: grid; place-items: center; width: 32px; height: 32px; margin: -8px -8px -8px 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--tiza-3); cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+.icon-btn:hover { background: var(--asfalto-3); color: var(--tiza); }
+.icon-btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none; }
+
+.tripcard__hero { display: flex; align-items: flex-end; gap: 12px; }
+.tripcard__delay { font: 600 44px/0.95 var(--sans); letter-spacing: -0.03em; color: var(--freno); }
+.tripcard__delay.is-clear { color: var(--paso); }
+.tripcard__delay-label { color: var(--tiza-3); font-size: 13px; line-height: 1.25; padding-bottom: 2px; }
+
+.delaybar {
+  display: flex; height: 12px; border-radius: 3px; overflow: hidden;
+  background: var(--bache); box-shadow: inset 0 0 0 1px var(--linea-suave);
+}
+.delaybar__free { background: var(--tiza); }
+.delaybar__jam { /* el taco: franjas de peligro en rojo freno */
+  background: repeating-linear-gradient(-45deg, var(--freno) 0 5px, rgb(224 69 58 / 0.55) 5px 10px);
+}
+.delaybar--skeleton { background: linear-gradient(90deg, var(--asfalto-2), var(--asfalto-3), var(--asfalto-2)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.tripcard__times { display: flex; justify-content: space-between; font-size: 11px; color: var(--tiza-2); margin-top: -4px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: -1px; }
+.dot--free { background: var(--tiza); }
+.dot--jam { background: var(--freno); }
+
+.stats--3 { grid-template-columns: repeat(3, 1fr); }
+.tripcard__section { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--linea-suave); }
+.tripcard__strong { font-weight: 500; }
+.tripcard__bg .stats { margin-top: 4px; }
+.waits { list-style: none; display: grid; gap: 2px; }
+.waits li { display: flex; justify-content: space-between; gap: 12px; color: var(--tiza-2); }
+.waits li span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waits li .num { color: var(--tiza); font-weight: 600; }
+
+
 /* ── Pantallas angostas: el riel baja como hoja inferior ── */
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 46vh); }
   .rail { border-left: 0; border-top: 1px solid var(--linea); }
+  .tripcard { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 60%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
 }
+
+/* 5 estrategias en una línea: sin cortes de palabra y con menos relleno */
+.segmented button { white-space: nowrap; }
+.segmented--wide button { padding: 0 4px; }

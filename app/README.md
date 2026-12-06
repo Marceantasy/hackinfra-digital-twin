@@ -2,6 +2,8 @@
 
 Mapa de la red con las calles coloreadas según la ocupación, íconos de semáforo, pare y ceda el paso, los vehículos y un riel de control (play/pausa, velocidad, demanda y periodo).
 
+**Despacho de emergencia (Fase 3):** se elige ambulancia o bomberos y la estrategia, luego origen (A) y destino (B) con dos clics en el mapa (se ajustan al cruce más cercano) y `Despachar` llama a `POST /trip`. La ruta se dibuja en blanco, el vehículo se destaca con un halo, los cruces donde esperó quedan marcados en rojo (y en verde los semáforos que le dieron prioridad) y la tarjeta de resultados muestra la demora, `T_libre` vs `T_real`, detenciones, el tramo más lento, dónde esperó y el efecto en el resto del tráfico. En modo mock responde con `data/mock/trip_results.json`, cuya ruta no coincide con A→B.
+
 ## Correr
 ```bash
 cd app
@@ -24,11 +26,15 @@ La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así 
 | `src/map/MapView.jsx` | Capas deck.gl: calles (`PathLayer`), vehículos (`ScatterplotLayer`) y controles (`IconLayer`) |
 | `src/map/colors.js` | Escala de ocupación (asfalto → tiza → sodio → freno) |
 | `src/map/icons.js` | Íconos SVG de semáforo, PARE y CEDA |
-| `src/ui/Rail.jsx` | Riel de control: estado de la red, controles, calles más cargadas y leyenda |
+| `src/ui/Rail.jsx` | Riel de control: despacho, estado de la red, controles, calles más cargadas y leyenda |
+| `src/data/useTrip.js` | Estado del despacho: tipo, estrategia, A/B con clics y `POST /trip` (o mock) |
+| `src/ui/Dispatch.jsx` | Sección de despacho del riel |
+| `src/ui/TripCard.jsx` | Tarjeta de resultados del viaje sobre el mapa |
 | `src/theme.css` | Tokens de diseño y estilos |
 
 ## Diseño
 Sigue la skill `interface-design` (`.claude/skills/interface-design/`). La dirección es una sala de control de tránsito de noche: fondo de asfalto cálido, un solo acento (luz de sodio) y las calles que se encienden de tiza a rojo de freno a medida que se llenan. Fuente Barlow (inspirada en la señalética vial). La profundidad se marca solo con bordes y el espaciado usa una base de 4 px.
 
 - `SUPUESTO`: se cuenta un arco como "saturado" con ocupación ≥ 85 % (`src/map/colors.js`).
+- Los clics para elegir A/B se escuchan en el contenedor del mapa y no con `onClick` de deck.gl, porque su reconocedor de gestos perdía clics mientras llegaban frames.
 - Los sentidos de una calle de doble sentido se dibujan desplazados a su derecha (se maneja por la derecha en Chile).
