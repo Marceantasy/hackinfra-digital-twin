@@ -136,9 +136,9 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
   - **Criterio:** test que retrasa o adelanta la emergencia en ±20 s (bloqueo temporal en un arco previo). La demora extra respecto del caso sin error es ≤ despeje + 5 s. Ningún verde forzado dura más que el tope, y se mide el costo en las transversales.
 
 ### C. Frontend
-- [ ] **C1. Varias emergencias en pantalla** *(sugerido: Conso)*. Cada emergencia con identificador y color propios (ambulancia 1 y 2, bomberos), su ruta, su ETA y su estado: "con prioridad", "esperando prioridad en X" o "en fila". Los cruces en espera de prioridad se marcan.
+- [ ] **C1. Varias emergencias en pantalla** *(sugerido: Conso)*. Cada emergencia con identificador y color propios (ambulancia 1 y 2, bomberos), su ruta, su ETA y su estado: "con prioridad", "esperando prioridad en X" o "en fila". Los cruces en espera de prioridad se marcan. · 🔒 **Conso** (agente) · desde 02:46 · rama `conso/varias-emergencias`
   - **Criterio:** se despachan 2 emergencias que se cruzan y en el mapa se entiende cuál pasa primero y por qué.
-- [ ] **C2. Escenarios de casos borde con un clic** *(sugerido: Conso o Marcelo)*. Botones del tipo "Dos ambulancias se cruzan en Irarrázaval / Pedro de Valdivia", "Ambulancia que llega 20 s tarde" y "Bomberos de la 2.ª Cía. → oriente". Usan las bases reales (`research/bases-emergencia.md`). También sirve como guion para el pitch.
+- [ ] **C2. Escenarios de casos borde con un clic** *(sugerido: Conso o Marcelo)*. Botones del tipo "Dos ambulancias se cruzan en Irarrázaval / Pedro de Valdivia", "Ambulancia que llega 20 s tarde" y "Bomberos de la 2.ª Cía. → oriente". Usan las bases reales (`research/bases-emergencia.md`). También sirve como guion para el pitch. · 🔒 **Conso** (agente) · desde 02:46 · rama `conso/casos-borde` (después de C1)
 
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
