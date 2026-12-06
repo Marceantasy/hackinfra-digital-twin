@@ -1,13 +1,14 @@
 # STATE: marcelo/demo-mejoras
 
-- **Actualizado:** 22:21 (sáb)
+- **Actualizado:** 22:40 (sáb)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 5 · mejoras de `make demo` (observaciones del critic de la #16)
-- **Estado:** en curso
+- **Estado:** en pausa (prioridad: optimizar la simulación en vivo)
 - **Objetivo:** que la demo falle con mensajes claros en Windows y cierre solo lo que lanzó
 
 ## Hecho
-- Claim y worktree
+- Cambios hechos en scripts/ (falta probar el cierre de demo.sh, abrir la PR y pasar el critic)
+- demo.ps1 probado en Windows real: detecta Python 3.14 y crea .venv (pip tarda varios minutos)
 
 ## En curso / sigue
 - demo.ps1: si py/python es el acceso directo de la Microsoft Store (o < 3.11), error claro con el link a python.org

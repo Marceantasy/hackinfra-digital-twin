@@ -44,7 +44,6 @@ STAMP="$VENV/.requirements.sha"
 REQ_SHA="$(sha1sum requirements.txt | cut -d' ' -f1)"
 if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$REQ_SHA" ]; then
   say "Instalando dependencias de Python"
-  "$VENV/bin/pip" install -q --upgrade pip
   "$VENV/bin/pip" install -q -r requirements.txt
   echo "$REQ_SHA" > "$STAMP"
 fi
@@ -60,14 +59,19 @@ else
 fi
 [ -f .env ] || say "Aviso: no hay .env (no hace falta para la demo; ver .env.example)"
 
+# Mata un proceso y todos sus descendientes (npm → sh → node/vite), sin tocar procesos ajenos.
+kill_tree() {
+  local pid="$1" child
+  for child in $(pgrep -P "$pid" 2>/dev/null); do kill_tree "$child"; done
+  kill -TERM "$pid" 2>/dev/null || true
+}
+
 PIDS=()
 cleanup() {
   trap - INT TERM EXIT
   if [ ${#PIDS[@]} -gt 0 ]; then
     say "Cerrando demo"
-    for p in "${PIDS[@]}"; do pkill -TERM -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done
-    sleep 0.5
-    pkill -TERM -f "vite.*--port $APP_PORT" 2>/dev/null || true  # npm → node (vite) puede quedar huérfano
+    for p in "${PIDS[@]}"; do kill_tree "$p"; done  # solo los procesos que lanzó esta demo (y sus hijos)
     wait 2>/dev/null || true
   fi
 }
