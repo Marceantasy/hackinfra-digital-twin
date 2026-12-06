@@ -101,10 +101,15 @@ export function useTrip({ mode, network, signals, frame }) {
     [picking, network, origin],
   );
 
-  const dispatch = useCallback(async () => {
-    if (!origin || !dest || !network) return;
-    setStatus('loading');
-    setError(null);
+  // Mide (y en vivo inyecta) un viaje. select: si queda como el viaje mostrado (tarjeta o comparación); los
+  // escenarios de casos borde (C2) despachan varias emergencias que solo van a la flota.
+  const run = useCallback(async ({ origin, dest, vehicleType, strategy, compare, select }) => {
+    if (!origin || !dest || !network) return null;
+    if (select) {
+      setStatus('loading');
+      setError(null);
+      setComparing(compare);
+    }
     const body = {
       vehicle_type: vehicleType,
       strategy,
@@ -112,8 +117,6 @@ export function useTrip({ mode, network, signals, frame }) {
       dest: [dest.position[1], dest.position[0]],
     };
     const withCoords = (r) => ({ ...r, route_coords: r.route_coords?.length ? r.route_coords : routeCoords(network, r.route) });
-    const compare = strategy !== 'base';
-    setComparing(compare);
     try {
       let r;
       let base = null;
@@ -136,24 +139,52 @@ export function useTrip({ mode, network, signals, frame }) {
         base = { ...base, vehicle_id: `${base.vehicle_id}_base`, t_start: r.t_start ?? base.t_start };
       }
       const res = withCoords(r);
-      setBaseResult(base);
-      setResult(res);
-      setStatus('done');
+      if (select) {
+        setBaseResult(base);
+        setResult(res);
+        setStatus('done');
+      }
       // Flota (C1): cada emergencia que entra a la simulación en vivo queda con nombre, color y ruta propios,
       // y sigue en el mapa aunque se despache otra.
       if (res.injected) {
         const n = (fleetCount.current[res.vehicle_type] = (fleetCount.current[res.vehicle_type] || 0) + 1);
         setFleet((f) => [...f, fleetEntry(res, n, fleetIndex.current++)]);
       }
+      return res;
     } catch (err) {
       // Sin restos del viaje anterior: si la base se midió pero la estrategia falló, no queda una
       // comparación vieja en pantalla junto al error.
-      setResult(null);
-      setBaseResult(null);
+      if (select) {
+        setResult(null);
+        setBaseResult(null);
+      }
       setError(err.message || 'No se pudo medir el viaje.');
       setStatus('error');
+      return null;
     }
-  }, [origin, dest, network, signals, vehicleType, strategy, mode]);
+  }, [network, signals, mode]);
+
+  const dispatch = useCallback(
+    () => run({ origin, dest, vehicleType, strategy, compare: strategy !== 'base', select: true }),
+    [run, origin, dest, vehicleType, strategy],
+  );
+
+  // Despacho programático (C2): de un punto [lon, lat] a otro, al cruce más cercano de cada uno.
+  const launch = useCallback(
+    ({ from, to, vehicleType: vt = 'ambulancia', strategy: st = 'prioridad', compare = false, select = false }) => {
+      if (!network) return null;
+      const o = nearestNode(network, from);
+      const d = nearestNode(network, to);
+      if (!o || !d) return null;
+      if (select) {
+        setOrigin({ ...o, node_position: o.position });
+        setDest({ ...d, node_position: d.position });
+        setPicking(null);
+      }
+      return run({ origin: o, dest: d, vehicleType: vt, strategy: st, compare, select });
+    },
+    [network, run],
+  );
 
   return {
     vehicleType,
@@ -173,6 +204,7 @@ export function useTrip({ mode, network, signals, frame }) {
     startPicking,
     pickAt,
     dispatch,
+    launch,
     clear,
   };
 }
