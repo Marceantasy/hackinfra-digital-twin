@@ -17,7 +17,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import os
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -29,6 +31,8 @@ from sim.demand import load_demand, load_profile, schedule_background
 from sim.emergency import MAX_TRIP_S, TripError, inject_vehicle, run_trip
 from sim.frames import SmoothFrames
 from sim.scenario import build_scenario, summary
+
+log = logging.getLogger("sandbox.api")
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCK = ROOT / "data" / "mock"
@@ -81,34 +85,52 @@ class SimManager:
         self.speed = 1.0
         self.busy = 0  # viajes en cálculo: mientras tanto el reloj no avanza, pero los frames se siguen enviando
         self._trip_lock = asyncio.Lock()  # un viaje a la vez: cada uno copia el estado que deja el anterior
+        # Protege el cambio de simulación (start) frente al bucle en vivo: /sim/start corre en otro hilo y el
+        # precalentamiento tarda ~0,5 s. Reentrante porque step() puede reiniciar el ciclo llamando a start().
+        self._lock = threading.RLock()
         self.start(SimStart())
 
     def start(self, params: SimStart) -> None:
-        self.params = params
-        self.sc = build_scenario(self.data_dir, params.demand_mult, params.period, params.seed, horizon_s=CHUNK_S)
-        self.sc.sim.purge_completed_s = PURGE_S  # memoria acotada: la demo puede correr horas
-        self._od = load_demand(self.data_dir / "demand.csv")
-        self._profile, self._bin_s = load_profile(self.data_dir / "demand_profile.json", params.period)
+        """Arma y precalienta la simulación nueva APARTE y recién al final la publica, de una vez y con el
+        candado. Mientras tanto, el bucle en vivo y los despachos siguen usando la anterior sin interferencias."""
+        sc = build_scenario(self.data_dir, params.demand_mult, params.period, params.seed, horizon_s=CHUNK_S)
+        sc.sim.purge_completed_s = PURGE_S  # memoria acotada: la demo puede correr horas
+        od = load_demand(self.data_dir / "demand.csv")
+        profile, bin_s = load_profile(self.data_dir / "demand_profile.json", params.period)
         if params.period == "punta":  # en vivo: después de la punta viene el valle (la red se descarga)
             valle, _ = load_profile(self.data_dir / "demand_profile.json", "valle")
-            self._profile = self._profile + valle
-        # ciclo en vivo = largo del perfil (1 h de punta + 1 h de valle con los datos reales)
-        self.cycle_s = len(self._profile) * self._bin_s
-        self.scheduled_until = CHUNK_S
-        self.frames = SmoothFrames(self.sc.net)
-        self._ensure_demand(WARMUP_S)
-        self.sc.sim.run(WARMUP_S)
-        self.running = True
+            profile = profile + valle
+        scheduled = self._schedule(sc, od, profile, bin_s, params.demand_mult, CHUNK_S, WARMUP_S)
+        sc.sim.run(WARMUP_S)
+        frames = SmoothFrames(sc.net)
+        with self._lock:
+            self.params, self.sc, self._od, self._profile, self._bin_s = params, sc, od, profile, bin_s
+            # ciclo en vivo = largo del perfil (1 h de punta + 1 h de valle con los datos reales)
+            self.cycle_s = len(profile) * bin_s
+            self.scheduled_until = scheduled
+            self.frames = frames
+            self.running = True
+
+    @staticmethod
+    def _schedule(sc, od, profile, bin_s, demand_mult, scheduled_until, until) -> float:
+        """Agenda demanda de fondo por bloques hasta cubrir `until`; devuelve hasta dónde quedó agendada."""
+        while scheduled_until < until + CHUNK_S / 2:
+            k = int(scheduled_until // bin_s)
+            schedule_background(sc.sim, sc.net, od, CHUNK_S, demand_mult, [profile[k % len(profile)]], CHUNK_S,
+                                t0=scheduled_until, router=sc.router)
+            scheduled_until += CHUNK_S
+        return scheduled_until
 
     def _ensure_demand(self, until: float) -> None:
-        while self.scheduled_until < until + CHUNK_S / 2:
-            k = int(self.scheduled_until // self._bin_s)
-            schedule_background(self.sc.sim, self.sc.net, self._od, CHUNK_S, self.params.demand_mult,
-                                [self._profile[k % len(self._profile)]], CHUNK_S, t0=self.scheduled_until,
-                                router=self.sc.router)
-            self.scheduled_until += CHUNK_S
+        with self._lock:
+            self.scheduled_until = self._schedule(self.sc, self._od, self._profile, self._bin_s,
+                                                  self.params.demand_mult, self.scheduled_until, until)
 
     def step(self, wall_dt: float) -> None:
+        with self._lock:
+            self._step(wall_dt)
+
+    def _step(self, wall_dt: float) -> None:
         if not self.running or self.busy:
             return
         sim = self.sc.sim
@@ -130,9 +152,10 @@ class SimManager:
         medido, así lo que se ve en el mapa coincide con el resultado.
         """
         async with self._trip_lock:
-            sc = self.sc
-            sim, net = sc.sim, sc.net
-            self._ensure_demand(sim.t + MAX_TRIP_S)  # la copia necesita la demanda futura ya agendada
+            with self._lock:  # toma la simulación vigente y agenda su demanda futura sin cruzarse con un start()
+                sc = self.sc
+                sim, net = sc.sim, sc.net
+                self._ensure_demand(sim.t + MAX_TRIP_S)  # la copia necesita la demanda futura ya agendada
             o, d = net.nearest_node(*req.origin), net.nearest_node(*req.dest)
             self._trip_n = getattr(self, "_trip_n", 0) + 1
             vid = f"{req.vehicle_type}_{self._trip_n}"
@@ -140,20 +163,23 @@ class SimManager:
             try:
                 result = await asyncio.to_thread(run_trip, sim, net, sc.router, req.vehicle_type, o, d,
                                                  req.strategy, vid=vid)
-                injected = req.inject and self.sc is sc  # si reiniciaron la simulación mientras tanto, no se inyecta
-                if injected:
-                    inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
+                with self._lock:
+                    injected = req.inject and self.sc is sc  # si reiniciaron la simulación mientras tanto, no se inyecta
+                    if injected:
+                        inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
             finally:
                 self.busy -= 1
             return {**result, "origin_node": o, "dest_node": d, "injected": injected}
 
     def frame(self) -> dict:
-        return self.frames.build(self.sc.sim)
+        with self._lock:
+            return self.frames.build(self.sc.sim)
 
     def state(self) -> dict:
-        return {"running": self.running, "speed": self.speed, "params": self.params.model_dump(),
-                "data_dir": str(self.data_dir.relative_to(ROOT) if self.data_dir.is_relative_to(ROOT) else self.data_dir),
-                "network": self.sc.info, "summary": summary(self.sc.sim), "clients": len(self.clients)}
+        with self._lock:  # se llama desde otros hilos (/sim/state, /sim/start, /sim/control)
+            return {"running": self.running, "speed": self.speed, "params": self.params.model_dump(),
+                    "data_dir": str(self.data_dir.relative_to(ROOT) if self.data_dir.is_relative_to(ROOT) else self.data_dir),
+                    "network": self.sc.info, "summary": summary(self.sc.sim), "clients": len(self.clients)}
 
     async def broadcast(self) -> None:
         if not self.clients:
@@ -172,8 +198,11 @@ mgr: SimManager | None = None
 async def _sim_loop() -> None:
     while True:
         await asyncio.sleep(TICK_S)
-        mgr.step(TICK_S)
-        await mgr.broadcast()
+        try:
+            mgr.step(TICK_S)
+            await mgr.broadcast()
+        except Exception:  # un error en un paso no puede matar la demo en vivo: se registra y se sigue
+            log.exception("Error en el bucle en vivo; se continúa con el siguiente paso")
 
 
 @contextlib.asynccontextmanager
