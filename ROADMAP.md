@@ -152,6 +152,8 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E5. Retener los afluentes de los arcos llenos (hold and push)** · ✅ **Mario** (agente) · 05:24 · descartado, sin PR: no mejora a `anticipada_ruteo_spill` (±2 s) y sube la demora de la red hasta +0,4 %. Experimento reproducible en la rama `mario/hold-push` (`research/hold-push/README.md`).
 
+- [ ] **E5. Ruta con borde de color, sin tapar la congestión** · 🔒 **Mario** (agente) · desde 07:50 · rama `mario/ruta-borde`. La ruta de la emergencia se dibuja con una línea blanca que cubre el color de ocupación de la avenida; pasa a un borde de color a los lados (`app/src/map/MapView.jsx`). **Criterio:** con la avenida congestionada se ve el rojo de la calle bajo la ruta.
+
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
 - [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**. · 🔒 **Marcelo** · parte automática ✅ (21/21, PR #42, `docs/prueba-demo.md`); falta el checklist manual de Marcelo para cerrar los Hitos A, B y C
