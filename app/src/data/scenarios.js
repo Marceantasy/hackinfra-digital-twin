@@ -69,7 +69,7 @@ export const SCENARIOS = [
     where: 'Irarrázaval, de oriente a poniente · demanda 55 %',
     demand: 0.55,
     story:
-      'Punta observada y la avenida casi libre: no hay fila que vaciar, así que el verde anticipado no tiene nada que adelantar y el viaje demora lo mismo con o sin él. El verde anticipado no empeora el viaje cuando no hace falta.',
+      'Punta observada y la avenida casi libre. El GPS con tráfico toma un rodeo (179 s); la propuesta va por la ruta más corta y adelanta el verde (108 s). Sin fila no hay mucho que vaciar: la ganancia viene sobre todo de la ruta corta. Con otras semillas el ahorro va de 24 a 76 s.',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
     ],
@@ -80,7 +80,7 @@ export const SCENARIOS = [
     where: 'Trayecto de 2,7 km · demanda 100 %',
     demand: 1.0,
     story:
-      'Un viaje largo cruza varios semáforos con fila. Sin prioridad, la ambulancia espera cada fila completa; con el verde anticipado, cada semáforo empieza a vaciar su fila justo antes de que llegue. Se compara contra un GPS con tráfico que cruza en rojo.',
+      'Un viaje largo cruza varios semáforos con fila. La propuesta va por la ruta más corta y cada semáforo empieza a vaciar su fila justo antes de que llegue la ambulancia. Se compara contra un GPS con tráfico que cruza en rojo (244 s contra 205 s).',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio1Origen, to: P.aleatorio1Destino, compare: true, select: true },
     ],
@@ -91,7 +91,7 @@ export const SCENARIOS = [
     where: 'Trayecto de 1,5 km · demanda 150 %',
     demand: 1.5,
     story:
-      'Con 150 % de demanda las calles están llenas y una ambulancia sin prioridad puede quedar atrapada cientos de segundos en filas que no avanzan. El verde anticipado vacía las filas de la ruta y de las calles de salida llenas antes de que llegue.',
+      'Con 150 % de demanda las calles están llenas. La propuesta adelanta el verde para vaciar las filas de la ruta. Ojo: con la semilla de este botón llega peor que el GPS (187 s contra 138 s); con otras semillas gana unos 28 s, y en 36 viajes a 150 % promedia −28,8 s con 4 peores.',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio2Origen, to: P.aleatorio2Destino, compare: true, select: true },
     ],

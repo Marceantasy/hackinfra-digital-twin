@@ -41,8 +41,35 @@ funciona es adelantar el verde a tiempo (vaciar la fila antes de que llegue la a
 
 **Límites de esta elección.** (1) Se eligió después de probar seis estrategias; el margen de 9 s viene de las semillas 1–4
 (`research/adaptativo.md`) y la validación incluye también 5–9. (2) Usa la ruta estática y la referencia la A*: no van por el
-mismo camino, y la mejora viene del adelanto de verde (`prioridad`, con la misma ruta estática, gana 23–28 s a demanda baja
-y normal y pierde 7 s en saturación). (3) 4 de 36 viajes llegan peor en saturación y la pausa de 8 s es un `SUPUESTO`.
+mismo camino; el aporte del verde por sí solo, con la misma ruta corta en ambos, es de 35–55 s (tabla «Cuánto aporta el verde»). (3) 4 de 36 viajes llegan peor en saturación y la pausa de 8 s es un `SUPUESTO`.
+
+### Cuánto aporta el verde por sí solo (misma ruta corta en ambos)
+
+`base_rojo` con la ruta **estática** (la más corta), contra `prioridad` y `vaciado_adaptativo`, que van por esa misma ruta. 36 viajes por
+demanda. Fuente: `research/misma-ruta-estatica.csv` (`python research/scripts/misma_ruta_estatica.py`).
+
+| Demanda | `base_rojo` (ruta estática) | `prioridad` | **`vaciado_adaptativo`** | Llega peor en |
+|---|---|---|---|---|
+| 50 % | 164,7 | 135,1 (−29,6 s) | **129,8 (−34,9 s)** | 0 de 36 |
+| 100 % | 168,0 | 144,3 (−23,6 s) | **131,2 (−36,8 s)** | 0 de 36 |
+| 150 % | 197,0 | 178,5 (−18,5 s) | **142,4 (−54,6 s)** | 0 de 36 |
+
+Con la misma ruta, el verde adelantado ahorra 35–55 s y **no empeora ningún viaje, ni en saturación**. La referencia con ruta A*
+(tabla de arriba) es mejor que la estática en saturación (171,3 s contra 197,0 s): un GPS sí ayuda sin prioridad. Pero ese mismo A* con
+prioridad empeora (`adaptativo_ruteo`: +23,1 s contra `base_rojo` A*): por eso la propuesta usa la ruta corta.
+
+### Según la pausa con que la ambulancia cruza en rojo
+
+La pausa (8 s en la referencia) es un `SUPUESTO` sin fuente; la propuesta no depende de ella. Tiempo total contra `base_rojo` (A*), 36 viajes
+(`research/ganancia-por-pausa.csv`, `python research/scripts/ganancia_por_pausa.py`):
+
+| Pausa en rojo | 50 % | 100 % | 150 % |
+|---|---|---|---|
+| 4 s | −23,6 s | −35,3 s | −25,4 s (4 peor) |
+| **8 s** (base) | −28,2 s | −40,6 s | −28,8 s (4 peor) |
+| 15 s | −36,0 s | −46,7 s | −33,1 s (4 peor) |
+
+La propuesta gana en las tres pausas y demandas, de −23,6 a −46,7 s.
 
 ### Calibración del A* de la `anticipada` (probada, desactivada)
 

@@ -1,0 +1,10 @@
+demanda,estrategia,n,total_s,mediana_s,ganancia_s,peor_en,max_s
+0.5,base_rojo,36,164.7,132.4,0.0,0,276.2
+0.5,prioridad,36,135.1,113.4,-29.6,0,227.8
+0.5,vaciado_adaptativo,36,129.8,109.3,-34.9,0,205.4
+1.0,base_rojo,36,168.0,132.4,0.0,0,363.7
+1.0,prioridad,36,144.3,114.0,-23.6,0,269.6
+1.0,vaciado_adaptativo,36,131.2,109.5,-36.8,0,220.0
+1.5,base_rojo,36,197.0,132.8,0.0,0,472.5
+1.5,prioridad,36,178.5,124.2,-18.5,2,472.2
+1.5,vaciado_adaptativo,36,142.4,111.2,-54.6,0,336.7

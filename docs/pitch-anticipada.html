@@ -80,6 +80,29 @@
     <div class="warn"><b>Lo que descartamos al medir:</b> la versión anterior (verde anticipado con ruta A*) mejoraba a demanda normal (−16 / −12 s) pero en saturación llegaba <b>28 s peor</b> que la referencia y en 10 de 36 viajes: dar verde en la ruta no ayuda si las salidas están llenas. La prioridad sola también falla en saturación (+7 s). Lo que sí funciona es vaciar la fila a tiempo, y por eso es la propuesta.</div>
   </div>
 
+  <h2>Cuánto aporta el verde por sí solo (misma ruta corta en ambos)</h2>
+  <div class="card">
+    <p style="margin-top:0">Para separar ruta y semáforo: <code>base_rojo</code> con la ruta <b>estática</b> contra la propuesta, ambos por el mismo camino. Tiempo total, 36 viajes por demanda.</p>
+    <table>
+      <thead><tr><th>Demanda</th><th class="n">Referencia (ruta estática)</th><th class="n">Solo prioridad</th><th class="n"><b>Propuesta</b></th><th class="n">Llega peor en</th></tr></thead>
+      <tbody>
+        <tr><td>Baja (50 %)</td><td class="n">164,7</td><td class="n">135,1 (−29,6)</td><td class="n"><b>129,8 (−34,9 s)</b></td><td class="n">0 de 36</td></tr>
+        <tr><td>Punta (100 %)</td><td class="n">168,0</td><td class="n">144,3 (−23,6)</td><td class="n"><b>131,2 (−36,8 s)</b></td><td class="n">0 de 36</td></tr>
+        <tr><td>Saturación (150 %)</td><td class="n">197,0</td><td class="n">178,5 (−18,5)</td><td class="n"><b>142,4 (−54,6 s)</b></td><td class="n">0 de 36</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:8px">Con la misma ruta, adelantar el verde ahorra 35–55 s y no empeora ningún viaje. Un GPS con ruta A* sí mejora la referencia en saturación (171 s contra 197 s), pero con prioridad ese mismo A* empeora (+23 s): por eso la propuesta usa la ruta corta. <code>python research/scripts/misma_ruta_estatica.py</code>.</p>
+    <p style="margin:12px 0 4px"><b>El ahorro contra el GPS que cruza en rojo según cuánto frene en la luz</b> (pausa, <code>SUPUESTO</code>), tiempo total:</p>
+    <table>
+      <thead><tr><th>Pausa</th><th class="n">Baja (50 %)</th><th class="n">Punta (100 %)</th><th class="n">Saturación (150 %)</th></tr></thead>
+      <tbody>
+        <tr><td>4 s</td><td class="n">−23,6 s</td><td class="n">−35,3 s</td><td class="n">−25,4 s</td></tr>
+        <tr><td><b>8 s (base)</b></td><td class="n">−28,2 s</td><td class="n">−40,6 s</td><td class="n">−28,8 s</td></tr>
+        <tr><td>15 s</td><td class="n">−36,0 s</td><td class="n">−46,7 s</td><td class="n">−33,1 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <h2>Cómo funciona, en 20 segundos</h2>
   <div class="card">
     <ul>
@@ -134,8 +157,8 @@
   </dl>
 
   <h2>Lo que hay que decir con honestidad</h2>
-  <div class="warn"><b>La pausa de 8 s al cruzar en rojo y el margen de 9 s son <code>SUPUESTO</code></b> sin datos de campo. Con una pausa de 4 s el ahorro es menor (medido solo con la versión anterior, <code>research/ganancia-por-pausa.csv</code>).</div>
-  <div class="warn"><b>La propuesta usa la ruta estática y la referencia la A*:</b> no es la misma ruta en ambas. La mejora viene del adelanto de verde (la <code>prioridad</code> con la misma ruta estática gana 23–28 s a demanda baja y normal, y pierde 7 s en saturación).</div>
+  <div class="warn"><b>La pausa de 8 s al cruzar en rojo y el margen de 9 s son <code>SUPUESTO</code></b> sin datos de campo. Con pausas de 4 y 15 s la propuesta sigue ganando (−23,6 a −46,7 s).</div>
+  <div class="warn"><b>La propuesta usa la ruta corta y la referencia principal la A*:</b> no van por el mismo camino. Para separar los efectos está la tabla de la misma ruta corta en ambos (el verde solo ahorra 35–55 s). Con el A* también en la propuesta (<code>adaptativo_ruteo</code>) pierde en saturación (+23 s): el A* con prioridad elige rodeos peores.</div>
   <div class="warn"><b>Elegimos la propuesta después de mirar los resultados</b> (probamos 6 estrategias), la validamos con 9 semillas, pero el margen de 9 s viene de las semillas 1–4. Hay 4 viajes peores en saturación y un máximo de 337 s.</div>
   <div class="warn"><b>Cifras anteriores reemplazadas:</b> «−30 s / −82 %» (demora), «−6 s», «−466 s con la anticipada» y los casos de ambulancia atrapada de la versión con ruta A*. Decir siempre contra qué referencia.</div>
 </main>
