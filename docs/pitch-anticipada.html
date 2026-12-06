@@ -46,11 +46,11 @@
   <p class="sub">Simulador propio sobre la red real de Irarrázaval (OSM, 70 semáforos) · mismo tráfico para cada estrategia · 36 viajes por demanda (9 semillas × 4 trayectos) · medido el dom 6 dic 2026 · <b>todas las cifras son tiempo total de viaje hasta llegar</b></p>
 
   <div class="kpis">
-    <div class="kpi"><b>−28 s (−18 %)</b><span>a demanda baja (50 %) contra un GPS con tráfico que cruza en rojo: 158,0 s → 129,8 s</span></div>
-    <div class="kpi"><b>−41 s (−24 %)</b><span>en la hora punta (100 %): 171,8 s → 131,2 s, y no llega peor en ningún viaje de 36</span></div>
-    <div class="kpi"><b>−29 s (−17 %)</b><span>en saturación (150 %): 171,3 s → 142,4 s; llega peor en 4 de 36 viajes</span></div>
+    <div class="kpi"><b>−28 s (−18 %)</b><span>a demanda baja (50 %) contra el mejor GPS con tráfico que probamos, que cruza en rojo: 158,3 s → 129,8 s</span></div>
+    <div class="kpi"><b>−25 s (−16 %)</b><span>en la hora punta (100 %): 156,4 s → 131,2 s, y no llega peor en ningún viaje de 36</span></div>
+    <div class="kpi"><b>−29 s (−17 %)</b><span>en saturación (150 %): 171,7 s → 142,4 s; llega peor en 3 de 36 viajes</span></div>
     <div class="kpi"><b>−491 s</b><span>en saturación contra una ambulancia que respeta el rojo: 633,8 s → 142,4 s</span></div>
-    <div class="kpi"><b>−10 viajes</b><span>de fondo sin completar en saturación: despeja la zona en vez de trasladar la fila</span></div>
+    <div class="kpi"><b>−6 viajes</b><span>de fondo sin completar en saturación: despeja la zona en vez de trasladar la fila</span></div>
   </div>
 
   <h2>Tiempo total de viaje (segundos, menos es mejor)</h2>
@@ -60,23 +60,23 @@
     <p class="sub" style="margin:10px 0 4px"><b>Hora punta (100 %)</b></p>
     <div class="row"><div class="t">Respeta el rojo</div><div class="bars"><div class="bar b" style="width:100.0%"><i>215,6</i></div></div></div>
     <div class="row"><div class="t">GPS con tráfico,<br>respeta el rojo</div><div class="bars"><div class="bar b" style="width:96.5%"><i>208,1</i></div></div></div>
-    <div class="row"><div class="t">GPS que cruza<br>en rojo (referencia)</div><div class="bars"><div class="bar b" style="width:79.7%"><i>171,8</i></div></div></div>
+    <div class="row"><div class="t">GPS que cruza<br>en rojo (referencia)</div><div class="bars"><div class="bar b" style="width:72.5%"><i>156,4</i></div></div></div>
     <div class="row"><div class="t">Verde anticipado<br>adaptativo</div><div class="bars"><div class="bar a" style="width:60.9%"><i>131,2</i></div></div></div>
     <p class="sub" style="margin:10px 0 4px"><b>Saturación (150 %)</b></p>
     <div class="row"><div class="t">Respeta el rojo</div><div class="bars"><div class="bar b" style="width:100.0%"><i>633,8</i></div></div></div>
     <div class="row"><div class="t">GPS con tráfico,<br>respeta el rojo</div><div class="bars"><div class="bar b" style="width:41.1%"><i>260,2</i></div></div></div>
-    <div class="row"><div class="t">GPS que cruza<br>en rojo (referencia)</div><div class="bars"><div class="bar b" style="width:27.0%"><i>171,3</i></div></div></div>
+    <div class="row"><div class="t">GPS que cruza<br>en rojo (referencia)</div><div class="bars"><div class="bar b" style="width:27.1%"><i>171,7</i></div></div></div>
     <div class="row"><div class="t">Verde anticipado<br>adaptativo</div><div class="bars"><div class="bar a" style="width:22.5%"><i>142,4</i></div></div></div>
 
     <table style="margin-top:12px">
       <thead><tr><th>Demanda</th><th class="n">Respeta el rojo</th><th class="n">Referencia (cruza en rojo)</th><th class="n">Solo prioridad</th><th class="n">Anticipada con ruta A*</th><th class="n"><b>Propuesta</b></th><th class="n">Ahorro vs referencia</th><th class="n">Llega peor en</th></tr></thead>
       <tbody>
-        <tr><td>Baja (50 %)</td><td class="n">186,2</td><td class="n">158,0</td><td class="n">135,1</td><td class="n">142,4</td><td class="n"><b>129,8</b></td><td class="n"><b>−28,2 s</b></td><td class="n">0 de 36</td></tr>
-        <tr><td><b>Punta (100 %)</b></td><td class="n">215,6</td><td class="n">171,8</td><td class="n">144,3</td><td class="n">160,1</td><td class="n"><b>131,2</b></td><td class="n"><b>−40,6 s</b></td><td class="n">0 de 36</td></tr>
-        <tr><td>Saturación (150 %)</td><td class="n">633,8</td><td class="n">171,3</td><td class="n">178,5</td><td class="n">199,1</td><td class="n"><b>142,4</b></td><td class="n"><b>−28,8 s</b></td><td class="n">4 de 36</td></tr>
+        <tr><td>Baja (50 %)</td><td class="n">186,2</td><td class="n">158,3</td><td class="n">135,1</td><td class="n">142,4</td><td class="n"><b>129,8</b></td><td class="n"><b>−28,5 s</b></td><td class="n">0 de 36</td></tr>
+        <tr><td><b>Punta (100 %)</b></td><td class="n">215,6</td><td class="n">156,4</td><td class="n">144,3</td><td class="n">160,1</td><td class="n"><b>131,2</b></td><td class="n"><b>−25,2 s</b></td><td class="n">0 de 36</td></tr>
+        <tr><td>Saturación (150 %)</td><td class="n">633,8</td><td class="n">171,7</td><td class="n">178,5</td><td class="n">199,1</td><td class="n"><b>142,4</b></td><td class="n"><b>−29,3 s</b></td><td class="n">3 de 36</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:8px">Medianas (s) de la propuesta: 109,3 / 109,5 / 111,2, contra 138,2 / 163,6 / 158,7 de la referencia. Reproducible: <code>python -m sim.sweep --seeds 1 2 3 4 5 6 7 8 9 --strategies base base_rojo ruteo prioridad vaciado_adaptativo anticipada_ruteo</code>.</p>
+    <p class="sub" style="margin-top:8px">Medianas (s) de la propuesta: 109,3 / 109,5 / 111,2, contra 132,4 / 132,4 / 132,8 de la referencia. Reproducible: <code>python -m sim.sweep --seeds 1 2 3 4 5 6 7 8 9 --strategies base base_rojo ruteo prioridad vaciado_adaptativo anticipada_ruteo</code>.</p>
     <div class="warn"><b>Lo que descartamos al medir:</b> la versión anterior (verde anticipado con ruta A*) mejoraba a demanda normal (−16 / −12 s) pero en saturación llegaba <b>28 s peor</b> que la referencia y en 10 de 36 viajes: dar verde en la ruta no ayuda si las salidas están llenas. La prioridad sola también falla en saturación (+7 s). Lo que sí funciona es vaciar la fila a tiempo, y por eso es la propuesta.</div>
   </div>
 
@@ -91,14 +91,14 @@
         <tr><td>Saturación (150 %)</td><td class="n">197,0</td><td class="n">178,5 (−18,5)</td><td class="n"><b>142,4 (−54,6 s)</b></td><td class="n">0 de 36</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:8px">Con la misma ruta, adelantar el verde ahorra 35–55 s y no empeora ningún viaje. Un GPS con ruta A* sí mejora la referencia en saturación (171 s contra 197 s), pero con prioridad ese mismo A* empeora (+23 s): por eso la propuesta usa la ruta corta. <code>python research/scripts/misma_ruta_estatica.py</code>.</p>
+    <p class="sub" style="margin-top:8px">Con la misma ruta, adelantar el verde ahorra 35–55 s y no empeora ningún viaje. Un GPS con ruta A* sí mejora la referencia en saturación (172 s contra 197 s), pero con prioridad ese mismo A* empeora (+23 s): por eso la propuesta usa la ruta corta. <code>python research/scripts/misma_ruta_estatica.py</code>.</p>
     <p style="margin:12px 0 4px"><b>El ahorro contra el GPS que cruza en rojo según cuánto frene en la luz</b> (pausa, <code>SUPUESTO</code>), tiempo total:</p>
     <table>
       <thead><tr><th>Pausa</th><th class="n">Baja (50 %)</th><th class="n">Punta (100 %)</th><th class="n">Saturación (150 %)</th></tr></thead>
       <tbody>
-        <tr><td>4 s</td><td class="n">−23,6 s</td><td class="n">−35,3 s</td><td class="n">−25,4 s</td></tr>
-        <tr><td><b>8 s (base)</b></td><td class="n">−28,2 s</td><td class="n">−40,6 s</td><td class="n">−28,8 s</td></tr>
-        <tr><td>15 s</td><td class="n">−36,0 s</td><td class="n">−46,7 s</td><td class="n">−33,1 s</td></tr>
+        <tr><td>4 s</td><td class="n">−21,1 s</td><td class="n">−20,9 s</td><td class="n">−22,6 s</td></tr>
+        <tr><td><b>8 s (base)</b></td><td class="n">−28,5 s</td><td class="n">−25,2 s</td><td class="n">−29,3 s</td></tr>
+        <tr><td>15 s</td><td class="n">−34,8 s</td><td class="n">−30,2 s</td><td class="n">−34,5 s</td></tr>
       </tbody>
     </table>
   </div>
@@ -133,13 +133,13 @@
     <table>
       <thead><tr><th>Botón</th><th class="n">Demanda</th><th class="n">Referencia</th><th class="n">Propuesta</th></tr></thead>
       <tbody>
-        <tr><td>Verde anticipado · sin fila (control)</td><td class="n">55 %</td><td class="n">179 s</td><td class="n">108 s</td></tr>
-        <tr><td>Verde anticipado · filas en la ruta</td><td class="n">100 %</td><td class="n">244 s</td><td class="n">205 s</td></tr>
+        <tr><td>Verde anticipado · sin fila (control)</td><td class="n">55 %</td><td class="n">131 s</td><td class="n">108 s</td></tr>
+        <tr><td>Verde anticipado · filas en la ruta</td><td class="n">100 %</td><td class="n">255 s</td><td class="n">205 s</td></tr>
         <tr><td>Verde anticipado · ambulancia atrapada</td><td class="n">150 %</td><td class="n"><b>138 s</b></td><td class="n"><b>187 s (peor)</b></td></tr>
       </tbody>
     </table>
-    <div class="warn"><b>«Atrapada» con la semilla 42 sale peor (+49 s).</b> Con las semillas 1, 2 y 3 la propuesta gana (138 → 110, 110 y 111 s). Es un viaje, no la media (−28,8 s en 36 viajes, 4 peores). Si se muestra, decirlo.</div>
-    <p class="sub" style="margin-top:10px">Un viaje por botón, medidos en la API con las semillas 42, 1, 2 y 3; «filas» da 205, 206, 205 y 214 s contra 244, 244, 283 y 244 s de la referencia.</p>
+    <div class="warn"><b>«Atrapada» con la semilla 42 sale peor (+49 s).</b> Con las semillas 1, 2 y 3 la propuesta gana (138 → 110, 110 y 111 s). Es un viaje, no la media (−29,3 s en 36 viajes, 3 peores). Si se muestra, decirlo.</div>
+    <p class="sub" style="margin-top:10px">Un viaje por botón, medidos en la API con las semillas 42, 1, 2 y 3; «filas» da 205, 205, 205 y 214 s contra 255, 268, 268 y 255 s de la referencia.</p>
   </div>
 
   <h2>Preguntas difíciles</h2>
@@ -157,7 +157,7 @@
   </dl>
 
   <h2>Lo que hay que decir con honestidad</h2>
-  <div class="warn"><b>La pausa de 8 s al cruzar en rojo y el margen de 9 s son <code>SUPUESTO</code></b> sin datos de campo. Con pausas de 4 y 15 s la propuesta sigue ganando (−23,6 a −46,7 s).</div>
+  <div class="warn"><b>La pausa de 8 s al cruzar en rojo y el margen de 9 s son <code>SUPUESTO</code></b> sin datos de campo. Con pausas de 4 y 15 s la propuesta sigue ganando (−20,9 a −34,8 s).</div>
   <div class="warn"><b>La propuesta usa la ruta corta y la referencia principal la A*:</b> no van por el mismo camino. Para separar los efectos está la tabla de la misma ruta corta en ambos (el verde solo ahorra 35–55 s). Con el A* también en la propuesta (<code>adaptativo_ruteo</code>) pierde en saturación (+23 s): el A* con prioridad elige rodeos peores.</div>
   <div class="warn"><b>Elegimos la propuesta después de mirar los resultados</b> (probamos 6 estrategias), la validamos con 9 semillas, pero el margen de 9 s viene de las semillas 1–4. Hay 4 viajes peores en saturación y un máximo de 337 s.</div>
   <div class="warn"><b>Cifras anteriores reemplazadas:</b> «−30 s / −82 %» (demora), «−6 s», «−466 s con la anticipada» y los casos de ambulancia atrapada de la versión con ruta A*. Decir siempre contra qué referencia.</div>

@@ -138,6 +138,10 @@ def _expected_signal_wait(sim: Simulation, eid: str) -> float:
 # ASTAR_MARGIN: el A* solo deja la ruta estática si su costo baja más de esta fracción (0 = siempre la mejor).
 SIGNAL_WAIT_PRIORITY = 1.0
 ASTAR_MARGIN = 0.0
+# Referencia `base_rojo` (decisión 0029): el GPS más fuerte que probamos es el A* que NO cobra la espera de semáforo, porque esa
+# ambulancia cruza en rojo tras una pausa corta; cobrar la espera completa sobreestimaba el costo y elegía rodeos peores
+# (`research/referencia-calibrada-*.csv`). 1.0 = el A* de antes.
+REFERENCE_SIGNAL_WAIT = 0.0
 
 
 def dynamic_cost(sim: Simulation, eid: str, signal_wait: float = 1.0) -> float:
@@ -192,7 +196,7 @@ def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest:
     if strategy not in STRATEGIES_READY:
         raise NotImplementedError(f"La estrategia '{strategy}' todavía no está implementada")
     if strategy in SMART_ROUTE:
-        sw = SIGNAL_WAIT_PRIORITY if strategy in PRIORITY else 1.0
+        sw = SIGNAL_WAIT_PRIORITY if strategy in PRIORITY else REFERENCE_SIGNAL_WAIT if strategy == "base_rojo" else 1.0
         route = astar_route(sim, net, origin, dest, signal_wait=sw)
         if route and ASTAR_MARGIN > 0 and strategy in PRIORITY:
             fixed = router.route(origin, dest)

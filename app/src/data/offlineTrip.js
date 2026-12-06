@@ -51,6 +51,7 @@ function queueDelay(edge, queueById, factor) {
 function bestRoute(network, signals, queueById, origin, dest, strategy) {
   const priority = PRIORITY.has(strategy);
   const routing = ROUTING.has(strategy);
+  const redRun = RED_RUN.has(strategy);
   const qf = priority ? PRIORITY_QUEUE : 1;
   const out = new globalThis.Map();
   for (const e of network.edges) {
@@ -62,7 +63,7 @@ function bestRoute(network, signals, queueById, origin, dest, strategy) {
   const turn = (prev, e) => {
     const w = signalWait(signals?.[prev.v], prev.id, e.id);
     if (w === null) return null;
-    return routing && !priority ? w : 0;
+    return routing && !priority && !redRun ? w : 0; // el GPS de referencia no cobra la espera: cruza en rojo tras una pausa
   };
   const dist = new globalThis.Map();
   const prevOf = new globalThis.Map();

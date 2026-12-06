@@ -61,7 +61,7 @@ export const SCENARIOS = [
   },
   // Casos de la propuesta `vaciado_adaptativo` (decisión 0029). El front compara contra la referencia `base_rojo` (GPS con tráfico que
   // cruza en rojo, decisión 0028). `demand` reinicia la simulación con ese multiplicador. Medido en la API el 6 dic con la semilla 42, tiempo
-  // total (referencia → propuesta): control 179 → 108 s; filas 244 → 205 s; atrapada 138 → 187 s (PEOR con esta semilla; con las semillas 1-3
+  // total (referencia → propuesta): control 131 → 108 s; filas 255 → 205 s; atrapada 138 → 187 s (PEOR con esta semilla; con las semillas 1-3
   // gana: 138 → 110 s). Un viaje por botón, elegidos por mostrar el efecto; la media está en docs/cifras.md.
   {
     id: 'ant-control',
@@ -69,7 +69,7 @@ export const SCENARIOS = [
     where: 'Irarrázaval, de oriente a poniente · demanda 55 %',
     demand: 0.55,
     story:
-      'Punta observada y la avenida casi libre. El GPS con tráfico toma un rodeo (179 s); la propuesta va por la ruta más corta y adelanta el verde (108 s). Sin fila no hay mucho que vaciar: la ganancia viene sobre todo de la ruta corta. Con otras semillas el ahorro va de 24 a 76 s.',
+      'Punta observada y la avenida casi libre. Sin fila que vaciar, el GPS con tráfico (131 s) todavía pierde unos segundos en cada rojo que cruza; la propuesta ya tiene el verde y no frena (108 s). Con otras semillas el ahorro va de 19 a 24 s.',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.irarrazavalEsteExtremo, to: P.irarrazavalOesteExtremo, compare: true, select: true },
     ],
@@ -80,7 +80,7 @@ export const SCENARIOS = [
     where: 'Trayecto de 2,7 km · demanda 100 %',
     demand: 1.0,
     story:
-      'Un viaje largo cruza varios semáforos con fila. La propuesta va por la ruta más corta y cada semáforo empieza a vaciar su fila justo antes de que llegue la ambulancia. Se compara contra un GPS con tráfico que cruza en rojo (244 s contra 205 s).',
+      'Un viaje largo cruza varios semáforos con fila. La propuesta va por la ruta más corta y cada semáforo empieza a vaciar su fila justo antes de que llegue la ambulancia. Se compara contra un GPS con tráfico que cruza en rojo (255 s contra 205 s).',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio1Origen, to: P.aleatorio1Destino, compare: true, select: true },
     ],
@@ -91,7 +91,7 @@ export const SCENARIOS = [
     where: 'Trayecto de 1,5 km · demanda 150 %',
     demand: 1.5,
     story:
-      'Con 150 % de demanda las calles están llenas. La propuesta adelanta el verde para vaciar las filas de la ruta. Ojo: con la semilla de este botón llega peor que el GPS (187 s contra 138 s); con otras semillas gana unos 28 s, y en 36 viajes a 150 % promedia −28,8 s con 4 peores.',
+      'Con 150 % de demanda las calles están llenas. La propuesta adelanta el verde para vaciar las filas de la ruta. Ojo: con la semilla de este botón llega peor que el GPS (187 s contra 138 s); con otras semillas gana unos 28 s, y en 36 viajes a 150 % promedia −29,3 s con 3 peores.',
     steps: [
       { vehicleType: 'ambulancia', strategy: 'vaciado_adaptativo', from: P.aleatorio2Origen, to: P.aleatorio2Destino, compare: true, select: true },
     ],
