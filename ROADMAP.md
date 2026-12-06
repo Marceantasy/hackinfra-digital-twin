@@ -110,6 +110,40 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen · ✅ **Conso** · 02:09 · PR #31
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
+## Fase 4b: Robustez — avance gradual y casos borde (03:00–08:30)
+Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptación** que se verifica con un test o con una medición. Los responsables son sugerencias: se reclaman como siempre (🔒). Orden: primero A1 y B1, que la demo necesita; B2, A2 y C1 en paralelo; D al final.
+
+**Contratos que se fijan primero** (03:00–03:20, decisión **0022**, Propuesta; la escribe quien reclame B1): política de **varias emergencias en un mismo cruce** y **tolerancia de la hora estimada (ETA)**. Así backend y frontend avanzan en paralelo.
+
+### A. Avance gradual (backend + dibujo)
+- [ ] **A1. Avance gradual en calles congestionadas** *(sugerido: Marcelo)*. Hoy un vehículo en una fila larga se queda quieto mucho rato y de repente salta. Esto pasa porque el motor descarga la fila de a un auto (2 s por pista) y, con spillback, la fila entera espera hasta que se libera espacio adelante.
+  - **Motor:** la cola avanza al ritmo real de salida del arco (tasa medida, promedio móvil), no a saltos. El dibujo de cada vehículo en la fila "repta" hacia su puesto según el tiempo estimado hasta que le toque salir.
+  - **Spillback:** si el arco siguiente libera espacio de a poco, la fila de atrás se compacta de a poco.
+  - **Criterio:** en una fila con spillback, ningún vehículo dibujado queda >15 s detenido mientras la fila de adelante avanza; no hay saltos >3 m por frame en filas (hoy son de 7 m); y las demoras medidas por el motor no cambian (test de equivalencia contra el barrido).
+- [ ] **A2. Una emergencia nunca adelanta a otra** *(sugerido: Marcelo)*.
+  - **Motor:** ya es FIFO en la fila; falta garantizarlo en la prioridad. Si dos emergencias van en la misma cuadra, la de atrás no puede pedir el verde para pasar primero.
+  - **Dibujo:** `SmoothFrames` hoy puede reordenarlas (alcance hasta 2× o salto al cruzar). Se agrega una restricción de orden en la misma cuadra.
+  - **Criterio:** test con 2 ambulancias en la misma ruta separadas por 3–10 s, en las 6 estrategias. En ningún frame la de atrás se dibuja delante y siempre llega después o a la par.
+
+### B. Casos borde de la prioridad (backend)
+- [ ] **B1. Dos emergencias que se cruzan** *(sugerido: Mario)*.
+  - **Bug medido:** con dos ambulancias que llegan al mismo cruce por accesos distintos, la segunda espera **64 s en rojo** aunque la primera ya cruzó a los 10 s. Hoy la prioridad solo se pide al entrar a la cuadra (`_maybe_preempt`) y, si el cruce está ocupado, no se vuelve a pedir.
+  - **Política (0022):** se atiende primero la que llega antes (ETA); la otra queda **en espera de prioridad** y la recibe apenas se libera el cruce (+4 s de despeje). Nunca se quedan sin prioridad las dos ni hay bloqueo mutuo.
+  - **Criterio:** test de cruce en X. La segunda espera como máximo lo que tarda en cruzar la primera + despeje (≈ 10 s), no 64 s. Sin deadlock con 3 emergencias en 3 accesos.
+- [ ] **B2. Tolerancia a errores de la hora estimada (±20 s)** *(sugerido: Mario; afecta a `vaciado_adaptativo` y la estrategia anticipada)*.
+  - **Si llega antes:** se adelanta el verde (se cae en la prioridad normal al entrar al acceso) sin esperar el `t_set` calculado.
+  - **Si llega después:** el verde forzado se **extiende** mientras la emergencia esté en camino, hasta un tope (p. ej. ETA + 30 s). Si no llega, se libera y se vuelve al ciclo, para no ahogar a las transversales indefinidamente.
+  - **Criterio:** test que retrasa o adelanta la emergencia en ±20 s (bloqueo temporal en un arco previo). La demora extra respecto del caso sin error es ≤ despeje + 5 s. Ningún verde forzado dura más que el tope, y se mide el costo en las transversales.
+
+### C. Frontend
+- [ ] **C1. Varias emergencias en pantalla** *(sugerido: Conso)*. Cada emergencia con identificador y color propios (ambulancia 1 y 2, bomberos), su ruta, su ETA y su estado: "con prioridad", "esperando prioridad en X" o "en fila". Los cruces en espera de prioridad se marcan.
+  - **Criterio:** se despachan 2 emergencias que se cruzan y en el mapa se entiende cuál pasa primero y por qué.
+- [ ] **C2. Escenarios de casos borde con un clic** *(sugerido: Conso o Marcelo)*. Botones del tipo "Dos ambulancias se cruzan en Irarrázaval / Pedro de Valdivia", "Ambulancia que llega 20 s tarde" y "Bomberos de la 2.ª Cía. → oriente". Usan las bases reales (`research/bases-emergencia.md`). También sirve como guion para el pitch.
+
+### D. Integración (todos, 08:00–08:30)
+- [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
+- [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**.
+
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
 - [x] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`) · ✅ **Marcelo** · 01:33 · PR #30
