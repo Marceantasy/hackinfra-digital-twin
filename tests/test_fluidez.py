@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 
 import api.main as am
-from sim.frames import BRAKE, CATCHUP, SmoothFrames
+from sim.frames import BRAKE, CATCHUP, SNAP_CROSS_M, SmoothFrames
 from sim.scenario import build_scenario
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,18 +21,24 @@ def test_movimiento_suave_sin_saltos_ni_retrocesos():
     sc.sim.run(900)
     sf = SmoothFrames(sc.net)
     vmax = max(e.maxspeed_kmh for e in sc.net.edges.values()) / 3.6
-    prev, dt, worst_jump = {}, 0.25, 0.0
+    prev, dt, moves, snaps = {}, 0.25, 0, []
+    normal = 2.0 * vmax * dt * 1.05 + 0.5  # hasta 2× vmax cuando se apura para no cruzar tarde un rojo
     for k in range(400):
         sc.sim.run(sc.sim.t + dt)
         fr = sf.build(sc.sim)
         for v in fr["vehicles"]:
             p = (v["lon"], v["lat"])
             if v["id"] in prev:
-                worst_jump = max(worst_jump, _dist(p, prev[v["id"]]))
-            assert v["speed"] <= CATCHUP * vmax + 1e-6
+                moves += 1
+                jump = _dist(p, prev[v["id"]])
+                if jump > normal:
+                    snaps.append(jump)
+            assert v["speed"] <= 2.0 * vmax + 1e-6
             prev[v["id"]] = p
-    # en 0,25 s nadie se mueve más de lo que permite la velocidad máxima (+ tolerancia de geometría)
-    assert worst_jump <= CATCHUP * vmax * dt * 1.05 + 0.5, worst_jump
+    # en 0,25 s nadie se mueve más de lo que permite la velocidad máxima, salvo el cruce a tiempo de un
+    # semáforo que ya cambió (salto acotado y excepcional, para no dibujar una pasada en rojo)
+    assert len(snaps) <= 0.001 * moves, (len(snaps), moves)
+    assert all(j <= SNAP_CROSS_M + normal for j in snaps), max(snaps)
 
 
 def test_nunca_adelanta_al_motor_ni_retrocede():
@@ -101,3 +107,22 @@ def test_reinicio_espera_a_la_emergencia_en_camino():
     for _ in range(20):
         m.step(1.0)
     assert m.sc is not old, "se reinicia después de que llega"
+
+
+def test_frames_informan_la_prioridad_activa():
+    from sim.engine import Edge, Signal, Simulation
+    from sim.frames import build_frame
+    from sim.network import Network
+    xy = {"a": (0.0, 0.0), "b": (0.003, 0.0), "c": (0.006, 0.0), "m": (0.003, 0.003)}
+    specs = {"ab": ("a", "b"), "bc": ("b", "c"), "mb": ("m", "b")}
+    edges = {k: Edge(k, u, v, 330, 1, 50) for k, (u, v) in specs.items()}
+    net = Network(edges, {k: [xy[u], xy[v]] for k, (u, v) in specs.items()},
+                  {k: [0.0, 330.0] for k in specs}, xy, {n: "none" for n in xy})
+    sim = Simulation(list(edges.values()), {"b": Signal("b", 90, [(60, {("mb", "bc")}), (30, {("ab", "bc")})])})
+    sim.add_vehicle(["ab", "bc"], t=0, special="ambulancia", vid="amb", priority=True)
+    sim.run(1)
+    sig = next(s for s in build_frame(sim, net)["signals"] if s["node_id"] == "b")
+    assert sig["preempt"] and sig["preempt_edge"] == "ab" and sig["preempt_green"] is False  # en despeje
+    sim.run(6)
+    sig = next(s for s in build_frame(sim, net)["signals"] if s["node_id"] == "b")
+    assert sig["preempt_green"] is True
