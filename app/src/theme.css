@@ -210,6 +210,7 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
   border: 1px solid var(--linea-fuerte);
   font: 400 11px/1.5 var(--sans) !important;
 }
+.map-tip--float { position: absolute; z-index: 5; pointer-events: none; max-width: 320px; }
 .map-tip b { grid-column: 1 / -1; font: 600 13px/1.4 var(--sans); margin-bottom: 2px; }
 .map-tip span { color: var(--tiza-3); }
 .map-tip em { font-style: normal; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
