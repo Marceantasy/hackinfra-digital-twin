@@ -1,4 +1,6 @@
-# HackInfra · Track 02: Digital Twins para la movilidad urbana
+# ClearCancha · HackInfra Track 02: Digital Twins para la movilidad urbana
+
+**ClearCancha**: un agente que gestiona los semáforos para despejarle el camino a las ambulancias, probado en un gemelo digital de Ñuñoa.
 
 > ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
 
