@@ -105,6 +105,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Dosificación móvil: restringir con anticipación las entradas hacia la ruta alrededor de una "ambulancia futura" (lookahead de k cruces, radio r por BFS); ajustar k y r con simulaciones (`sim/`) · ✅ **Mario** (agente) · PR #23 (dosificación descartada; quedó el vaciado `prioridad_vaciado`, decisión 0018)
 - [ ] Mejoras del vaciado: alargue proporcional a la fila (con tope en `MIN_GREEN_S`), adelantar el verde recortando la fase anterior cuando la ambulancia llega en rojo, y k adaptativo según el tiempo de descarga (`sim/`; evaluación con semillas distintas a las de ajuste) · 🔒 **Mario** (agente) · desde 01:10 · rama `mario/vaciado-v2`
 - [ ] Agente (LLM Mistral) que regula los semáforos para despejar el paso a la ambulancia, recibiendo la recomendación del algoritmo; compararlo con las estrategias actuales (`sim/`) · 🔒 **Mario** (agente) · desde 23:50 · rama `mario/agente-semaforos`
+- [ ] Luces coherentes en el mapa: la emergencia nunca se ve pasando en rojo (el mapa muestra el verde de la prioridad y el dibujo no cruza tarde) · 🔒 **Marcelo** (agente) · desde 01:09 · rama `marcelo/luces`
 - [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
