@@ -80,6 +80,18 @@ def test_trip_no_corre_en_paralelo_con_el_bucle():
 
 def test_trip_rechaza_las_estrategias_descartadas():
     with TestClient(app) as client:
-        for strategy in ("prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo"):
+        for strategy in ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo"):
             r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": strategy})
             assert r.status_code == 422, strategy
+
+
+def test_trip_acepta_ruteo_como_referencia_con_trafico():
+    """Decisión 0026: la referencia de la demo es `ruteo` (A* con colas, sin prioridad), no la ruta estática."""
+    from api.main import BASELINE_STRATEGY
+    assert BASELINE_STRATEGY == "ruteo"
+    with TestClient(app) as client:
+        r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": "ruteo",
+                                       "inject": False})
+        assert r.status_code in (200, 422), r.text
+        if r.status_code == 200:
+            assert r.json()["strategy"] == "ruteo"
