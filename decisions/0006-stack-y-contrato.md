@@ -51,3 +51,6 @@
 
 ## Consecuencias
 Desde H1 hay mocks de estos archivos en `data/mock/`, para que el motor, los datos y el frontend avancen en paralelo.
+
+**Campos extra de `signals[]` en los frames** (6 dic; solo se agregan): `preempt_edge` (acceso con verde forzado por la prioridad, o `null`) y `preempt_green` (si ese verde ya empezó o todavía corre el despeje de 4 s). En la API en vivo (`SmoothFrames`), la prioridad se sigue informando hasta que la emergencia *dibujada* pasa el cruce, aunque el motor ya la haya liberado. Así el mapa nunca la muestra pasando en rojo.
+

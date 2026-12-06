@@ -42,8 +42,19 @@ function stopLinePoint(path, backM) {
   return path[0];
 }
 
-function lightState(prog, phase, edgeId) {
+function lightState(prog, sig, edgeId) {
+  const phase = sig?.phase;
   if (!prog || phase == null) return null;
+  // Prioridad activa (el motor fuerza el verde para la emergencia): su acceso en verde (o en rojo mientras dura
+  // el despeje de 4 s), el resto en rojo; el que venía en verde pasa por amarillo durante el despeje.
+  if (sig.preempt && sig.preempt_edge != null) {
+    if (String(sig.preempt_edge) === edgeId) return sig.preempt_green ? 'verde' : 'rojo';
+    if (!sig.preempt_green) {
+      const normal = lightState(prog, { phase }, edgeId);
+      return normal === 'verde' ? 'amarillo' : 'rojo';
+    }
+    return 'rojo';
+  }
   const n = prog.phases.length;
   const has = (p) => prog.phases[p].movements.some((mv) => String(mv[0]) === edgeId);
   const p = prog.phases[phase];
@@ -137,6 +148,11 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
     if (frame?.signals) for (const s of frame.signals) m.set(String(s.node_id), s.phase);
     return m;
   }, [frame]);
+  const sigById = useMemo(() => {
+    const m = new globalThis.Map();
+    if (frame?.signals) for (const s of frame.signals) m.set(String(s.node_id), s);
+    return m;
+  }, [frame]);
 
   const streets = useMemo(
     () => (network ? network.edges.map((edge) => ({ edge, occ: occById.get(edge.id) })) : []),
@@ -179,9 +195,9 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
   const lights = useMemo(
     () =>
       approaches
-        .map((a) => ({ ...a, state: lightState(signals?.[a.node], phaseById.get(a.node), a.id) }))
+        .map((a) => ({ ...a, state: lightState(signals?.[a.node], sigById.get(a.node), a.id) }))
         .filter((a) => a.state),
-    [approaches, signals, phaseById],
+    [approaches, signals, sigById],
   );
   // ghost: vehículo estimado sin API (no viene en los frames del respaldo); se dibuja igual que una emergencia real.
   const emergency =
@@ -301,7 +317,7 @@ export default function MapView({ network, signals, frame, highlightId, trip, gh
         getLineColor: INK,
         getLineWidth: 1.5,
         lineWidthUnits: 'pixels',
-        updateTriggers: { getFillColor: phaseById },
+        updateTriggers: { getFillColor: sigById },
       }),
     hasSpecials &&
       new ScatterplotLayer({

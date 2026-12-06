@@ -43,8 +43,12 @@ def build_frame(sim: Simulation, net: Network, include_vehicles: bool = True) ->
             lon, lat = _point_at(net, e.id, dist)
             vehicles_out.append({"id": veh.id, "lon": round(lon, 6), "lat": round(lat, 6),
                                  "speed": round(speed, 1), "special": veh.special})
-    signals_out = [{"node_id": n, "phase": s.phase_at(sim.t), "preempt": n in sim.preempt}
-                   for n, s in sim.signals.items()]
+    signals_out = []
+    for n, s in sim.signals.items():
+        pre = sim.preempt.get(n)  # prioridad activa: (acceso con verde forzado, inicio del verde, vehículo)
+        signals_out.append({"node_id": n, "phase": s.phase_at(sim.t), "preempt": pre is not None,
+                            "preempt_edge": pre[0] if pre else None,
+                            "preempt_green": bool(pre and sim.t >= pre[1])})
     return {"t": round(sim.t, 1), "edges": edges_out, "vehicles": vehicles_out, "signals": signals_out}
 
 
@@ -62,6 +66,10 @@ ACCEL = 2.5  # m/s²  SUPUESTO: aceleración de un auto urbano
 BRAKE = 4.0  # m/s²  SUPUESTO: frenado cómodo
 CATCHUP = 1.3  # puede ir hasta 30 % sobre la velocidad del arco para alcanzar al motor
 FOLLOW_GAIN = 0.5  # 1/s: cuánto acelera para cerrar la distancia con el motor cuando este no está detenido
+SNAP_CROSS_M = 40.0  # si el motor ya cruzó un semáforo, el dibujo cruza ya (salto ≤ esto) para no verse pasando tarde
+LATE_CATCHUP = 2.0  # y si está más lejos, se apura hasta 2× la velocidad del arco para llegar al cruce
+STOP_LINE_M = 10.0  # los vehículos se detienen a esta distancia antes del cruce: detrás de la luz, que el frontend
+#                     dibuja 9 m antes (LUZ_BACK_M en MapView.jsx). Si no, se verían parados en medio del cruce.
 
 
 class SmoothFrames:
@@ -85,13 +93,13 @@ class SmoothFrames:
         if veh.idx >= len(veh.route) - 1:  # último arco: sale de la red sin detenerse
             return False
         nxt = veh.route[veh.idx + 1]
+        t_arr = max(veh.t_edge_enter + e.length_m / (e.maxspeed_kmh / 3.6), sim.t)
         pre = sim.preempt.get(e.v)
-        if pre is not None:
-            return pre[0] != e.id  # con prioridad activa, solo pasa el acceso de la emergencia
+        if pre is not None:  # prioridad activa: solo pasa el acceso de la emergencia, y recién terminado el despeje
+            return pre[0] != e.id or t_arr < pre[1]
         sig = sim.signals.get(e.v)
         if sig is not None:
-            t_arr = veh.t_edge_enter + e.length_m / (e.maxspeed_kmh / 3.6)
-            return not sig.allows((e.id, nxt), max(t_arr, sim.t))
+            return not sig.allows((e.id, nxt), t_arr)
         minor = sim.minor_edges is None or e.id in sim.minor_edges
         return e.v in sim.stops and minor
 
@@ -100,13 +108,17 @@ class SmoothFrames:
         e = sim.edges[veh.route[veh.idx]]
         spacing = VEH_LEN_M / e.lanes
         v_e = e.maxspeed_kmh / 3.6
+        line = max(0.0, e.length_m - min(STOP_LINE_M, 0.4 * e.length_m))  # línea de detención dibujada
         if veh.queued:
-            local = max(0.0, e.length_m - qpos.get(veh.id, 0) * spacing)
+            local = max(0.0, line - qpos.get(veh.id, 0) * spacing)
             return local, local, v_e
         free = (sim.t - veh.t_edge_enter) * v_e
-        cap = max(0.0, e.length_m - len(e.queue) * spacing)
-        stop_at = cap if self._will_stop(sim, veh, e) else None
-        return min(free, cap), stop_at, v_e
+        if e.queue:  # hay fila: no puede pasar su cola
+            cap = max(0.0, line - len(e.queue) * spacing)
+            return min(free, cap), cap, v_e
+        if self._will_stop(sim, veh, e):  # rojo, pare o prioridad de otro acceso: se detiene en la línea
+            return min(free, line), line, v_e
+        return min(free, e.length_m), None, v_e
 
     def build(self, sim: Simulation, include_vehicles: bool = True) -> dict:
         frame = build_frame(sim, self.net, include_vehicles=False)
@@ -116,6 +128,7 @@ class SmoothFrames:
         self._t = sim.t
         qpos = {vid: k for e in sim.edges.values() for k, vid in enumerate(e.queue)}
         alive, out = set(), []
+        hold: dict[str, str] = {}  # nodo -> acceso cuya prioridad se sigue mostrando hasta que pase el dibujo
         for veh in sim.vehicles.values():
             if veh.t_enter is None or veh.t_end is not None:
                 continue
@@ -130,10 +143,29 @@ class SmoothFrames:
             target = cum[veh.idx] + local
             d, v = st[0], st[1]
             gap = target - d
+            # El motor ya cruzó el final del arco donde está el dibujo (el dibujo va unos metros atrás).
+            # - Emergencia con prioridad: el motor libera la prioridad al cruzar, pero el mapa debe seguir
+            #   mostrando su verde hasta que la emergencia DIBUJADA pase (`hold`, se aplica al final).
+            # - Resto: si el cruce tiene semáforo, el dibujo cruza ya (salto ≤ SNAP_CROSS_M) o se apura, para no
+            #   verse cruzando después de que la luz cambió.
+            k_draw = min(max(0, bisect.bisect_right(cum, d) - 1), len(veh.route) - 1)
+            late = False
+            if k_draw < veh.idx:
+                e_draw = sim.edges[veh.route[k_draw]]
+                sig = sim.signals.get(e_draw.v)
+                if sig is not None and veh.priority:
+                    hold[e_draw.v] = e_draw.id  # su verde se sigue mostrando hasta que pase
+                    late = True
+                elif sig is not None and not sig.allows((e_draw.id, veh.route[k_draw + 1]), sim.t):
+                    late = True  # la luz ya cambió: cruza ya (si está cerca) o se apura
+                    if cum[k_draw + 1] - d <= SNAP_CROSS_M:
+                        d = cum[k_draw + 1] + 0.05
+                        v = max(v, 0.5 * v_e)
+                        gap = target - d
             if gap <= 1e-6:  # alcanzó al motor: espera ahí (nunca retrocede ni lo adelanta)
                 v = 0.0 if veh.queued or (stop_at is not None and local >= stop_at - 1e-6) else min(v, v_e)
             elif dt > 0:
-                v_des = min(CATCHUP * v_e, v_e + FOLLOW_GAIN * gap)
+                v_des = min((LATE_CATCHUP if late else CATCHUP) * v_e, v_e + FOLLOW_GAIN * gap)
                 if stop_at is not None:  # frena con anticipación hacia donde tendrá que detenerse
                     v_des = min(v_des, (2 * BRAKE * max(0.0, cum[veh.idx] + stop_at - d)) ** 0.5)
                 v = min(v + ACCEL * dt, v_des)
@@ -146,4 +178,7 @@ class SmoothFrames:
         for vid in [v for v in self._st if v not in alive]:  # vehículos que terminaron o se purgaron
             del self._st[vid]
         frame["vehicles"] = out
+        for sg in frame["signals"]:
+            if sg["node_id"] in hold and not sg["preempt"]:
+                sg.update(preempt=True, preempt_edge=hold[sg["node_id"]], preempt_green=True)
         return frame
