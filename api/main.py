@@ -73,6 +73,8 @@ class SimManager:
         self.clients: set[WebSocket] = set()
         self.running = False
         self.speed = 1.0
+        self.busy = 0  # viajes en cálculo: mientras tanto el reloj no avanza, pero los frames se siguen enviando
+        self._trip_lock = asyncio.Lock()  # un viaje a la vez: cada uno copia el estado que deja el anterior
         self.start(SimStart())
 
     def start(self, params: SimStart) -> None:
@@ -93,22 +95,36 @@ class SimManager:
             self.scheduled_until += CHUNK_S
 
     def step(self, wall_dt: float) -> None:
-        if not self.running:
+        if not self.running or self.busy:
             return
         target = self.sc.sim.t + wall_dt * self.speed
         self._ensure_demand(target)
         self.sc.sim.run(target)
 
-    def trip(self, req: "TripRequest") -> dict:
-        sim, net = self.sc.sim, self.sc.net
-        self._ensure_demand(sim.t + MAX_TRIP_S)  # la copia necesita la demanda futura ya agendada
-        o, d = net.nearest_node(*req.origin), net.nearest_node(*req.dest)
-        self._trip_n = getattr(self, "_trip_n", 0) + 1
-        vid = f"{req.vehicle_type}_{self._trip_n}"
-        result = run_trip(sim, net, self.sc.router, req.vehicle_type, o, d, req.strategy, vid=vid)
-        if req.inject:
-            inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
-        return {**result, "origin_node": o, "dest_node": d, "injected": req.inject}
+    async def trip(self, req: "TripRequest") -> dict:
+        """Mide el viaje sobre una copia del tráfico en otro hilo, sin congelar el streaming.
+
+        Mientras se calcula, el reloj de la simulación se detiene (`busy`) para que el estado no cambie
+        bajo la copia; los frames se siguen enviando. Luego se inyecta la emergencia en el mismo instante
+        medido, así lo que se ve en el mapa coincide con el resultado.
+        """
+        async with self._trip_lock:
+            sc = self.sc
+            sim, net = sc.sim, sc.net
+            self._ensure_demand(sim.t + MAX_TRIP_S)  # la copia necesita la demanda futura ya agendada
+            o, d = net.nearest_node(*req.origin), net.nearest_node(*req.dest)
+            self._trip_n = getattr(self, "_trip_n", 0) + 1
+            vid = f"{req.vehicle_type}_{self._trip_n}"
+            self.busy += 1
+            try:
+                result = await asyncio.to_thread(run_trip, sim, net, sc.router, req.vehicle_type, o, d,
+                                                 req.strategy, vid=vid)
+                injected = req.inject and self.sc is sc  # si reiniciaron la simulación mientras tanto, no se inyecta
+                if injected:
+                    inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
+            finally:
+                self.busy -= 1
+            return {**result, "origin_node": o, "dest_node": d, "injected": injected}
 
     def frame(self) -> dict:
         return build_frame(self.sc.sim, self.sc.net)
@@ -190,10 +206,10 @@ def sim_control(req: SimControl):
 
 @app.post("/trip")
 async def trip(req: TripRequest):
-    # async: corre en el mismo bucle que la simulación (_sim_loop). Como función síncrona FastAPI la
-    # ejecutaba en otro hilo y copiaba el estado mientras el bucle lo avanzaba (IndexError en el motor).
+    # El cálculo corre en otro hilo con el reloj detenido (SimManager.trip). Antes, como función síncrona,
+    # FastAPI la ejecutaba en otro hilo mientras el bucle avanzaba el mismo estado (IndexError en el motor).
     try:
-        return mgr.trip(req)
+        return await mgr.trip(req)
     except NotImplementedError as e:
         raise HTTPException(501, str(e))
     except TripError as e:

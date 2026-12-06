@@ -59,7 +59,7 @@ function tooltip({ object, layer }) {
   return null;
 }
 
-export default function MapView({ network, frame, highlightId, trip }) {
+export default function MapView({ network, frame, highlightId, trip, arrived = true }) {
   const initialViewState = useMemo(() => (network ? fitView(network.bounds) : null), [network]);
 
   // Props estables para deck.gl (un objeto nuevo en cada frame reinicia el controlador).
@@ -211,7 +211,7 @@ export default function MapView({ network, frame, highlightId, trip }) {
         getLineWidth: 2.5,
         lineWidthUnits: 'pixels',
       }),
-    waitNodes.length > 0 &&
+    arrived && waitNodes.length > 0 && // dónde esperó: se revela al terminar el trayecto
       new ScatterplotLayer({
         id: 'esperas',
         data: waitNodes,
