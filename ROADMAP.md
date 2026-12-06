@@ -155,7 +155,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 ## Fase 4c: Funcionalidades nuevas (04:30–10:30)
 Especificación completa, contratos de API y criterios de aceptación en **[`docs/handoff-funcionalidades.md`](docs/handoff-funcionalidades.md)**. Si falta tiempo se corta en este orden: F2 → F1 → F4.
 - [ ] **F4. Contador de impacto de la sesión** (solo frontend; usa `baseResult` de la vista comparativa) *(sugerido: Conso)*
-- [ ] **F1-back. Isócronas: `GET /coverage`** (Dijkstra con `dynamic_cost` vs. costo con prioridad) *(sugerido: Mario)*
+- [ ] **F1-back. Isócronas: `GET /coverage`** (Dijkstra con `dynamic_cost` vs. costo con prioridad) · 🔒 **Mario** (agente) · desde 04:34 · rama `mario/isocronas-back`
 - [ ] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)*
 - [ ] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0023 (umbral) *(sugerido: Mario)*
 - [ ] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)*
