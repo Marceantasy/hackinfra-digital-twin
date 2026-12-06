@@ -44,13 +44,13 @@
 - [x] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md` · ✅ **Mario** · 20:45 · PR #9
 - [x] Elegir el área y el radio con esos datos → **decisión 0007** · ✅ **Mario** · 20:45 · PR #9
 - [x] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO` · ✅ **Mario** · 20:45 · PR #9
-- [ ] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion`
+- [ ] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion` · en PR, pasando critic · en PR, pasando critic · en PR, pasando critic
 - [ ] Enviar en paralelo la solicitud de programación de semáforos a la UOCT
 
 **Investigación del problema**
-- [ ] Contexto: tiempos de respuesta de SAMU y bomberos en Santiago, costo de cada minuto de demora, congestión en el área y casos de prioridad semafórica para emergencias en el mundo → `research/problema.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion`
-- [ ] Velocidades observadas en hora punta y valle en el área (Google/Waze/UOCT/papers) para calibrar → `research/calibracion.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion`
-- [ ] Terreno: costo de equipar los semáforos con prioridad (emisores en los vehículos y receptores en los cruces), quién autoriza (UOCT, municipios, MTT) e incentivos o rol de la concesión → `research/terreno.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion`
+- [ ] Contexto: tiempos de respuesta de SAMU y bomberos en Santiago, costo de cada minuto de demora, congestión en el área y casos de prioridad semafórica para emergencias en el mundo → `research/problema.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion` · en PR, pasando critic · en PR, pasando critic · en PR, pasando critic
+- [ ] Velocidades observadas en hora punta y valle en el área (Google/Waze/UOCT/papers) para calibrar → `research/calibracion.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion` · en PR, pasando critic · en PR, pasando critic
+- [ ] Terreno: costo de equipar los semáforos con prioridad (emisores en los vehículos y receptores en los cruces), quién autoriza (UOCT, municipios, MTT) e incentivos o rol de la concesión → `research/terreno.md` · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/investigacion` · en PR, pasando critic
 
 **Validación técnica**
 - [x] Spike del motor: cola por arco + descarga en verde con 2 arcos y 1 semáforo, para validar el diseño de eventos discretos · ✅ **Marcelo** · 20:06 · PR #3
@@ -72,7 +72,7 @@
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
 - [x] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · ✅ **Mario** · 20:45 · PR #9
-- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas
+- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas · ⚠️ **Mario: revisar `research/calibracion.md`** (PR de investigación de Marcelo): la demanda actual es ~2× la real; punto de partida ×0,5
 
 **API y frontend** (`api/`, `app/`)
 - [x] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream` · ✅ **Marcelo** · 20:24 · PR #5
