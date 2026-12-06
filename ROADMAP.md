@@ -192,7 +192,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] Con varias emergencias, al terminar una las otras saltan a posiciones al azar (las transiciones de deck.gl interpolan por índice, no por id) · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/fix-saltos`
 - [ ] Quitar el selector Ambulancia/Bomberos del despacho (no cambia nada en el motor); los escenarios siguen usando bomberos por dentro · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/sin-selector`
 - [ ] Turno SAMU más claro: solo ambulancias desde el Hospital de Carabineros (único hospital del área), ida al lugar de la emergencia y vuelta al hospital con prioridad, con la base y el lugar marcados en el mapa · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/samu-ida-vuelta`
-- [ ] La ruta de color de cada emergencia tapa el flujo vehicular: dibujarla debajo de las partículas (`app/src/map/MapView.jsx`) · 🔒 **Mario** (agente) · desde 07:23 · rama `mario/ruta-flota-bajo-flujo`
+- [x] La ruta de color de cada emergencia tapa el flujo vehicular: dibujarla debajo de las partículas (`app/src/map/MapView.jsx`) · ✅ **Mario** (agente) · PR #66
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor
 - [x] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · ✅ **Marcelo** · 22:09 · PR #16
 - [ ] Mejoras de `make demo` (observaciones del critic de la #16): detectar el Python de la Microsoft Store en `demo.ps1`, `demo.sh` ejecutable, cierre que solo mata los procesos propios · 🔒 **Marcelo** (agente) · desde 22:20 · rama `marcelo/demo-mejoras`
