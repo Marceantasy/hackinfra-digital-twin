@@ -100,7 +100,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [x] Anotar hallazgos del modelo (bloqueo circular y entradas forzadas) → `research/hallazgos.md` · ✅ **Mario** · 21:38 · PR #13
 - [x] Métricas del tráfico de fondo en cada estrategia: demora total, viajes completados/pendientes y ocupación de las **calles transversales** antes y después (¿se traslada el taco?) · ✅ **Marcelo** · 21:43 · PR #14 (`research/resultados-comparacion.md`)
 - [x] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv` · ✅ **Marcelo** · 21:43 · PR #14 (`research/resultados-comparacion.md`)
-- [ ] Barrido con las 4 estrategias (incluye `ruteo_prioridad`) + ajustes del critic de la PR #14 (trayectos sobre Irarrázaval, sin duplicados, notas de cálculo) · 🔒 **Marcelo** (agente) · desde 21:52 · rama `marcelo/barrido4`
+- [x] Barrido con las 4 estrategias (incluye `ruteo_prioridad`) + ajustes del critic de la PR #14 (trayectos sobre Irarrázaval, sin duplicados, notas de cálculo) · ✅ **Marcelo** · 21:57 · PR #15
 - [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
