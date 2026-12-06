@@ -51,6 +51,9 @@ def test_el_bucle_en_vivo_sobrevive_a_un_error():
         async def broadcast(self):
             pass
 
+        def pop_calls(self):  # turno SAMU (F2): sin llamadas
+            return []
+
     old = am.mgr
     am.mgr = Flaky()
     try:

@@ -478,3 +478,11 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .cover__table .cover__prio { color: rgb(64 224 208); }
 .cover__hint { color: var(--tiza-3); font-size: 12px; text-wrap: pretty; }
 .cover__error { color: rgb(224 69 58); font-size: 12px; }
+/* ── Turno de llamadas SAMU (F2) ─────────────────────── */
+.shift__hint { color: var(--tiza-3); font-size: 12px; text-wrap: pretty; }
+.shift__error { color: rgb(224 69 58); font-size: 12px; }
+.shift__meta { color: var(--tiza-3); font-size: 11px; }
+.shift__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.shift__list li { display: flex; justify-content: space-between; gap: 8px; color: var(--tiza-2); }
+.shift__list small { color: var(--tiza-4); }
+.shift__item--enruta { opacity: 0.6; }

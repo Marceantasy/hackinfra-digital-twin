@@ -55,3 +55,9 @@ Desde H1 hay mocks de estos archivos en `data/mock/`, para que el motor, los dat
 
 **Campos extra de `signals[]` en los frames** (6 dic; solo se agregan): `preempt_edge` (acceso con verde forzado por la prioridad, o `null`) y `preempt_green` (si ese verde ya empezó o todavía corre el despeje de 4 s). En la API en vivo (`SmoothFrames`), la prioridad se sigue informando hasta que la emergencia *dibujada* pasa el cruce, aunque el motor ya la haya liberado. Así el mapa nunca la muestra pasando en rojo.
 
+**Turno de llamadas SAMU (F2, 6 dic; endpoints nuevos):**
+- `POST /calls/start {rate_per_h (0–30], strategy, mix: {ambulancia, bomberos}, seed}` → estadísticas del turno.
+- `POST /calls/stop` → estadísticas, ya detenido y limpio.
+- `GET /calls/stats` → `{running, shift_id, strategy, rate_per_h, threshold_s, n_called, n_measured, n_arrived, failed, chosen: {pct_under, mean_delay_s, p90_travel_s}, base: {...}, recent: [{vehicle_id, vehicle_type, origin, dest_node, t_call, travel_s, delay_s, base_travel_s, base_delay_s, arrived}]}`.
+- `POST /sim/start` (el slider) detiene y limpia el turno; el reinicio automático del ciclo no lo hace. Umbral: decisión 0025.
+
