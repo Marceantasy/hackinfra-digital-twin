@@ -189,7 +189,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`) · ✅ **Conso** (agente) · 00:21 · PR #22
 - [x] Despacho sin API (respaldo): ruta real sobre el recorte, recorrido animado con sirena y estimación de demora en el navegador (`app/`) · ✅ **Conso** (agente) · 00:39 · PR #24
 - [x] Flujo sin reinicios: partículas persistentes (las cometas no saltan cuando cambia la congestión), ocupación suavizada y sin redibujar en pausa · ✅ **Marcelo** · 02:10 · PR #33
-- [ ] Con varias emergencias, al terminar una las otras saltan a posiciones al azar (las transiciones de deck.gl interpolan por índice, no por id) · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/fix-saltos`
+- [x] Con varias emergencias, al terminar una las otras saltan a posiciones al azar (las transiciones de deck.gl interpolan por índice, no por id) · ✅ **Marcelo** (agente) · 07:32 · PR #64
 - [x] Quitar el selector Ambulancia/Bomberos del despacho (no cambia nada en el motor); los escenarios siguen usando bomberos por dentro · ✅ **Marcelo** (agente) · 07:29 · PR #65
 - [ ] Turno SAMU más claro: solo ambulancias desde el Hospital de Carabineros (único hospital del área), ida al lugar de la emergencia y vuelta al hospital con prioridad, con la base y el lugar marcados en el mapa · 🔒 **Marcelo** (agente) · desde 07:30 · rama `marcelo/samu-ida-vuelta`
 - [x] La ruta de color de cada emergencia tapa el flujo vehicular: dibujarla debajo de las partículas (`app/src/map/MapView.jsx`) · ✅ **Mario** (agente) · PR #66
