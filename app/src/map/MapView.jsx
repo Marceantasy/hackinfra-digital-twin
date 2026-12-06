@@ -30,6 +30,20 @@ const LUZ = { verde: [60, 220, 110], amarillo: [255, 200, 0], rojo: [230, 40, 40
 const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre verdes (LOST_S del motor)
 const LUZ_BACK_M = 9; // la luz se dibuja a esta distancia antes del cruce, sobre el acceso
 
+// Las transiciones de deck.gl interpolan la posición por índice del arreglo, no por id: si sale o entra un vehículo
+// (o cambia el orden), cada uno se animaría desde la posición del que ocupaba su índice antes y "saltaría" por el
+// mapa. Por eso los datos van ordenados por id y, en el render en que cambia el conjunto de ids, no hay transición.
+function useMoveTransition(ids) {
+  const key = ids.join('|');
+  const prev = useRef(key);
+  const same = prev.current === key;
+  useEffect(() => {
+    prev.current = key;
+  }, [key]);
+  return same ? { getPosition: MOVE_MS } : {};
+}
+const compareId = (a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+
 // Punto a "back_m" metros antes del final de un tramo (donde está la línea de detención).
 function stopLinePoint(path, backM) {
   let rest = backM;
@@ -283,12 +297,13 @@ export default function MapView({
     ghost && ghost.id === result?.vehicle_id ? ghost : result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
   // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
   const specials = useMemo(
-    () => [
-      ...(frame?.vehicles || []).filter((v) => v.special && !hideVehicleIds?.includes(v.id)),
-      ...(ghost ? [ghost] : []),
-    ],
+    () =>
+      [...(frame?.vehicles || []).filter((v) => v.special && !hideVehicleIds?.includes(v.id)), ...(ghost ? [ghost] : [])].sort(
+        compareId,
+      ),
     [frame, ghost, hideVehicleIds],
   );
+  const specialsMove = useMoveTransition(specials.map((v) => v.id));
   const [siren, setSiren] = useState(0);
   const hasSpecials = specials.length > 0;
   useEffect(() => {
@@ -311,9 +326,10 @@ export default function MapView({
       specials
         .map((v) => ({ v, f: fleetById.get(v.id) }))
         .filter((d) => d.f)
-        .map(({ v, f }) => ({ position: [v.lon, v.lat], text: f.short, color: f.color })),
+        .map(({ v, f }) => ({ id: v.id, position: [v.lon, v.lat], text: f.short, color: f.color })),
     [specials, fleetById],
   );
+  const labelsMove = useMoveTransition(fleetLabels.map((d) => d.id));
   const waitingNodes = (fleet?.waiting || []).filter(
     (w) => w.node?.position && !hideVehicleIds?.includes(w.by.id),
   );
@@ -509,7 +525,7 @@ export default function MapView({
         getLineWidth: 2.5,
         lineWidthUnits: 'pixels',
         updateTriggers: { getFillColor: siren, getLineColor: siren, getRadius: emergency?.id },
-        transitions: { getPosition: MOVE_MS },
+        transitions: specialsMove,
       }),
     hasSpecials &&
       new ScatterplotLayer({
@@ -523,7 +539,7 @@ export default function MapView({
         getLineColor: INK,
         getLineWidth: 2,
         lineWidthUnits: 'pixels',
-        transitions: { getPosition: MOVE_MS },
+        transitions: specialsMove,
         updateTriggers: { getFillColor: fleetById },
       }),
     fleetLabels.length > 0 &&
@@ -541,7 +557,7 @@ export default function MapView({
         background: true,
         getBackgroundColor: (d) => [...d.color, 245],
         backgroundPadding: [5, 2],
-        transitions: { getPosition: MOVE_MS },
+        transitions: labelsMove,
       }),
     markers.length > 0 &&
       new ScatterplotLayer({
