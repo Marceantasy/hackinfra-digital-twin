@@ -36,3 +36,9 @@ Por escenario (k=5, w=2): general125 -132 s, avenida -163 s, general150 -43 s, e
 
 ## Reproducir
 `python -m sim.dose_sweep --flush --seeds 1 2 3 4 5 6 7 8 --k 2 3 5 8 12 --w 0.3 0.6 1 2 --csv research/vaciado.csv`
+
+## Con demanda calibrada (×0,55)
+Según `research/calibracion.md`, el "100 %" tiene cerca del doble del tráfico real de punta, así que las cifras de
+arriba son de **condiciones extremas** (incidente o evento). En punta calibrada (`vaciado-calibrado.csv`, 32 casos,
+k=5, w=0,6): ambulancia **-5 s en promedio** (-26 %, mediana -2 s), mejora 53 % y empeora 0 %; red +0,45 %,
+transversales +1,3 %.

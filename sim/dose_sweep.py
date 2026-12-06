@@ -31,6 +31,7 @@ from sim.scenario import ROOT
 from sim.sweep import default_trips
 
 SCENARIOS = {  # nombre -> (multiplicador general, pares que se duplican)
+    "calibrado": (0.55, None),  # punta observada según research/calibracion.md (main)
     "general125": (1.25, None),
     "general150": (1.5, None),
     "avenida": (1.0, "usa"),
