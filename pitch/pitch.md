@@ -16,7 +16,7 @@
 
 ## A. Guion con tiempos
 
-**Total: 482 palabras ≈ 3:42 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:57. Lo que va entre corchetes es una acción, no se dice.
+**Total: 477 palabras ≈ 3:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 3:55. Lo que va entre corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 69 palabras
 
@@ -78,13 +78,11 @@ Segundo, calibrar con conteos reales y probar un corredor piloto.
 
 Y tercero, pasar de un viaje a un turno completo: cuántas llamadas del SAMU llegan dentro de la meta de ocho minutos.
 
-### 5. La frase otra vez · 15 s · 38 palabras
+### 5. La frase otra vez · 15 s · 33 palabras
 
 La meta son ocho minutos. Y cada semáforo que la ambulancia no frena, la acerca.
 
 La ambulancia de Luis cruza el taco de Ñuñoa en tres minutos, y sin pasar ni un rojo.
-
-Somos Marcelo, Agustín y Mario.
 
 ---
 
@@ -189,7 +187,7 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
 
 ## D. Checklist anti-errores
 
-- [x] **No parte presentando al equipo:** el equipo aparece en la última línea.
+- [x] **No parte presentando al equipo:** el equipo no se nombra en el guion; los nombres van solo en la letra chica de la slide 8.
 - [x] **El guion no se lee de las slides:** cada slide tiene una oración y lo que se dice es distinto (sección B, «Digo»).
 - [x] **No hay sección de tech stack:** la tecnología (OpenStreetMap, simulador propio, copia del estado) solo aparece en la demo
   y en la parte difícil, como parte del relato.
@@ -202,8 +200,8 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   | Demo | 120 s | 223 | 103 s (+ ~15 s de espera) |
   | La parte difícil | 45 s | 89 | 41 s |
   | Qué sigue | 30 s | 63 | 29 s |
-  | La frase otra vez | 15 s | 38 | 18 s |
-  | **Total** | **240 s** | **482** | **≈ 222 s (3:42) + ~15 s de espera = 3:57** |
+  | La frase otra vez | 15 s | 33 | 15 s |
+  | **Total** | **240 s** | **477** | **≈ 220 s (3:40) + ~15 s de espera = 3:55** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes); los años cuentan como una palabra. Si en el ensayo pasa de 4:00, se corta primero la frase «Un viernes malo»
   y después el tercer punto de «Qué sigue».
