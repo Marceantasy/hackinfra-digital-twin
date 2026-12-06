@@ -18,7 +18,7 @@ para todas las estrategias, ventana de 900 s. Las 12 llegaron en todos los casos
 |---|---|---|---|---|---|---|
 | 50 % | 60,5 | 42,1 | 6,0 | −54,6 s | −18,4 s (34 %) | −36,2 s (66 %) |
 | **100 % (punta)** | **96,8** | **46,3** | **6,5** | **−90,3 s** | **−50,5 s (56 %)** | **−39,8 s (44 %)** |
-| 150 % (saturación) | 515,4 | 62,9 | 26,4 | −489,1 s | −452,5 s (93 %) | −36,5 s (7 %) |
+| 150 % (saturación) | 515,4 | 62,9 | 26,4 | −489,1 s | −452,5 s (93 %) | −36,6 s (7 %) |
 
 Los porcentajes del desglose son cálculo propio sobre las medias de la tabla del barrido. `ruteo_prioridad` y
 `anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
@@ -29,15 +29,24 @@ ahorro de la base estática es ruteo.
 
 ## Efecto en el resto del tráfico (¿se traslada la fila?)
 
-Δ de `anticipada_ruteo` contra `base`, misma demanda y semilla (cociente de sumas, ver el barrido):
+Δ contra `base`, misma demanda y semilla (cociente de sumas, ver el barrido). Se muestran `ruteo` (sin prioridad) y
+`anticipada_ruteo` (con prioridad) lado a lado: la diferencia entre ambas es lo que aporta la prioridad; la diferencia con
+`base` mezcla además el efecto del ruteo.
 
-| Demanda | Δ demora del tráfico de fondo | Δ cola de los accesos transversales | Δ cola máxima transversal |
-|---|---|---|---|
-| 50 % | −0,2 % | +0,3 % | +0 veh |
-| 100 % | −0,1 % | +0,3 % | +0,4 veh |
-| 150 % | +0,4 % | −0,7 % | −0,6 veh |
+| Demanda | Estrategia | Δ demora del fondo | Δ viajes de fondo pendientes | Δ cola transversales | Δ cola máx. transversal |
+|---|---|---|---|---|---|
+| 50 % | ruteo | −0 % | 0 | +0,1 % | +0 veh |
+| 50 % | anticipada_ruteo | −0,2 % | 0 | +0,3 % | +0 veh |
+| 100 % | ruteo | −0,5 % | −0,7 | +0,1 % | +0 veh |
+| 100 % | anticipada_ruteo | −0,1 % | −0,3 | +0,3 % | +0,4 veh |
+| 150 % | ruteo | −0 % | +3,5 | −0,5 % | −0,5 veh |
+| 150 % | anticipada_ruteo | +0,4 % | **+13,8** | −0,7 % | −0,6 veh |
 
-Los cambios son menores a 1 % del tráfico de fondo: en este barrido la prioridad no traslada la fila a otra calle.
+A 50 % y 100 % los cambios son menores a 1 % del tráfico de fondo: la prioridad no traslada la fila a otra calle. **A 150 %
+(saturación) hay una señal:** con prioridad quedan +13,8 viajes de fondo sin completar contra `base`, frente a +3,5 sin
+prioridad, así que unos 10 viajes más quedan pendientes por la prioridad (resta de las dos medias; la ventana es de 900 s).
+La demora media y las colas transversales siguen dentro de ±1 %, pero conviene decir que en saturación la prioridad sí
+cuesta algo al tráfico de fondo. Es una media de 12 corridas, sin intervalo de confianza.
 
 ## Qué quedó desactualizado
 
