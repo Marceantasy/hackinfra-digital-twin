@@ -5,6 +5,7 @@ import { edgeLabel } from '../data/network.js';
 import Segmented from './Segmented.jsx';
 import Dispatch from './Dispatch.jsx';
 import Fleet from './Fleet.jsx';
+import Coverage from './Coverage.jsx';
 import { CaseButtons } from './Cases.jsx';
 
 // 0,25× y 0,5×: cámara lenta para ver el efecto de despachar una emergencia.
@@ -62,7 +63,7 @@ function Pulse({ history }) {
   );
 }
 
-export default function Rail({ sim, trip, fleet = null, cases = null, onHighlight }) {
+export default function Rail({ sim, trip, fleet = null, cases = null, coverage = null, onHighlight }) {
   const { mode, link, error, network, frame, history, playing, speed, params } = sim;
   const [demand, setDemand] = useState(null); // valor del slider mientras se arrastra
   const live = mode === 'live';
@@ -111,6 +112,7 @@ export default function Rail({ sim, trip, fleet = null, cases = null, onHighligh
       <Dispatch trip={trip} ready={Boolean(network)} offline={mode === 'mock'} />
 
       <Fleet fleet={fleet} />
+      {coverage && <Coverage coverage={coverage} />}
 
       {cases && <CaseButtons cases={cases} live={mode === 'live'} />}
 

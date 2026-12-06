@@ -14,6 +14,7 @@ import { VEHICLES } from './data/useTrip.js';
 import { mmss } from './ui/format.js';
 import { useImpact } from './data/useImpact.js';
 import ImpactBar from './ui/ImpactBar.jsx';
+import { useCoverage } from './data/useCoverage.js';
 
 export default function App() {
   const sim = useSimulation();
@@ -33,6 +34,8 @@ export default function App() {
   const loading = trip.status === 'loading';
   // Contador de impacto de la sesión (F4): minutos devueltos a emergencias con la vista comparativa.
   const impact = useImpact(trip);
+  // Isócronas de cobertura (F1).
+  const coverage = useCoverage(sim.mode);
 
   return (
     <div className="shell">
@@ -40,7 +43,7 @@ export default function App() {
         {compare ? (
           <CompareStage sim={sim} trip={trip} progress={progress} baseProgress={baseProgress} fleet={fleet} />
         ) : (
-          <MapView fleet={fleet} network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} />
+          <MapView fleet={fleet} network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} ghost={progress.ghost} arrived={progress.phase !== 'en-ruta'} animate={sim.playing} coverage={coverage} />
         )}
         {trip.picking && (
           <p className="stage__hint" role="status">
@@ -65,7 +68,7 @@ export default function App() {
         <ImpactBar impact={impact} />
         {!sim.network && !sim.error && <p className="stage__loading">Cargando la red…</p>}
       </main>
-      <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} onHighlight={setHighlightId} />
+      <Rail sim={sim} trip={trip} fleet={fleet} cases={cases} coverage={coverage} onHighlight={setHighlightId} />
     </div>
   );
 }
