@@ -126,11 +126,11 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
   - **Criterio:** test con 2 ambulancias en la misma ruta separadas por 3–10 s, en las 6 estrategias. En ningún frame la de atrás se dibuja delante y siempre llega después o a la par.
 
 ### B. Casos borde de la prioridad (backend)
-- [ ] **B1. Dos emergencias que se cruzan** *(sugerido: Mario)* · 🔒 **Mario** (agente) · desde 02:50 · rama `mario/prioridad-cruce`.
+- [x] **B1. Dos emergencias que se cruzan** *(sugerido: Mario)* · ✅ **Mario** (agente) · 02:56 · PR #36.
   - **Bug medido:** con dos ambulancias que llegan al mismo cruce por accesos distintos, la segunda espera **64 s en rojo** aunque la primera ya cruzó a los 10 s. Hoy la prioridad solo se pide al entrar a la cuadra (`_maybe_preempt`) y, si el cruce está ocupado, no se vuelve a pedir.
   - **Política (0022):** se atiende primero la que llega antes (ETA); la otra queda **en espera de prioridad** y la recibe apenas se libera el cruce (+4 s de despeje). Nunca se quedan sin prioridad las dos ni hay bloqueo mutuo.
   - **Criterio:** test de cruce en X. La segunda espera como máximo lo que tarda en cruzar la primera + despeje (≈ 10 s), no 64 s. Sin deadlock con 3 emergencias en 3 accesos.
-- [ ] **B2. Tolerancia a errores de la hora estimada (±20 s)** *(sugerido: Mario; afecta a `vaciado_adaptativo` y la estrategia anticipada)* · 🔒 **Mario** (agente) · desde 02:50 · rama `mario/prioridad-cruce`.
+- [ ] **B2. Tolerancia a errores de la hora estimada (±20 s)** *(sugerido: Mario; afecta a `vaciado_adaptativo` y la estrategia anticipada)* · 🔒 **Mario** (agente) · desde 02:50 · rama `mario/eta-tolerancia`.
   - **Si llega antes:** se adelanta el verde (se cae en la prioridad normal al entrar al acceso) sin esperar el `t_set` calculado.
   - **Si llega después:** el verde forzado se **extiende** mientras la emergencia esté en camino, hasta un tope (p. ej. ETA + 30 s). Si no llega, se libera y se vuelve al ciclo, para no ahogar a las transversales indefinidamente.
   - **Criterio:** test que retrasa o adelanta la emergencia en ±20 s (bloqueo temporal en un arco previo). La demora extra respecto del caso sin error es ≤ despeje + 5 s. Ningún verde forzado dura más que el tope, y se mide el costo en las transversales.
