@@ -179,7 +179,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **G4. Inversión de prioridad entre dos ambulancias** (el cruce lo tiene quien pidió primero, no quien llega antes; ajusta la decisión 0022) · ✅ **Mario** (agente) · 07:10 · PR #55
 - [x] **G5. Rehacer el escenario "Dos ambulancias se cruzan"** (desfase que fuerce el conflicto: la de Pedro de Valdivia sale ~14 s antes) · ✅ **Mario** (agente) · 07:35 · PR #61
 - [x] **G6. Regenerar las cifras de la ficha con el motor nuevo** (`anticipada_ruteo`, referencia `ruteo`, desglose ruteo vs semáforo) · ✅ **Mario** (agente) · 07:25 · PR #60
-- [ ] **G7. Corregir "¿se traslada la fila?" de docs/cifras.md** (comparar contra `ruteo`, citar el +13,8 de saturación, redondeo) · 🔒 **Mario** (agente) · desde 07:40 · rama `mario/cifras-fila`
+- [x] **G7. Corregir "¿se traslada la fila?" de docs/cifras.md** (comparar contra `ruteo`, citar el +13,8 de saturación, redondeo) · ✅ **Mario** (agente) · 07:50 · PR #62
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [ ] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · 🔒 **Conso** (agente) · desde 06:38 · rama `conso/sin-impactbar`
