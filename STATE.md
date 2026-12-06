@@ -3,7 +3,7 @@
 - **Actualizado:** 04:35 (dom)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 4c · F4 contador de impacto de la sesión
-- **Estado:** en curso
+- **Estado:** PR abierto, pasando critic
 - **Objetivo:** franja fija con los minutos devueltos a emergencias en la sesión y su equivalente en supervivencia
 
 ## Hecho
