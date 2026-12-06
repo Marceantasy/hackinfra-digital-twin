@@ -1,37 +1,37 @@
-# 0024: Ruta A* + verde anticipado, verde propagado contra el spillback, replanificación y aviso previo (E4)
+# 0024: Verde propagado contra el spillback, replanificación y aviso previo (E4)
 
-- **Fecha / hora:** dom 6 dic, ~06:00
-- **Estado:** Aceptada (las estrategias son valores nuevos y aditivos; ninguna cambia lo que hay hoy)
+- **Fecha / hora:** dom 6 dic, ~06:30
+- **Estado:** Aceptada (solo en el motor y en `research/`; la API y el frontend no cambian)
 - **Quién decide:** Mario
 
 ## Contexto
-En bloqueo (`avenida`, `entradas`, ~2× la punta real) `ruteo_prioridad`, la mejor determinista hasta ahora, deja 3-5 de 32 emergencias sin llegar en 3600 s. El `vaciado_adaptativo` (0020) usa la ruta estática y con bloqueo empeora a `ruteo_prioridad`. Nadie había combinado el verde anticipado con la ruta A*.
+En bloqueo (`avenida`, `entradas`, ~2× la punta real) `ruteo_prioridad` deja 3-5 de 32 emergencias sin llegar en 3600 s. La decisión 0023 expone `anticipada_ruteo` (A* + prioridad + la regla de verde anticipado de `sim/agent.py`), que ya las resuelve. Esta decisión mide tres ideas nuevas contra ella.
 
-## Opciones probadas (`research/replan/`, 5 escenarios × 8 semillas × 4 trayectos; validadas con otras 8 semillas)
-1. **`adaptativo_ruteo`**: ruta A* con colas + verde anticipado (0020). Sin cambios al motor.
-2. **`adaptativo_ruteo_spill`**: la anterior + **verde propagado**: cada `SPILL_S` = 10 s, si un arco de la ruta (hasta `SPILL_K` = 4 por delante) está lleno, se fuerza el verde al final de ese arco para que se vacíe; no se repite en el mismo cruce antes de `ADAPT_MAX_S + SPILL_COOLDOWN_S` (60 + 30 s). Idea de Mario: la fila no avanza con verde si no hay espacio aguas abajo.
-3. **Replanificar en el camino** (`*_replan`): A* otra vez al llegar a cada línea y cada 30 s en fila; se cambia si ahorra `REPLAN_MIN_S` y `REPLAN_GAIN` del costo restante.
-4. **Aviso previo** (`lead_s`): la emergencia sale `lead_s` después del aviso y el verde anticipado se programa desde el aviso (misma salida para todas las estrategias).
+## Opciones probadas (`research/replan/`, 5 escenarios × semillas 5-12 × 4 trayectos; validadas con las semillas 1-4 y 13-16)
+1. **`adaptativo_ruteo`**: ruta A* + verde anticipado del motor (0020, `Vehicle.adapt`). Es otro mecanismo que la regla de la 0023.
+2. **Verde propagado** (`spill=True`; idea de Mario): cada `SPILL_S` = 10 s, si uno de los `SPILL_K` = 4 arcos siguientes de la ruta está lleno, se fuerza el verde al final de ese arco para que se vacíe (la fila no avanza con verde si no hay espacio aguas abajo). No se repite en el mismo cruce antes de `ADAPT_MAX_S + SPILL_COOLDOWN_S`.
+3. **Replanificar en el camino** (`replan`): A* otra vez al llegar a cada línea y cada 30 s en fila.
+4. **Aviso previo** (`lead_s`): la emergencia sale `lead_s` después del aviso y el verde anticipado del motor se programa desde el aviso.
 
 ## Resultados (media en s con 3600 s para las que no llegan; "no llegó" de 32)
-| | `ruteo_prioridad` | `adaptativo_ruteo` | `+ spill` |
-|---|---|---|---|
-| `avenida` | 743 (5) | 302 (0) | **264 (0)**, p90 774 → 562 |
-| `entradas` | 606 (4) | 429 (2) | **253 (0)** |
-| `general150` | 218 (0) | 217 (0) | 217 (0) |
-| `calibrado` | 154 (0) | 145 (0) | 145 (0) |
+| | `ruteo_prioridad` | `anticipada_ruteo` (0023) | `adaptativo_ruteo` | `adaptativo_ruteo_spill` | **`anticipada_ruteo_spill`** |
+|---|---|---|---|---|---|
+| `avenida` | 743 (5) | 226 (0), p90 407 | 302 (0), p90 774 | 264 (0), p90 562 | **222 (0), p90 355** |
+| `entradas` | 606 (4) | 205 (0) | 429 (2) | 253 (0) | **194 (0)** |
+| `calibrado` | 154 | 150 | 145 | 145 | 150 |
+| `general150` | 218 | 215 | 217 | 217 | 215 |
 
-- **Validación con semillas distintas (1-4, 13-16):** `avenida` 698 (5) → 362 (1) → 350 (1); `entradas` 519 (3) → 247 (0) → 232 (0); `calibrado` y `general150` idénticos. El `spill` no empeora ningún caso y no sube la red (Δ red ≤ +0,2 %).
-- **Ruta A* + verde anticipado es lo que quita las no-llegadas.** El `vaciado_adaptativo` con ruta estática empeora en bloqueo (`avenida` +429 s contra `ruteo_prioridad`).
-- **Replanificación: sin ganancia fiable.** Con los umbrales por defecto (15 %, 20 s) casi nunca se activa (0-2 veces en 1 440 corridas). Con umbrales sensibles (3 %, 5 s) mejora `entradas` en las semillas de ajuste (2 → 0 sin llegar) pero **empeora** en las de validación (+57 s, 3 casos peor). Queda en el motor, fuera de las estrategias recomendadas.
-- **Aviso previo (60 s): efecto pequeño y mixto** (mejora `entradas` y `general150` unos 10-80 s y empeora el `vaciado_adaptativo` estático). `LEAD_S = 0` por defecto; es un SUPUESTO sin fuente (tiempo de salida de la base).
+- **La regla de la 0023 sigue siendo la mejor base.** `anticipada_ruteo` le gana a `adaptativo_ruteo(_spill)` en bloqueo (`avenida` 226 contra 302 y 264 s; p90 407 contra 774 y 562). En un primer análisis (sin compararla) se había presentado `adaptativo_ruteo_spill` como la mejor: no lo es.
+- **El verde propagado sí suma, poco:** `anticipada_ruteo_spill` mejora a `anticipada_ruteo` en `avenida` (−4 s de media, p90 407 → 355), `entradas` (−12 s) y `calibrado`; con las semillas de validación, −10 s, −4 s y −0,5 s. Mejoran más viajes (23 de 32 contra 16; en validación 22 contra 15) y ninguno empeora, pero en `entradas` el p90 de validación subió (298 → 312 s). La red no empeora (Δ red ≤ 0). El efecto es chico y con 32 viajes por celda está cerca del ruido.
+- **Replanificación: sin ganancia fiable.** Con los umbrales por defecto (15 %, 20 s) casi nunca se activa (0-2 veces en 1 440 corridas). Con umbrales sensibles (3 %, 5 s) mejora `entradas` en las semillas de ajuste (2 → 0 sin llegar) y empeora en las de validación (+57 s, 3 casos peor).
+- **Aviso previo (60 s):** efecto pequeño y mixto; empeora el `vaciado_adaptativo` estático. `LEAD_S = 0`. SUPUESTO sin fuente.
 
 ## Decisión
-- `adaptativo_ruteo_spill` es la mejor determinista en congestión y bloqueo; `adaptativo_ruteo` queda como variante sin verde propagado.
-- Replanificación y aviso previo quedan implementados, **apagados** y reproducibles (`python -m sim.replan_sweep`).
+- La API y el frontend **no cambian**: el enum de `strategy` sigue siendo el de la 0023 (`base | anticipada_ruteo | agente_ruteo`). Las estrategias nuevas (`ruteo_replan`, `ruteo_prioridad_replan`, `adaptativo_ruteo`, `adaptativo_ruteo_replan`, `adaptativo_ruteo_spill`, `anticipada_ruteo_spill`) existen solo en el motor y en los barridos; si se quiere exponer `anticipada_ruteo_spill` hay que enmendar la 0023 y la 0006.
+- Replanificación, aviso previo y verde propagado quedan implementados, apagados por defecto y reproducibles: `python -m sim.replan_sweep`.
 
 ## Consecuencias
-- Valores nuevos en `strategy` de `POST /trip`: `ruteo_replan`, `ruteo_prioridad_replan`, `adaptativo_ruteo`, `adaptativo_ruteo_replan`, `adaptativo_ruteo_spill`. El contrato (0006) no cambia. `run_trip` suma `replans` y `route_taken`.
-- La ETA sigue siendo de velocidad libre (0020, E2): el verde propagado es la reacción cuando esa ETA falla.
-- Limitación: con el bloqueo total (`avenida` p90 ~560-770 s) sigue habiendo viajes muy lentos; ningún semáforo arregla un arco lleno que no tiene salida.
+- `add_vehicle(..., replan=, lead_s=, spill=)` y `inject_vehicle(..., net=, lead_s=)` son opcionales; `run_trip` suma `replans` y `route_taken` y acepta `lead_s`.
+- El verde propagado sin `adapt` vence solo a los `ADAPT_MAX_S`; con `adapt` lo suelta el mecanismo de la 0020.
+- Con bloqueo total (`avenida`) siguen existiendo viajes de 350-800 s: un arco lleno sin salida no se arregla con semáforos.
 - Los parámetros `SPILL_*`, `REPLAN_*` y `LEAD_S` son SUPUESTOS. `delay_s` de una ruta replanificada se mide contra el `t_free` de la ruta final: comparar por `t_real_s`.

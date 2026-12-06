@@ -47,14 +47,15 @@ VEHICLE_TYPES: dict[str, dict] = {
 }
 STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
                     "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
-                    "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill")
+                    "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill")
 SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
-               "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill")  # eligen la ruta con A* y colas
+               "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill",
+               "anticipada_ruteo_spill")  # eligen la ruta con A* y colas
 REPLAN = ("ruteo_replan", "ruteo_prioridad_replan", "adaptativo_ruteo_replan")  # además la recalculan en el camino
 PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo", "anticipada_ruteo",
             "agente_ruteo", "ruteo_prioridad_replan", "adaptativo_ruteo", "adaptativo_ruteo_replan",
-            "adaptativo_ruteo_spill")  # reciben verde en los semáforos
-CONTROLLED = ("anticipada_ruteo", "agente_ruteo")  # además de la prioridad, un `Controller` adelanta verdes
+            "adaptativo_ruteo_spill", "anticipada_ruteo_spill")  # reciben verde en los semáforos
+CONTROLLED = ("anticipada_ruteo", "agente_ruteo", "anticipada_ruteo_spill")  # además de la prioridad, un `Controller` adelanta verdes
 CONTROL_STEP_S = 5.0  # (implementación, no del modelo) cada cuánto se llama al controlador (él decide cada INTERVAL_S = 10 s)
 REPLAN_GAIN = 0.15  # SUPUESTO (E4): la ruta nueva debe ahorrar al menos esta fracción del costo restante...
 REPLAN_MIN_S = 20.0  # SUPUESTO (E4): ...y al menos esto (s), para no oscilar entre rutas parecidas
@@ -64,7 +65,7 @@ STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
 STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S, "adaptativo_ruteo": ADAPT_MARGIN_S,
                   "adaptativo_ruteo_replan": ADAPT_MARGIN_S, "adaptativo_ruteo_spill": ADAPT_MARGIN_S}
-SPILL = ("adaptativo_ruteo_spill",)  # además propagan el verde al final de los arcos llenos de la ruta
+SPILL = ("adaptativo_ruteo_spill", "anticipada_ruteo_spill")  # además propagan el verde al final de los arcos llenos de la ruta
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 

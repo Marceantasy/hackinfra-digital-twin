@@ -18,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from sim import emergency
+from sim.emergency import make_controller
 from sim.dose_sweep import SCENARIOS, build
 from sim.metrics import corridor_of, measure_strategy
 from sim.scenario import ROOT
@@ -27,6 +28,8 @@ VARIANTS = [  # (etiqueta, estrategia, aviso previo en s)
     ("L0 ruteo_prioridad", "ruteo_prioridad", 0.0),
     ("L0 ruteo_prioridad_replan", "ruteo_prioridad_replan", 0.0),
     ("L0 vaciado_adaptativo", "vaciado_adaptativo", 0.0),
+    ("L0 anticipada_ruteo", "anticipada_ruteo", 0.0),  # la regla de la decisión 0023 (A* + prioridad + Controller)
+    ("L0 anticipada_ruteo_spill", "anticipada_ruteo_spill", 0.0),  # la 0023 + verde propagado
     ("L0 adaptativo_ruteo", "adaptativo_ruteo", 0.0),
     ("L0 adaptativo_ruteo_replan", "adaptativo_ruteo_replan", 0.0),
     ("L0 adaptativo_ruteo_spill", "adaptativo_ruteo_spill", 0.0),
@@ -48,7 +51,8 @@ def run_job(data: Path, scenario: str, seed: int, trip: int, labels: list[str] |
     for label, strategy, lead in VARIANTS:
         if labels and label not in labels:
             continue
-        m = measure_strategy(sim, net, router, corridor, o, d, strategy, lead_s=lead)
+        ctl, _ = make_controller(strategy, sim.t)
+        m = measure_strategy(sim, net, router, corridor, o, d, strategy, lead_s=lead, controller=ctl)
         rows.append({"scenario": scenario, "seed": seed, "trip": name, "variant": label, **m})
     return rows
 

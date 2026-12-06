@@ -457,6 +457,9 @@ class Simulation:
             if self._request_priority(veh, j):
                 self._spill_last[key] = self.t
                 self.spill_log.append((self.t, edge.v))
+                cur = self.preempt.get(edge.v)
+                if veh.adapt is None and cur is not None and cur[2] == vid:  # sin `adapt` nadie lo suelta: vence solo
+                    self._push(self.t + ADAPT_MAX_S, "adapt_expire", (vid, j, cur[1]))
 
     # ---------- replanificación en el camino (E4) ----------
     def _on_replan(self, vid: str, idx: int) -> None:
@@ -792,7 +795,8 @@ class Simulation:
                 return
             self._adapt_prog.pop((vid, j), None)
         self._release_preempt(node)
-        self._push(self.t + ADAPT_COOLDOWN_S, "adapt", (vid, j, veh.adapt_gen))
+        if veh.adapt is not None:
+            self._push(self.t + ADAPT_COOLDOWN_S, "adapt", (vid, j, veh.adapt_gen))
 
     # ---------- dosificación móvil ----------
     def _update_dosing(self, veh: Vehicle) -> None:
