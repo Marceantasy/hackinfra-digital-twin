@@ -183,7 +183,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Quitar el trazo de color de la ruta de cada emergencia de la flota en el mapa (`flota-rutas` en `app/src/map/MapView.jsx`) · ✅ **Mario** (agente) · PR #72
-- [ ] Casos de la `anticipada` disponibles en el front como casos con un clic (control, fila en la ruta, ambulancia atrapada) con la demanda de cada uno · 🔒 **Mario** (agente) · desde 07:47 · rama `mario/front-casos-anticipada`
+- [x] Casos de la `anticipada` disponibles en el front como casos con un clic (control, fila en la ruta, ambulancia atrapada) con la demanda de cada uno · ✅ **Mario** (agente) · PR #70
 - [x] Quitar la franja "Tiempo devuelto a emergencias" (ImpactBar, F4) de la pantalla al despachar una emergencia · ✅ **Conso** (agente) · 07:03 · PR #59
 - [x] El cartel de la calle (tooltip) desaparece al quitar el mouse, arrastrar o hacer zoom; ya no se queda pegado en la última calle · ✅ **Conso** (agente) · 07:03 · PR #63
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
