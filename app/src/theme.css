@@ -395,3 +395,26 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
   .cmpcard { left: 8px; right: 8px; width: auto; transform: none; animation: card-in 220ms var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) { .pane__chip--sirena { animation: none; } }
+
+/* ── Emergencias en la red (C1) ─────────────────────── */
+.fleet { list-style: none; display: grid; gap: 6px; }
+.fleet__item {
+  display: grid; grid-template-columns: 4px 1fr auto; gap: 10px; align-items: start;
+  padding: 8px 10px 8px 0; border-radius: var(--r-sm); background: var(--asfalto-2);
+  border: 1px solid var(--linea-suave);
+}
+.fleet__swatch { align-self: stretch; border-radius: 0 2px 2px 0; background: var(--c); }
+.fleet__main { min-width: 0; display: grid; gap: 2px; }
+.fleet__name { font-weight: 600; display: flex; align-items: baseline; gap: 6px; }
+.fleet__strat { font: 500 11px/1.2 var(--cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tiza-3); }
+.fleet__detail { color: var(--tiza-2); font-size: 11px; text-wrap: pretty; }
+.fleet__side { display: grid; justify-items: end; gap: 4px; }
+.fleet__eta { color: var(--tiza-3); font-size: 11px; white-space: nowrap; }
+.pill {
+  padding: 1px 8px; border-radius: 999px; white-space: nowrap;
+  font: 600 11px/1.6 var(--cond); letter-spacing: 0.06em; text-transform: uppercase;
+  border: 1px solid var(--linea-fuerte); color: var(--tiza-2);
+}
+.pill--paso { border-color: rgb(76 195 138 / 0.55); color: var(--paso); }
+.pill--sodio { border-color: rgb(242 165 65 / 0.6); color: var(--sodio); background: var(--sodio-tenue); }
+.pill--freno { border-color: rgb(224 69 58 / 0.55); color: #f3b3ad; }
