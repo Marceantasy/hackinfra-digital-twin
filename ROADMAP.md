@@ -156,7 +156,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E6. Script para precalentar la caché del agente** · ✅ **Mario** (agente) · PR #54 (pendiente menor: avisar que deja la simulación en pausa y capturar errores por viaje). `scripts/precalentar_agente.py`: reinicia y pausa la simulación y mide con `agente_ruteo` los viajes de los escenarios de un clic. **Criterio:** una segunda corrida sale de la caché (segundos).
 
-- [ ] **E7. Glow simple de la ruta con la paleta del sitio** · 🔒 **Mario** (agente) · desde 06:41 · rama `mario/ruta-glow`. El borde celeste de la ruta (E5) se ve feo: pasa a un glow suave de color de la paleta (`--sodio`), sin tapar la congestión (`app/src/map/MapView.jsx`).
+- [x] **E7. Glow simple de la ruta con la paleta del sitio** · ✅ **Mario** (agente) · PR #56 (pendiente menor: la capa `resalte` comparte color con el glow). El borde celeste de la ruta (E5) se ve feo: pasa a un glow suave de color de la paleta (`--sodio`), sin tapar la congestión (`app/src/map/MapView.jsx`).
 
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
