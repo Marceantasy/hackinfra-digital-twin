@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agente frente a las estrategias deterministas</title>
+<style>
+:root{--color-fg:#1f2328;--color-fg-muted:#5b636b;--color-bg:#fff;--color-panel:#f6f7f9;--color-border-line:#d6dae0;--color-ok:#2e8b57;--color-warn:#c9822b;--color-bad:#c0392b;
+--cds-text-secondary:#4a5159;--cds-chart-axis:#8a929b;--cds-chart-grid:#e3e6ea;--cds-surface-popover:#fff;--cds-border:#d6dae0;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.15);
+--cds-radius:8px;--cds-pad-lg:16px;--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-xl:32px;--cds-gap-xs:4px;--cds-font-size-title:30px;--cds-font-size-heading:18px;--cds-font-size-caption:13px;--cds-font-weight-medium:600;
+--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif}
+body{margin:0;padding:24px 16px;background:var(--color-bg);font-family:var(--font-anthropic-sans)}
+.dash-select{padding:4px 8px;border:1px solid var(--color-border-line);border-radius:6px;background:var(--color-bg);color:var(--color-fg);font:inherit}
+</style>
+</head><body>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// Adaptador mínimo: reemplaza el runtime de artefactos de Claude (dash.draw, dash.calc, dash.data, dash.colors).
+window.DATASETS={"det": "scenario,seed,trip,policy,delay_s,arrived,stops,bg_total_delay_s\ngeneral125,4,Irarrázaval O→P,base,43.5,True,3,607616.4\ngeneral125,4,Irarrázaval O→P,prioridad,6.5,True,2,609121.0\ngeneral125,4,Irarrázaval O→P,ruteo,43.5,True,3,607616.4\ngeneral125,4,Irarrázaval O→P,ruteo_prioridad,6.5,True,2,609121.0\ngeneral125,4,Irarrázaval O→P,dosificacion,6.5,True,2,609640.9\ngeneral125,4,Irarrázaval O→P,vaciado,6.5,True,2,609772.7\ngeneral125,4,Irarrázaval O→P,anticipada,6.5,True,2,609121.0\ngeneral125,4,Irarrázaval O→P,anticipada_ruteo,6.5,True,2,609121.0\ngeneral125,4,Irarrázaval P→O,base,1582.7,True,12,599319.0\ngeneral125,4,Irarrázaval P→O,prioridad,1217.4,True,10,601421.3\ngeneral125,4,Irarrázaval P→O,ruteo,161.0,True,5,598798.2\ngeneral125,4,Irarrázaval P→O,ruteo_prioridad,159.0,True,4,598781.2\ngeneral125,4,Irarrázaval P→O,dosificacion,1247.1,True,10,601531.3\ngeneral125,4,Irarrázaval P→O,vaciado,1047.3,True,10,599744.4\ngeneral125,4,Irarrázaval P→O,anticipada,506.9,True,10,589628.1\ngeneral125,4,Irarrázaval P→O,anticipada_ruteo,159.0,True,4,598781.2\ngeneral125,4,aleatorio 1,base,2334.9,True,17,598804.8\ngeneral125,4,aleatorio 1,prioridad,1896.8,True,18,598804.8\ngeneral125,4,aleatorio 1,ruteo,,False,3,598804.8\ngeneral125,4,aleatorio 1,ruteo_prioridad,,False,3,598804.8\ngeneral125,4,aleatorio 1,dosificacion,1935.3,True,18,599043.0\ngeneral125,4,aleatorio 1,vaciado,1875.6,True,16,598795.5\ngeneral125,4,aleatorio 1,anticipada,898.6,True,18,616545.0\ngeneral125,4,aleatorio 1,anticipada_ruteo,235.7,True,8,561702.2\ngeneral125,4,aleatorio 2,base,127.6,True,7,599243.6\ngeneral125,4,aleatorio 2,prioridad,18.5,True,5,599687.8\ngeneral125,4,aleatorio 2,ruteo,16.2,True,5,598797.2\ngeneral125,4,aleatorio 2,ruteo_prioridad,16.2,True,5,598806.7\ngeneral125,4,aleatorio 2,dosificacion,18.5,True,5,599677.2\ngeneral125,4,aleatorio 2,vaciado,14.5,True,4,600526.5\ngeneral125,4,aleatorio 2,anticipada,13.0,True,4,597748.0\ngeneral125,4,aleatorio 2,anticipada_ruteo,15.0,True,5,598955.9\ngeneral125,5,Irarrázaval O→P,base,43.5,True,3,529722.9\ngeneral125,5,Irarrázaval O→P,prioridad,7.5,True,3,530764.7\ngeneral125,5,Irarrázaval O→P,ruteo,43.5,True,3,529722.9\ngeneral125,5,Irarrázaval O→P,ruteo_prioridad,7.5,True,3,530764.7\ngeneral125,5,Irarrázaval O→P,dosificacion,7.5,True,3,532665.4\ngeneral125,5,Irarrázaval O→P,vaciado,7.5,True,3,533484.3\ngeneral125,5,Irarrázaval O→P,anticipada,7.5,True,3,530764.7\ngeneral125,5,Irarrázaval O→P,anticipada_ruteo,7.5,True,3,530764.7\ngeneral125,5,Irarrázaval P→O,base,1581.7,True,11,529806.8\ngeneral125,5,Irarrázaval P→O,prioridad,1295.8,True,9,529863.7\ngeneral125,5,Irarrázaval P→O,ruteo,23.2,True,3,529677.4\ngeneral125,5,Irarrázaval P→O,ruteo_prioridad,4.0,True,2,529674.4\ngeneral125,5,Irarrázaval P→O,dosificacion,1291.8,True,9,542107.8\ngeneral125,5,Irarrázaval P→O,vaciado,957.2,True,9,513244.2\ngeneral125,5,Irarrázaval P→O,anticipada,343.7,True,9,511190.5\ngeneral125,5,Irarrázaval P→O,anticipada_ruteo,4.0,True,2,529674.4\ngeneral125,5,aleatorio 1,base,1764.1,True,17,529682.5\ngeneral125,5,aleatorio 1,prioridad,1649.7,True,14,530363.7\ngeneral125,5,aleatorio 1,ruteo,988.3,True,10,529682.5\ngeneral125,5,aleatorio 1,ruteo_prioridad,565.3,True,6,530389.2\ngeneral125,5,aleatorio 1,dosificacion,1169.5,True,15,543497.0\ngeneral125,5,aleatorio 1,vaciado,1022.9,True,13,530118.3\ngeneral125,5,aleatorio 1,anticipada,459.6,True,12,513852.0\ngeneral125,5,aleatorio 1,anticipada_ruteo,447.1,True,7,530065.7\ngeneral125,5,aleatorio 2,base,121.6,True,8,529646.1\ngeneral125,5,aleatorio 2,prioridad,17.6,True,6,528403.4\ngeneral125,5,aleatorio 2,ruteo,8.2,True,6,529674.4\ngeneral125,5,aleatorio 2,ruteo_prioridad,10.7,True,6,529741.9\ngeneral125,5,aleatorio 2,dosificacion,17.6,True,6,528477.2\ngeneral125,5,aleatorio 2,vaciado,3.9,True,3,528602.5\ngeneral125,5,aleatorio 2,anticipada,5.0,True,4,528091.5\ngeneral125,5,aleatorio 2,anticipada_ruteo,7.0,True,5,529683.8\ngeneral125,6,Irarrázaval O→P,base,45.5,True,3,577213.3\ngeneral125,6,Irarrázaval O→P,prioridad,7.5,True,3,587127.6\ngeneral125,6,Irarrázaval O→P,ruteo,45.5,True,3,577213.3\ngeneral125,6,Irarrázaval O→P,ruteo_prioridad,7.5,True,3,587127.6\ngeneral125,6,Irarrázaval O→P,dosificacion,7.5,True,3,587567.7\ngeneral125,6,Irarrázaval O→P,vaciado,7.5,True,3,587563.5\ngeneral125,6,Irarrázaval O→P,anticipada,7.5,True,3,587127.6\ngeneral125,6,Irarrázaval O→P,anticipada_ruteo,7.5,True,3,587127.6\ngeneral125,6,Irarrázaval P→O,base,1140.7,True,10,577265.5\ngeneral125,6,Irarrázaval P→O,prioridad,920.5,True,7,579659.9\ngeneral125,6,Irarrázaval P→O,ruteo,27.2,True,5,577216.3\ngeneral125,6,Irarrázaval P→O,ruteo_prioridad,4.7,True,3,577193.2\ngeneral125,6,Irarrázaval P→O,dosificacion,896.5,True,8,582549.2\ngeneral125,6,Irarrázaval P→O,vaciado,672.1,True,8,555515.6\ngeneral125,6,Irarrázaval P→O,anticipada,228.1,True,8,564721.9\ngeneral125,6,Irarrázaval P→O,anticipada_ruteo,4.7,True,3,577193.2\ngeneral125,6,aleatorio 1,base,1815.1,True,14,577267.6\ngeneral125,6,aleatorio 1,prioridad,1224.3,True,13,576883.6\ngeneral125,6,aleatorio 1,ruteo,113.3,True,9,577231.5\ngeneral125,6,aleatorio 1,ruteo_prioridad,17.4,True,5,577201.3\ngeneral125,6,aleatorio 1,dosificacion,990.1,True,14,583322.2\ngeneral125,6,aleatorio 1,vaciado,653.4,True,9,534628.5\ngeneral125,6,aleatorio 1,anticipada,370.8,True,10,562303.4\ngeneral125,6,aleatorio 1,anticipada_ruteo,17.4,True,5,577201.3\ngeneral125,6,aleatorio 2,base,88.4,True,7,577494.0\ngeneral125,6,aleatorio 2,prioridad,19.1,True,5,576822.8\ngeneral125,6,aleatorio 2,ruteo,16.2,True,5,577213.3\ngeneral125,6,aleatorio 2,ruteo_prioridad,16.2,True,5,577307.1\ngeneral125,6,aleatorio 2,dosificacion,19.1,True,5,576793.7\ngeneral125,6,aleatorio 2,vaciado,10.1,True,3,577031.6\ngeneral125,6,aleatorio 2,anticipada,13.0,True,3,576816.9\ngeneral125,6,aleatorio 2,anticipada_ruteo,15.0,True,4,577385.1\ngeneral150,4,Irarrázaval O→P,base,44.5,True,3,999321.0\ngeneral150,4,Irarrázaval O→P,prioridad,6.5,True,2,1004249.0\ngeneral150,4,Irarrázaval O→P,ruteo,44.5,True,3,999321.0\ngeneral150,4,Irarrázaval O→P,ruteo_prioridad,6.5,True,2,1004249.0\ngeneral150,4,Irarrázaval O→P,dosificacion,6.5,True,2,1001646.2\ngeneral150,4,Irarrázaval O→P,vaciado,6.5,True,2,1005866.7\ngeneral150,4,Irarrázaval O→P,anticipada,6.5,True,2,1004249.0\ngeneral150,4,Irarrázaval O→P,anticipada_ruteo,6.5,True,2,1004249.0\ngeneral150,4,Irarrázaval P→O,base,1628.5,True,11,984837.6\ngeneral150,4,Irarrázaval P→O,prioridad,1542.0,True,11,986890.8\ngeneral150,4,Irarrázaval P→O,ruteo,177.1,True,4,984780.3\ngeneral150,4,Irarrázaval P→O,ruteo_prioridad,177.1,True,3,984778.9\ngeneral150,4,Irarrázaval P→O,dosificacion,1507.0,True,10,986465.2\ngeneral150,4,Irarrázaval P→O,vaciado,1212.1,True,10,986920.6\ngeneral150,4,Irarrázaval P→O,anticipada,511.1,True,11,951932.1\ngeneral150,4,Irarrázaval P→O,anticipada_ruteo,177.1,True,3,984778.9\ngeneral150,4,aleatorio 1,base,,False,6,984814.4\ngeneral150,4,aleatorio 1,prioridad,,False,10,984816.4\ngeneral150,4,aleatorio 1,ruteo,104.6,True,12,984822.4\ngeneral150,4,aleatorio 1,ruteo_prioridad,28.5,True,8,976091.3\ngeneral150,4,aleatorio 1,dosificacion,,False,12,984694.4\ngeneral150,4,aleatorio 1,vaciado,,False,11,984766.2\ngeneral150,4,aleatorio 1,anticipada,2740.6,True,20,993320.9\ngeneral150,4,aleatorio 1,anticipada_ruteo,23.1,True,7,985016.1\ngeneral150,4,aleatorio 2,base,138.3,True,7,984935.9\ngeneral150,4,aleatorio 2,prioridad,53.9,True,5,974832.6\ngeneral150,4,aleatorio 2,ruteo,16.2,True,6,984776.9\ngeneral150,4,aleatorio 2,ruteo_prioridad,16.7,True,5,984780.6\ngeneral150,4,aleatorio 2,dosificacion,53.9,True,5,979869.0\ngeneral150,4,aleatorio 2,vaciado,27.0,True,6,982212.3\ngeneral150,4,aleatorio 2,anticipada,36.8,True,6,984830.6\ngeneral150,4,aleatorio 2,anticipada_ruteo,16.2,True,5,985044.2\ngeneral150,5,Irarrázaval O→P,base,44.5,True,3,768570.0\ngeneral150,5,Irarrázaval O→P,prioridad,7.5,True,3,775981.0\ngeneral150,5,Irarrázaval O→P,ruteo,44.5,True,3,768570.0\ngeneral150,5,Irarrázaval O→P,ruteo_prioridad,7.5,True,3,775981.0\ngeneral150,5,Irarrázaval O→P,dosificacion,7.5,True,3,777054.2\ngeneral150,5,Irarrázaval O→P,vaciado,7.5,True,3,777526.2\ngeneral150,5,Irarrázaval O→P,anticipada,7.5,True,3,775981.0\ngeneral150,5,Irarrázaval O→P,anticipada_ruteo,7.5,True,3,775981.0\ngeneral150,5,Irarrázaval P→O,base,1583.7,True,10,768499.7\ngeneral150,5,Irarrázaval P→O,prioridad,1292.8,True,10,769006.9\ngeneral150,5,Irarrázaval P→O,ruteo,24.1,True,4,768573.9\ngeneral150,5,Irarrázaval P→O,ruteo_prioridad,4.0,True,2,768571.0\ngeneral150,5,Irarrázaval P→O,dosificacion,1296.5,True,9,769006.9\ngeneral150,5,Irarrázaval P→O,vaciado,1045.7,True,10,768971.9\ngeneral150,5,Irarrázaval P→O,anticipada,541.1,True,10,762635.2\ngeneral150,5,Irarrázaval P→O,anticipada_ruteo,4.0,True,2,768571.0\ngeneral150,5,aleatorio 1,base,,False,9,768600.4\ngeneral150,5,aleatorio 1,prioridad,,False,11,768613.8\ngeneral150,5,aleatorio 1,ruteo,104.6,True,10,768585.1\ngeneral150,5,aleatorio 1,ruteo_prioridad,22.4,True,8,770882.1\ngeneral150,5,aleatorio 1,dosificacion,,False,14,768579.5\ngeneral150,5,aleatorio 1,vaciado,,False,11,768563.0\ngeneral150,5,aleatorio 1,anticipada,,False,10,784156.4\ngeneral150,5,aleatorio 1,anticipada_ruteo,21.8,True,7,771687.4\ngeneral150,5,aleatorio 2,base,139.3,True,7,769239.6\ngeneral150,5,aleatorio 2,prioridad,87.4,True,7,763862.6\ngeneral150,5,aleatorio 2,ruteo,20.2,True,6,768569.0\ngeneral150,5,aleatorio 2,ruteo_prioridad,20.2,True,6,768569.0\ngeneral150,5,aleatorio 2,dosificacion,86.4,True,7,761223.1\ngeneral150,5,aleatorio 2,vaciado,31.5,True,7,761109.8\ngeneral150,5,aleatorio 2,anticipada,46.5,True,4,763881.3\ngeneral150,5,aleatorio 2,anticipada_ruteo,19.0,True,4,770452.7\ngeneral150,6,Irarrázaval O→P,base,79.2,True,5,824581.3\ngeneral150,6,Irarrázaval O→P,prioridad,18.3,True,4,828726.9\ngeneral150,6,Irarrázaval O→P,ruteo,79.2,True,5,824581.3\ngeneral150,6,Irarrázaval O→P,ruteo_prioridad,18.3,True,4,828726.9\ngeneral150,6,Irarrázaval O→P,dosificacion,17.3,True,4,840621.7\ngeneral150,6,Irarrázaval O→P,vaciado,18.3,True,4,829003.0\ngeneral150,6,Irarrázaval O→P,anticipada,18.3,True,4,828726.9\ngeneral150,6,Irarrázaval O→P,anticipada_ruteo,18.3,True,4,828726.9\ngeneral150,6,Irarrázaval P→O,base,1632.5,True,9,822837.5\ngeneral150,6,Irarrázaval P→O,prioridad,1580.7,True,9,823686.5\ngeneral150,6,Irarrázaval P→O,ruteo,5.6,True,4,822647.3\ngeneral150,6,Irarrázaval P→O,ruteo_prioridad,5.6,True,4,822647.3\ngeneral150,6,Irarrázaval P→O,dosificacion,1505.3,True,8,839103.4\ngeneral150,6,Irarrázaval P→O,vaciado,1549.0,True,8,823595.7\ngeneral150,6,Irarrázaval P→O,anticipada,864.3,True,9,899284.0\ngeneral150,6,Irarrázaval P→O,anticipada_ruteo,5.6,True,4,822649.5\ngeneral150,6,aleatorio 1,base,,False,6,822650.2\ngeneral150,6,aleatorio 1,prioridad,,False,7,822650.2\ngeneral150,6,aleatorio 1,ruteo,104.6,True,9,822658.3\ngeneral150,6,aleatorio 1,ruteo_prioridad,18.0,True,7,827228.9\ngeneral150,6,aleatorio 1,dosificacion,,False,7,822909.9\ngeneral150,6,aleatorio 1,vaciado,,False,7,822691.8\ngeneral150,6,aleatorio 1,anticipada,1077.9,True,19,879480.7\ngeneral150,6,aleatorio 1,anticipada_ruteo,18.0,True,7,827228.9\ngeneral150,6,aleatorio 2,base,163.8,True,8,825466.5\ngeneral150,6,aleatorio 2,prioridad,102.1,True,5,818981.0\ngeneral150,6,aleatorio 2,ruteo,18.2,True,6,822647.3\ngeneral150,6,aleatorio 2,ruteo_prioridad,20.7,True,5,822786.1\ngeneral150,6,aleatorio 2,dosificacion,102.1,True,5,821320.0\ngeneral150,6,aleatorio 2,vaciado,41.2,True,6,817997.7\ngeneral150,6,aleatorio 2,anticipada,45.5,True,3,825318.4\ngeneral150,6,aleatorio 2,anticipada_ruteo,17.0,True,3,827600.6\n", "ag": "scenario,seed,trip,policy,delay_s,arrived,stops\ngeneral125,4,Irarrázaval O→P,ruteo_prioridad,6.5,True,2\ngeneral125,4,Irarrázaval O→P,agente_ruteo,3.2,True,1\ngeneral125,4,Irarrázaval O→P,vaciado_agente_ruteo,6.5,True,2\ngeneral125,4,Irarrázaval P→O,ruteo_prioridad,159.0,True,4\ngeneral125,4,Irarrázaval P→O,agente_ruteo,159.0,True,4\ngeneral125,4,Irarrázaval P→O,vaciado_agente_ruteo,159.0,True,4\ngeneral125,4,aleatorio 1,ruteo_prioridad,,False,3\ngeneral125,4,aleatorio 1,agente_ruteo,283.3,True,8\ngeneral125,4,aleatorio 1,vaciado_agente_ruteo,592.1,True,9\ngeneral125,4,aleatorio 2,ruteo_prioridad,16.2,True,5\ngeneral125,4,aleatorio 2,agente_ruteo,16.2,True,5\ngeneral125,4,aleatorio 2,vaciado_agente_ruteo,10.5,True,4\ngeneral125,5,Irarrázaval O→P,ruteo_prioridad,7.5,True,3\ngeneral125,5,Irarrázaval O→P,agente_ruteo,7.5,True,3\ngeneral125,5,Irarrázaval O→P,vaciado_agente_ruteo,4.2,True,2\ngeneral125,5,Irarrázaval P→O,ruteo_prioridad,4.0,True,2\ngeneral125,5,Irarrázaval P→O,agente_ruteo,4.0,True,2\ngeneral125,5,Irarrázaval P→O,vaciado_agente_ruteo,4.0,True,2\ngeneral125,5,aleatorio 1,ruteo_prioridad,565.3,True,6\ngeneral125,5,aleatorio 1,agente_ruteo,446.1,True,7\ngeneral125,5,aleatorio 1,vaciado_agente_ruteo,446.1,True,7\ngeneral125,5,aleatorio 2,ruteo_prioridad,10.7,True,6\ngeneral125,5,aleatorio 2,agente_ruteo,5.9,True,4\ngeneral125,5,aleatorio 2,vaciado_agente_ruteo,5.9,True,4\ngeneral125,4,Irarrázaval O→P,vaciado_adapt_agente_ruteo,3.2,True,1\ngeneral125,4,Irarrázaval P→O,vaciado_adapt_agente_ruteo,159.0,True,4\ngeneral125,4,aleatorio 1,vaciado_adapt_agente_ruteo,152.9,True,8\ngeneral125,4,aleatorio 2,vaciado_adapt_agente_ruteo,16.2,True,5\ngeneral125,5,Irarrázaval O→P,vaciado_adapt_agente_ruteo,1.0,True,1\ngeneral125,5,Irarrázaval P→O,vaciado_adapt_agente_ruteo,4.0,True,2\ngeneral125,5,aleatorio 1,vaciado_adapt_agente_ruteo,445.1,True,7\ngeneral125,5,aleatorio 2,vaciado_adapt_agente_ruteo,5.9,True,4\ngeneral125,4,Irarrázaval O→P,anticipada_ruteo,6.5,True,2\ngeneral125,4,Irarrázaval P→O,anticipada_ruteo,159.0,True,4\ngeneral125,4,aleatorio 1,anticipada_ruteo,235.7,True,8\ngeneral125,4,aleatorio 2,anticipada_ruteo,15.0,True,5\ngeneral125,5,Irarrázaval O→P,anticipada_ruteo,7.5,True,3\ngeneral125,5,Irarrázaval P→O,anticipada_ruteo,4.0,True,2\ngeneral125,5,aleatorio 1,anticipada_ruteo,447.1,True,7\ngeneral125,5,aleatorio 2,anticipada_ruteo,7.0,True,5\n"};
+(function(){
+  const parse=(t)=>{const L=t.trim().split('\n'),h=L[0].split(',');return L.slice(1).map(l=>{const c=l.split(',');const o={};h.forEach((k,i)=>o[k]=c[i]);return o;});};
+  const ds={};for(const k in DATASETS)ds[k]=parse(DATASETS[k]);
+  const calcs={},cache={},draws={};let started=false;
+  window.dash={colors:['#2f6fb0','#d9822b','#3a9a6e','#8a5fb5','#c4506b','#6b7a8a'],
+    calc(id,o){calcs[id]=o;},
+    data(id){ if(ds[id])return{status:'ok',data:ds[id]};
+      if(calcs[id]){if(!cache[id])cache[id]=calcs[id].fn(...calcs[id].inputs.map(i=>dash.data(i).data));return{status:'ok',data:cache[id]};}
+      return{status:'missing',data:null};},
+    draw(name,fn){ if(fn)draws[name]=fn; if(!draws[name]||(!fn&&!started))return;
+      document.querySelectorAll('[data-draw="'+name+'"]').forEach(el=>draws[name](el)); }};
+  const all=()=>Object.keys(draws).forEach(n=>dash.draw(n));
+  window.addEventListener('load',()=>{started=true;all();});
+  let tm;window.addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(all,150);});
+})();
+</script>
+
+<style>
+  .ag { max-width: 980px; margin: 0 auto; font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ag h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+  .ag h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-xl) 0 var(--cds-gap-xs); }
+  .ag .lead { font-size: var(--cds-font-size-heading); margin: 0 0 var(--cds-gap-md); line-height: 1.4; }
+  .ag .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .ag .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); margin: var(--cds-gap-md) 0; }
+  .ag .tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .ag .tile .lbl { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ag .tile .num { font-family: var(--font-anthropic-serif); font-size: 34px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .ag .tile .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ag .row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; margin: var(--cds-gap-sm) 0; font-size: var(--cds-font-size-caption); }
+  .ag .row label { display: flex; gap: 6px; align-items: center; }
+  .ag .chart { position: relative; min-height: 260px; }
+  .ag .chart svg { display: block; width: 100%; }
+  .ag .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .ag .tip { position: absolute; pointer-events: none; display: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); white-space: nowrap; z-index: 2; }
+  .ag .legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: var(--cds-gap-sm) 0; }
+  .ag .legend button { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); border-radius: 999px; font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; }
+  .ag .legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+  .ag .legend svg { width: 12px; height: 12px; }
+  .ag .box { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .ag .ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
+  .ag .ctl label { display: grid; gap: 4px; }
+  .ag .ctl input[type=range] { width: 100%; }
+  .ag details { margin-top: var(--cds-gap-lg); font-size: var(--cds-font-size-caption); }
+  .ag details li { margin: 4px 0; }
+  .ag [data-dash-source-state] { transition: opacity .2s; }
+</style>
+
+<div class="ag">
+  <h1 id="titulo">Agente LLM frente a las estrategias deterministas</h1>
+  <p class="lead" id="resumen">En 7 casos pareados, el agente con ruteo promedia <b data-draw="s_ag" data-source="ag_stats" data-field="media" data-where="policy=agente_ruteo">—</b> s de demora y la regla determinista <b data-draw="s_regla" data-source="ag_stats" data-field="media" data-where="policy=anticipada_ruteo">—</b> s: <b data-draw="s_dif">—</b>.</p>
+  <p class="muted">Demora = tiempo real menos tiempo libre de la ambulancia, en segundos simulados. Misma demanda, mismo trayecto y mismo estado de tráfico en cada comparación. Red de Av. Irarrázaval (OSM), simulador propio mesoscópico.</p>
+
+  <div class="tiles" id="tarjetas">
+    <div class="tile"><div class="lbl">Ruteo + prioridad (sin anticipar)</div><div class="num"><span data-draw="kpi" data-policy="ruteo_prioridad" data-source="ag_stats" data-field="media" data-where="policy=ruteo_prioridad">—</span> s</div><div class="sub">demora media · no llega: <span data-draw="kpi_lost" data-policy="ruteo_prioridad" data-source="ag_stats" data-field="no_llego" data-where="policy=ruteo_prioridad">—</span> de 8</div></div>
+    <div class="tile"><div class="lbl">Regla determinista (anticipada + ruteo)</div><div class="num"><span data-draw="kpi" data-policy="anticipada_ruteo" data-source="ag_stats" data-field="media" data-where="policy=anticipada_ruteo">—</span> s</div><div class="sub">demora media · no llega: <span data-draw="kpi_lost" data-policy="anticipada_ruteo" data-source="ag_stats" data-field="no_llego" data-where="policy=anticipada_ruteo">—</span> de 8</div></div>
+    <div class="tile"><div class="lbl">Agente LLM + ruteo</div><div class="num"><span data-draw="kpi" data-policy="agente_ruteo" data-source="ag_stats" data-field="media" data-where="policy=agente_ruteo">—</span> s</div><div class="sub">demora media · no llega: <span data-draw="kpi_lost" data-policy="agente_ruteo" data-source="ag_stats" data-field="no_llego" data-where="policy=agente_ruteo">—</span> de 8</div></div>
+  </div>
+
+  <h2 id="barras-titulo">1. Demora de la ambulancia por estrategia</h2>
+  <p class="muted">Solo se promedian los casos en que las 8 estrategias llegaron (comparación pareada). Pasa el cursor por una barra para ver cuántas veces gana o pierde frente a «Ruteo + prioridad».</p>
+  <div class="row">
+    <label>Escenario de demanda
+      <select class="dash-select" id="f-esc" aria-label="Escenario de demanda">
+        <option value="todos">Todos (24 casos)</option>
+        <option value="general125">Demanda ×1,25 (12 casos)</option>
+        <option value="general150">Demanda ×1,5 (12 casos)</option>
+      </select></label>
+    <label>Medida
+      <select class="dash-select" id="f-met" aria-label="Medida">
+        <option value="media">Media</option>
+        <option value="mediana">Mediana</option>
+      </select></label>
+  </div>
+  <div class="chart" id="barras" data-draw="bars" data-source="pol_stats"></div>
+
+  <h2 id="casos-titulo">2. Caso por caso: agente y variantes contra la regla</h2>
+  <p class="muted">Cada fila es una semilla y un trayecto (escala logarítmica). Más a la izquierda es mejor. Un ✕ al borde derecho es una emergencia que no llegó. Haz clic en la leyenda para ocultar o mostrar una estrategia.</p>
+  <div class="legend" id="leyenda" role="group" aria-label="Estrategias"></div>
+  <div class="chart" id="casos" data-draw="cases" data-source="casos_ag"></div>
+
+  <h2 id="mec-titulo">3. Cuándo adelanta el verde la regla anticipada</h2>
+  <p class="muted">La regla adelanta el verde de un cruce de la ruta cuando la ambulancia llega antes de que la fila termine de salir, con una holgura. Mueve los controles y mira la línea de tiempo. Los valores por defecto son los del simulador (supuestos, sin datos de campo).</p>
+  <div class="box">
+    <div class="ctl">
+      <label>Autos en fila en el acceso: <b data-draw="e_fila_v">—</b>
+        <input type="range" id="e-fila" min="0" max="14" step="1" value="6" aria-label="Autos en fila"></label>
+      <label>Pistas del acceso
+        <select class="dash-select" id="e-pistas" aria-label="Pistas"><option value="1">1 pista (2 s entre autos)</option><option value="2">2 pistas (1 s entre autos)</option></select></label>
+      <label>Holgura de la regla: <b data-draw="e_marg_v">—</b> s
+        <input type="range" id="e-marg" min="0" max="30" step="1" value="15" aria-label="Holgura en segundos"></label>
+    </div>
+    <p id="e-texto" style="margin:0 0 8px"><b data-draw="e_texto">—</b></p>
+    <div class="chart" id="explorer" data-draw="explorer" style="min-height:150px"></div>
+  </div>
+
+  <details id="limites">
+    <summary>Qué hay que tener en cuenta al leer estos gráficos</summary>
+    <ul>
+      <li>Solo 8 casos para el agente (2 semillas × 4 trayectos, demanda ×1,25). Diferencias de 1 o 2 s no son significativas.</li>
+      <li>El caso «aleatorio 1» con semilla 4 domina los resultados y es inestable entre versiones del motor.</li>
+      <li>Los parámetros (intervalo de 10 s, holgura de 15 s, k=5, w=0,6) se eligieron a mano y con los mismos datos con que se miden.</li>
+      <li>La demanda sintética ×1,25 y ×1,5 equivale a congestión extrema; la punta real es cercana a ×0,55.</li>
+      <li>El agente ve el estado exacto del simulador y el reloj se detiene mientras decide: no hay latencia ni ruido.</li>
+    </ul>
+  </details>
+  <p class="muted" id="fuente">Fuente: corridas del simulador de Hack Infra Futuro 2026 (<code>research/agente-algoritmos.csv</code> y CSV del agente en la rama <code>mario/agente-semaforos</code>). Informe completo: <code>research/informe-agente-vs-deterministas.md</code>.</p>
+</div>
+
+<script>
+(function () {
+  const POL = ['base','prioridad','ruteo','ruteo_prioridad','anticipada','anticipada_ruteo','vaciado','dosificacion'];
+  const AGP = ['ruteo_prioridad','anticipada_ruteo','agente_ruteo','vaciado_agente_ruteo','vaciado_adapt_agente_ruteo'];
+  const LBL = { base:'Base (Webster)', prioridad:'Prioridad', ruteo:'Ruteo (A*)', ruteo_prioridad:'Ruteo + prioridad', anticipada:'Anticipada',
+    anticipada_ruteo:'Anticipada + ruteo (regla)', vaciado:'Vaciado', dosificacion:'Dosificación', agente_ruteo:'Agente + ruteo',
+    vaciado_agente_ruteo:'Agente + vaciado', vaciado_adapt_agente_ruteo:'Agente + vaciado adaptativo' };
+  const fmt = (x, d) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('es-CL', { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d });
+  const ok = (d) => d.status === 'ok' && d.data;
+
+  dash.calc('pol_stats', {
+    title: 'Estrategias deterministas: demora de la emergencia',
+    description: 'Media, mediana, pérdidas y duelo pareado contra ruteo + prioridad, por escenario de demanda.',
+    inputs: ['det'],
+    fn: (det) => {
+      const P = ['base','prioridad','ruteo','ruteo_prioridad','anticipada','anticipada_ruteo','vaciado','dosificacion'];
+      const cases = {};
+      for (const r of det) { const k = r.scenario + '|' + r.seed + '|' + r.trip; (cases[k] = cases[k] || { scenario: r.scenario, p: {} }).p[r.policy] = r; }
+      const all = Object.values(cases);
+      const out = [];
+      for (const sc of ['todos', 'general125', 'general150']) {
+        const cs = all.filter((c) => sc === 'todos' || c.scenario === sc);
+        const paired = cs.filter((c) => P.every((p) => c.p[p] && c.p[p].arrived === 'True'));
+        for (const p of P) {
+          const d = paired.map((c) => +c.p[p].delay_s), ref = paired.map((c) => +c.p.ruteo_prioridad.delay_s);
+          const diff = d.map((x, i) => x - ref[i]);
+          const bg = paired.reduce((a, c) => a + +c.p[p].bg_total_delay_s, 0) / paired.reduce((a, c) => a + +c.p.ruteo_prioridad.bg_total_delay_s, 0) - 1;
+          const sorted = d.slice().sort((a, b) => a - b), m = sorted.length >> 1;
+          out.push({ scenario: sc, policy: p, casos: cs.length, pareados: paired.length,
+            no_llego: cs.filter((c) => c.p[p].arrived !== 'True').length,
+            media: d.reduce((a, b) => a + b, 0) / d.length,
+            mediana: sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2,
+            gana: diff.filter((x) => x < -0.5).length, pierde: diff.filter((x) => x > 0.5).length, fondo_pct: bg * 100 });
+        }
+      }
+      return out;
+    } });
+
+  dash.calc('casos_ag', {
+    title: 'Corridas del agente y la regla, caso por caso',
+    description: 'Demora de la emergencia por semilla, trayecto y estrategia (demanda ×1,25).',
+    inputs: ['ag'],
+    fn: (ag) => ag.map((r) => ({ caso: 'semilla ' + r.seed + ' · ' + r.trip, seed: r.seed, trip: r.trip, policy: r.policy,
+      delay: r.arrived === 'True' ? +r.delay_s : null, arrived: r.arrived === 'True', stops: +r.stops })) });
+
+  dash.calc('ag_stats', {
+    title: 'Agente y regla: resumen de los 8 casos',
+    description: 'Media y mediana sobre los casos en que todas las estrategias llegaron, y emergencias que no llegaron.',
+    inputs: ['ag'],
+    fn: (ag) => {
+      const P = ['ruteo_prioridad','anticipada_ruteo','agente_ruteo','vaciado_agente_ruteo','vaciado_adapt_agente_ruteo'];
+      const cases = {};
+      for (const r of ag) (cases[r.seed + '|' + r.trip] = cases[r.seed + '|' + r.trip] || {})[r.policy] = r;
+      const cs = Object.values(cases), paired = cs.filter((c) => P.every((p) => c[p] && c[p].arrived === 'True'));
+      return P.map((p) => {
+        const d = paired.map((c) => +c[p].delay_s).sort((a, b) => a - b), m = d.length >> 1;
+        return { policy: p, casos: cs.length, pareados: paired.length, no_llego: cs.filter((c) => !c[p] || c[p].arrived !== 'True').length,
+          media: d.reduce((a, b) => a + b, 0) / d.length, mediana: d.length % 2 ? d[m] : (d[m - 1] + d[m]) / 2,
+          stops: paired.reduce((a, c) => a + +c[p].stops, 0) / paired.length };
+      });
+    } });
+
+  // ---------- resumen y tarjetas ----------
+  const stat = (p) => { const d = dash.data('ag_stats'); return ok(d) ? d.data.find((r) => r.policy === p) : null; };
+  dash.draw('s_ag', (el) => { const r = stat('agente_ruteo'); el.textContent = r ? fmt(r.media) : '—'; });
+  dash.draw('s_regla', (el) => { const r = stat('anticipada_ruteo'); el.textContent = r ? fmt(r.media) : '—'; });
+  dash.draw('s_dif', (el) => {
+    const a = stat('agente_ruteo'), b = stat('anticipada_ruteo');
+    el.textContent = a && b ? 'una diferencia de ' + fmt(Math.abs(a.media - b.media)) + ' s, dentro del ruido: no hay evidencia de que el agente supere a la regla' : '—';
+  });
+  dash.draw('kpi', (el) => { const r = stat(el.dataset.policy); el.textContent = r ? fmt(r.media) : '—'; });
+  dash.draw('kpi_lost', (el) => { const r = stat(el.dataset.policy); el.textContent = r ? String(r.no_llego) : '—'; });
+
+  // ---------- barras ----------
+  const state = { esc: 'todos', met: 'media', off: new Set() };
+  document.getElementById('f-esc').addEventListener('change', (e) => { state.esc = e.target.value; dash.draw('bars'); });
+  document.getElementById('f-met').addEventListener('change', (e) => { state.met = e.target.value; dash.draw('bars'); });
+
+  function frame(el, h) {
+    const w = Math.max(300, el.clientWidth || 600);
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('width', w);
+    const tip = document.createElement('div'); tip.className = 'tip'; el.appendChild(tip);
+    const show = (ev, html) => {
+      tip.innerHTML = ''; html.forEach((t, i) => { const d = document.createElement(i ? 'div' : 'b'); d.textContent = t; tip.appendChild(d); });
+      tip.style.display = 'block';
+      const r = el.getBoundingClientRect(), x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+      tip.style.left = Math.max(0, Math.min(x, w - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(0, y) + 'px';
+    };
+    return { w, svg, show, hide: () => { tip.style.display = 'none'; } };
+  }
+
+  dash.draw('bars', (el) => {
+    const d = dash.data('pol_stats');
+    if (!ok(d)) { el.textContent = d.status === 'error' ? 'No se pudo cargar esta fuente.' : '—'; return; }
+    const rows = POL.map((p) => d.data.find((r) => r.scenario === state.esc && r.policy === p)).filter(Boolean);
+    if (!rows.length) { el.textContent = '—'; return; }
+    const h = 34 * rows.length + 40, f = frame(el, h);
+    const m = { l: 170, r: 64, t: 8, b: 30 };
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[state.met]) * 1.05]).nice().range([m.l, f.w - m.r]);
+    const y = d3.scaleBand().domain(POL).range([m.t, h - m.b]).padding(0.28);
+    f.svg.attr('role', 'img').attr('aria-label', 'Barras horizontales: demora de la emergencia por estrategia, de mayor a menor demora.');
+    f.svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(h - m.b - m.t)))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); g.selectAll('text').style('fill', 'var(--cds-text-secondary)'); });
+    f.svg.append('text').attr('x', f.w - m.r).attr('y', h - 2).attr('text-anchor', 'end').text('segundos de demora');
+    const g = f.svg.selectAll('g.b').data(rows).join('g').attr('class', 'b');
+    g.append('text').attr('x', m.l - 8).attr('y', (r) => y(r.policy) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').text((r) => LBL[r.policy]);
+    g.append('rect').attr('x', m.l).attr('y', (r) => y(r.policy)).attr('height', y.bandwidth())
+      .attr('width', (r) => Math.max(2, x(r[state.met]) - m.l)).attr('rx', 4)
+      .style('fill', (r) => r.policy === 'anticipada_ruteo' ? dash.colors[1] : dash.colors[0]);
+    g.append('text').attr('x', (r) => x(r[state.met]) + 6).attr('y', (r) => y(r.policy) + y.bandwidth() / 2 + 4).text((r) => fmt(r[state.met]));
+    g.append('rect').attr('x', 0).attr('width', f.w).attr('y', (r) => y(r.policy) - 3).attr('height', y.bandwidth() + 6).style('fill', 'transparent')
+      .on('mousemove', (ev, r) => f.show(ev, [LBL[r.policy], 'Media ' + fmt(r.media) + ' s · mediana ' + fmt(r.mediana) + ' s',
+        'Casos pareados: ' + r.pareados + ' de ' + r.casos, 'No llegó: ' + r.no_llego,
+        'Vs ruteo + prioridad: gana ' + r.gana + ' · pierde ' + r.pierde, 'Atraso del resto del tráfico: ' + (r.fondo_pct >= 0 ? '+' : '') + fmt(r.fondo_pct, 2) + ' %']))
+      .on('mouseleave', f.hide);
+  });
+
+  // ---------- caso por caso ----------
+  const leyenda = document.getElementById('leyenda');
+  const SYM = [d3.symbolCircle, d3.symbolSquare, d3.symbolDiamond, d3.symbolTriangle, d3.symbolCross];
+  AGP.forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'true');
+    const s = d3.create('svg').attr('viewBox', '-8 -8 16 16');
+    s.append('path').attr('d', d3.symbol().type(SYM[i]).size(90)()).style('fill', dash.colors[i % dash.colors.length]);
+    b.appendChild(s.node()); b.appendChild(document.createTextNode(LBL[p]));
+    b.addEventListener('click', () => { state.off.has(p) ? state.off.delete(p) : state.off.add(p); b.setAttribute('aria-pressed', String(!state.off.has(p))); dash.draw('cases'); });
+    leyenda.appendChild(b);
+  });
+
+  dash.draw('cases', (el) => {
+    const d = dash.data('casos_ag');
+    if (!ok(d)) { el.textContent = d.status === 'error' ? 'No se pudo cargar esta fuente.' : '—'; return; }
+    const names = Array.from(new Set(d.data.map((r) => r.caso))).sort();
+    const h = 36 * names.length + 46, f = frame(el, h), m = { l: 190, r: 40, t: 8, b: 32 };
+    const vals = d.data.filter((r) => r.delay != null).map((r) => r.delay);
+    const x = d3.scaleSymlog().constant(5).domain([0, d3.max(vals) * 1.1]).range([m.l, f.w - m.r]);
+    const y = d3.scalePoint().domain(names).range([m.t + 14, h - m.b - 8]).padding(0.2);
+    f.svg.attr('role', 'img').attr('aria-label', 'Puntos por caso: demora de la emergencia con cada estrategia, escala logarítmica.');
+    const ticks = [0, 10, 30, 100, 300, 600].filter((t) => t <= x.domain()[1]);
+    f.svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickSize(-(h - m.b - m.t)).tickFormat((t) => t + ' s'))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'); g.selectAll('text').style('fill', 'var(--cds-text-secondary)'); });
+    f.svg.selectAll('text.n').data(names).join('text').attr('class', 'n').attr('x', m.l - 10).attr('y', (n) => y(n) + 4).attr('text-anchor', 'end').text((n) => n);
+    const off = (p) => (AGP.indexOf(p) - 2) * 4;
+    const pts = d.data.filter((r) => AGP.includes(r.policy) && !state.off.has(r.policy));
+    f.svg.selectAll('g.pt').data(pts).join('g').attr('class', 'pt')
+      .attr('transform', (r) => `translate(${r.delay == null ? f.w - 14 : x(r.delay)},${y(r.caso) + off(r.policy)})`)
+      .each(function (r) {
+        const i = AGP.indexOf(r.policy), col = dash.colors[i % dash.colors.length], s = d3.select(this);
+        if (r.delay == null) s.append('text').attr('text-anchor', 'middle').attr('dy', 4).style('fill', col).style('font-weight', 700).style('font-size', '13px').text('✕');
+        else s.append('path').attr('d', d3.symbol().type(SYM[i]).size(80)()).style('fill', col).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+        s.append('circle').attr('r', 9).style('fill', 'transparent')
+          .on('mousemove', (ev) => f.show(ev, [LBL[r.policy], r.caso, r.delay == null ? 'No llegó' : 'Demora ' + fmt(r.delay) + ' s', 'Detenciones: ' + r.stops]))
+          .on('mouseleave', f.hide);
+      });
+  });
+
+  // ---------- explorador de la regla ----------
+  const e = { fila: document.getElementById('e-fila'), pistas: document.getElementById('e-pistas'), marg: document.getElementById('e-marg') };
+  [e.fila, e.pistas, e.marg].forEach((c) => c.addEventListener('input', () => ['e_fila_v', 'e_marg_v', 'e_texto', 'explorer'].forEach((n) => dash.draw(n))));
+  const CLEAR = 4, HEAD1 = 2; // SUPUESTO: despeje de 4 s y 2 s entre autos por pista (decisión 0012, motor)
+  const model = () => { const n = +e.fila.value, hw = HEAD1 / +e.pistas.value, mg = +e.marg.value, despeje = CLEAR + n * hw; return { n, hw, mg, despeje, trigger: n > 0 ? despeje + mg : null }; };
+  dash.draw('e_fila_v', (el) => { el.textContent = String(model().n); });
+  dash.draw('e_marg_v', (el) => { el.textContent = String(model().mg); });
+  dash.draw('e_texto', (el) => {
+    const q = model();
+    el.textContent = q.n === 0 ? 'Sin fila: la regla no adelanta nada; la prioridad actúa cuando la ambulancia llega.'
+      : 'La fila tarda ' + fmt(q.despeje, 0) + ' s en salir (4 s de despeje + ' + q.n + ' × ' + fmt(q.hw, 1) + ' s). El verde se adelanta cuando la ambulancia está a ' + fmt(q.trigger, 0) + ' s o menos.';
+  });
+  dash.draw('explorer', (el) => {
+    const q = model(), f = frame(el, 130), m = { l: 20, r: 20 };
+    const T = Math.max(q.trigger || 30, 30) + 4;
+    const x = d3.scaleLinear().domain([-T, 0]).range([m.l, f.w - m.r]);
+    f.svg.attr('role', 'img').attr('aria-label', 'Línea de tiempo: desde que se fuerza el verde hasta que llega la ambulancia.');
+    const ax = f.svg.append('g').attr('transform', 'translate(0,92)').call(d3.axisBottom(x).ticks(6).tickFormat((t) => (t === 0 ? 'llega' : t + ' s')));
+    ax.select('.domain').attr('stroke', 'var(--cds-chart-axis)'); ax.selectAll('text').style('fill', 'var(--cds-text-secondary)');
+    if (q.n === 0) { f.svg.append('text').attr('x', f.w / 2).attr('y', 50).attr('text-anchor', 'middle').text('Sin fila no se adelanta el verde.'); return; }
+    const t0 = -q.trigger, segs = [
+      { a: t0, b: t0 + CLEAR, c: dash.colors[2 % dash.colors.length], l: 'despeje', tip: 'Despeje: amarillo + todo rojo (4 s)' },
+      { a: t0 + CLEAR, b: t0 + q.despeje, c: dash.colors[0], l: 'sale la fila', tip: 'La fila sale: ' + q.n + ' autos × ' + fmt(q.hw, 1) + ' s' },
+      { a: t0 + q.despeje, b: 0, c: dash.colors[1], l: 'holgura', tip: 'Holgura de la regla: ' + q.mg + ' s' }];
+    f.svg.selectAll('rect.s').data(segs.filter((s) => s.b > s.a)).join('rect').attr('class', 's')
+      .attr('x', (s) => x(s.a) + 1).attr('width', (s) => Math.max(1, x(s.b) - x(s.a) - 2)).attr('y', 40).attr('height', 34).attr('rx', 4).style('fill', (s) => s.c)
+      .on('mousemove', (ev, s) => f.show(ev, [s.l, s.tip])).on('mouseleave', f.hide);
+    f.svg.selectAll('text.sl').data(segs.filter((s) => s.b > s.a)).join('text').attr('class', 'sl').attr('x', (s) => (x(s.a) + x(s.b)) / 2).attr('y', 34).attr('text-anchor', 'middle').text((s) => s.l);
+    f.svg.append('text').attr('x', x(t0)).attr('y', 16).attr('text-anchor', 'start').text('se fuerza el verde (' + fmt(q.trigger, 0) + ' s antes)');
+  });
+})();
+</script>
+</body></html>

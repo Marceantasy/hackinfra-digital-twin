@@ -1,0 +1,25 @@
+scenario,seed,trip,policy,strategy,vehicle_type,t_start,origin,dest,route_edges,t_free_s,t_real_s,delay_s,stops,arrived,bg_trips_completed,bg_trips_pending,bg_total_delay_s,cross_queue_mean,cross_queue_max,route_queue_mean,net_queue_mean,gridlock_releases,dosed_movements,flushed_signals
+general125,4,Irarrázaval O→P,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,109.4,6.5,2,True,1271,1129,609121.0,32.28,55,8.49,609.95,57,0,0
+general125,4,Irarrázaval O→P,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,106.1,3.2,1,True,1271,1129,609121.0,32.28,55,8.48,609.94,57,0,0
+general125,4,Irarrázaval O→P,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,106.1,3.2,1,True,1271,1129,609642.9,32.28,55,8.45,610.53,57,0,5
+general125,4,Irarrázaval P→O,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,343.5,159.0,4,True,1294,1106,598781.2,38.77,49,177.78,598.07,56,0,0
+general125,4,Irarrázaval P→O,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,343.5,159.0,4,True,1294,1106,598781.2,38.77,49,177.78,598.07,56,0,0
+general125,4,Irarrázaval P→O,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,343.5,159.0,4,True,1294,1106,598781.2,38.77,49,177.78,598.07,56,0,0
+general125,4,aleatorio 1,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,36,220.5,,,3,False,1294,1106,598804.8,51.21,68,231.64,598.78,56,0,0
+general125,4,aleatorio 1,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,36,220.5,503.8,283.3,8,True,1366,1034,582882.7,56.54,82,240.76,573.14,64,0,0
+general125,4,aleatorio 1,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,36,220.5,373.3,152.9,8,True,1384,1016,578259.9,55.85,80,240.46,568.46,52,0,8
+general125,4,aleatorio 2,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,134.0,16.2,5,True,1294,1106,598806.7,9.79,22,15.43,597.93,56,0,0
+general125,4,aleatorio 2,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,134.0,16.2,5,True,1294,1106,598862.2,9.82,22,15.38,597.97,56,0,0
+general125,4,aleatorio 2,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,134.0,16.2,5,True,1294,1106,598862.2,9.82,22,15.38,597.97,56,0,5
+general125,5,Irarrázaval O→P,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,110.4,7.5,3,True,1336,1023,530764.7,32.39,56,9.31,534.72,58,0,0
+general125,5,Irarrázaval O→P,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,110.4,7.5,3,True,1337,1022,533533.2,32.71,56,9.59,537.67,62,0,0
+general125,5,Irarrázaval O→P,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n13877387,n470150343,18,102.9,103.9,1.0,1,True,1337,1022,533373.5,32.64,56,8.08,536.47,56,0,4
+general125,5,Irarrázaval P→O,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,188.6,4.0,2,True,1338,1021,529674.4,40.16,51,171.33,533.93,66,0,0
+general125,5,Irarrázaval P→O,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,188.6,4.0,2,True,1338,1021,530015.7,40.22,52,170.91,533.99,61,0,0
+general125,5,Irarrázaval P→O,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n255470146,n251257286,30,184.6,188.6,4.0,2,True,1339,1020,529655.2,40.12,51,171.22,533.66,65,0,1
+general125,5,aleatorio 1,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,41,211.5,776.8,565.3,6,True,1338,1021,530389.2,50.39,65,212.6,535.39,64,0,0
+general125,5,aleatorio 1,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,41,211.5,657.5,446.1,7,True,1339,1020,530449.2,50.29,65,211.62,533.56,59,0,0
+general125,5,aleatorio 1,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n12539105995,n251261978,41,211.5,656.5,445.1,7,True,1339,1020,530438.8,50.29,65,211.61,533.54,59,0,7
+general125,5,aleatorio 2,ruteo_prioridad,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,128.5,10.7,6,True,1338,1021,529741.9,10.49,36,15.18,533.99,66,0,0
+general125,5,aleatorio 2,agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,123.7,5.9,4,True,1338,1021,529715.9,10.52,36,15.11,533.97,66,0,0
+general125,5,aleatorio 2,vaciado_adapt_agente_ruteo,ruteo_prioridad,ambulancia,1200.0,n444997573,n4401869271,17,117.8,123.7,5.9,4,True,1338,1021,529715.9,10.52,36,15.11,533.97,66,0,4
