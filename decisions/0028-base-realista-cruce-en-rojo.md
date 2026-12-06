@@ -25,20 +25,28 @@ Opción 2. Estrategia `base_rojo` (`sim/emergency.py`, `Vehicle.red_run` en `sim
 - Solo en el motor, como las de la 0024: no cambia la API ni el frontend (0006 y 0023 intactos).
 
 ## Resultados
-`sim.sweep`, demanda 1,0, semillas 1-3, 12 viajes, demora media de la emergencia (s):
+**Corrección (6 dic): la medida es el tiempo total de viaje, no la demora.** La demora es `T_real − T_libre` de la propia ruta; la
+`anticipada_ruteo` elige rutas más largas (más `T_libre`), así que su demora sale baja sin que la ambulancia llegue antes. La primera
+versión de esta decisión daba «−30 s» y «−82 %» (demora). En tiempo total, 12 viajes por demanda (3 semillas × 4 trayectos):
 
-| Pausa | `base` | `base_rojo` | `anticipada_ruteo` | Δ `anticipada` vs `base_rojo` |
+| Demanda | `base_rojo` | `anticipada_ruteo` | Ahorro | Llega peor en |
 |---|---|---|---|---|
-| 4 s | 96,8 | 22,9 | 6,5 | −16,4 |
-| 8 s | 96,8 | 36,4 | 6,5 | −29,9 |
-| 15 s | 96,8 | 41,9 | 6,5 | −35,4 |
+| 50 % | 164,7 s | 146,0 s | −18,7 s | 1 de 12 |
+| 100 % (punta) | 165,4 s | 159,2 s | **−6,1 s** | 5 de 12 |
+| 150 % | 199,8 s | 178,1 s | −21,6 s | 5 de 12 |
+
+Con pausa de 4 s, en la punta la `anticipada` llega **7,4 s después**; con 15 s, 11,6 s antes (`research/ganancia-por-pausa.csv`,
+`docs/cifras.md`). Contra `base` (respeta el rojo): −43,5 / −66,5 / −466,2 s.
 
 ## Consecuencias
-- **La referencia del pitch pasa a ser `base_rojo`.** `research/cifras-ficha-barrido.md` y `research/cifras-ficha.csv` se regeneraron con ella
-  (los números de `base` no cambiaron) y `docs/cifras.md` y `docs/pitch-anticipada.html` se reescribieron contra ella.
-- Contra `base_rojo` (pausa de 8 s; con 4 s y 15 s el ahorro en la punta es 16 y 35 s, tabla en `docs/cifras.md`, `research/ganancia-por-pausa.csv`), la `anticipada_ruteo` ahorra ≈ 30 s a 50 % y 100 % (35,8 → 6,0 y 36,4 → 6,5 s) y ≈ 44 s a 150 % (70,8 → 26,4 s). Los
-  ~90 s siguen siendo ciertos contra `base`, como segunda cifra, nombrando la base.
-- Contra `base_rojo` el ruteo con tráfico sin prioridad no ayuda en la punta (+6 a +10 s) y solo gana en saturación (−8 s).
+- **La referencia del pitch pasa a ser `base_rojo`**, y las cifras se dan en **tiempo total**. `research/cifras-ficha-barrido.md` y
+  `research/cifras-ficha.csv` se regeneraron con ella (los números de `base` no cambiaron); `docs/cifras.md` y
+  `docs/pitch-anticipada.html` se reescribieron contra ella.
+- Contra la ambulancia real el ahorro de tiempo es pequeño (≈ 6 s en la punta) y no mejora el viaje típico (mediana peor: 151,5 s
+  contra 132,4 s). La ventaja que sí se sostiene es llegar sin cruzar en rojo y sin depender de que el cruce esté libre, que este
+  modelo no mide. Contra `base` la mejora es grande, sobre todo en congestión (644,4 s → 178,1 s).
+- Contra `base_rojo` el ruteo con tráfico sin prioridad empeora el tiempo en la punta (+33,7 s) y en baja demanda (+17,5 s).
 - Costo en el tráfico de fondo, pareado contra `base_rojo`: a 150 % quedan +29,5 viajes pendientes (+13,8 contra `base`) y +1,0 % de demora.
 - `research/resultados-comparacion.md` y las demás tablas de `research/` siguen siendo históricas.
-- Pendiente (no hecho): modelar el conflicto transversal, y mostrar `base_rojo` en la UI si el equipo lo quiere.
+- Pendiente (no hecho): modelar el conflicto transversal; medir si la ruta estática con prioridad (`prioridad`) le gana a
+  `base_rojo` en tiempo total; mostrar `base_rojo` en el front si el equipo lo quiere.

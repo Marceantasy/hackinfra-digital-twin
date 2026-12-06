@@ -17,43 +17,63 @@ pasa al frente de la fila y cruza tras **8 s** en la línea de detención (`SUPU
 tráfico transversal, así que es una referencia exigente: favorece a la base y es conservadora para nuestra propuesta.
 `base` (respeta el semáforo) queda como segunda cifra, el escenario normativo.
 
-## Demora de la emergencia (s) contra la base realista
+## Dos medidas: tiempo total de viaje y demora
 
-| Demanda | **`base_rojo`** (referencia) | `base` (respeta el rojo) | Ruteo con tráfico, sin prioridad | **`anticipada_ruteo`** | **Mejora vs `base_rojo`** | Mejora vs `base` |
-|---|---|---|---|---|---|---|
-| 50 % | **35,8** | 60,5 | 42,1 | **6,0** | **−29,8 s** | −54,6 s |
-| **100 % (punta)** | **36,4** | 96,8 | 46,3 | **6,5** | **−29,9 s** | −90,3 s |
-| 150 % (saturación) | **70,8** | 515,4 | 62,9 | **26,4** | **−44,4 s** | −489,1 s |
+- **Tiempo total (`T_real`)**: cuánto tarda la ambulancia en llegar. Es lo que importa a quien la espera, y la **medida principal**.
+- **Demora**: `T_real − T_libre` de la *propia* ruta. **No es comparable entre rutas distintas**: la `anticipada` elige rutas más
+  largas (A* con colas), que tienen más `T_libre`, así que su demora sale baja aunque la ambulancia no llegue antes. Sirve para
+  ver cuánto tiempo pierde en semáforos y filas, no para decir cuánto ahorra.
 
-Deltas pareados (mismo trayecto, semilla y estado de tráfico), calculados sobre `research/cifras-ficha.csv`.
-`ruteo_prioridad` y `anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
+*Corrección (6 dic):* las versiones anteriores de este documento y de la hoja del pitch daban «−30 s» y «−82 %» contra `base_rojo`.
+Eran diferencias de **demora**, no de tiempo de viaje. En tiempo total el ahorro en la punta es de unos 6 s.
 
-### Ganancia según la pausa con que la ambulancia cruza en rojo
+## Tiempo total de viaje (s)
 
-La pausa (segundos que frena en la línea antes de cruzar) es un `SUPUESTO`, sin fuente. Por eso la ganancia se da como función de
-ella. `anticipada_ruteo` no depende de la pausa (6,0 / 6,5 / 26,4 s); lo que cambia es la referencia. Mismas 12 corridas por celda.
-Fuente: `research/ganancia-por-pausa.csv`, generado con `python research/scripts/ganancia_por_pausa.py`.
+Media de 12 viajes por demanda (3 semillas × 4 trayectos), mismo tráfico para cada estrategia.
 
-| Pausa en rojo | Demanda | `base_rojo` | `anticipada_ruteo` | **Ganancia** |
+| Demanda | **`base_rojo`** (referencia) | `base` (respeta el rojo) | Ruteo con tráfico, sin prioridad | **`anticipada_ruteo`** | Ahorro vs `base_rojo` | Viajes donde llega **peor** que `base_rojo` | Ahorro vs `base` |
+|---|---|---|---|---|---|---|---|
+| 50 % | **164,7** | 189,5 | 182,2 | **146,0** | **−18,7 s** (−11 %) | 1 de 12 | −43,5 s |
+| **100 % (punta)** | **165,4** | 225,8 | 199,1 | **159,2** | **−6,1 s** (−4 %) | **5 de 12** | −66,5 s |
+| 150 % (saturación) | **199,8** | 644,4 | 214,6 | **178,1** | **−21,6 s** (−11 %) | **5 de 12** | −466,2 s |
+
+Medianas de `T_real` (s): `base_rojo` 132,4 / 132,4 / 140,4; `anticipada_ruteo` 116,5 / **151,5** / 153,1. **En la punta la mediana de
+la `anticipada` es peor** que la de `base_rojo`: gana por unos pocos viajes largos, no en el viaje típico.
+
+**Demora (s)**, para comparar con las versiones anteriores y con `research/cifras-ficha-barrido.md`:
+
+| Demanda | `base_rojo` | `base` | `ruteo` | `anticipada_ruteo` |
 |---|---|---|---|---|
-| 4 s | 50 % | 21,5 s | 6,0 s | **−15,5 s** (−72 %) |
-| 4 s | 100 % | 22,9 s | 6,5 s | **−16,4 s** (−72 %) |
-| 4 s | 150 % | 63,4 s | 26,4 s | **−37,0 s** (−58 %) |
-| **8 s** (base) | 50 % | 35,8 s | 6,0 s | **−29,8 s** (−83 %) |
-| **8 s** (base) | 100 % | 36,4 s | 6,5 s | **−29,9 s** (−82 %) |
-| **8 s** (base) | 150 % | 70,8 s | 26,4 s | **−44,4 s** (−63 %) |
-| 15 s | 50 % | 40,4 s | 6,0 s | **−34,4 s** (−85 %) |
-| 15 s | 100 % | 41,9 s | 6,5 s | **−35,4 s** (−84 %) |
-| 15 s | 150 % | 75,9 s | 26,4 s | **−49,5 s** (−65 %) |
+| 50 % | 35,8 | 60,5 | 42,1 | 6,0 |
+| 100 % | 36,4 | 96,8 | 46,3 | 6,5 |
+| 150 % | 70,8 | 515,4 | 62,9 | 26,4 |
 
-**Cómo citarlo.** *«A la hora punta ganamos entre 16 y 35 s contra una ambulancia que cruza en rojo, según cuánto frene en la
-luz (4 a 15 s); con 8 s, 30 s (−82 %). Y llegamos sin cruzar en rojo ni depender de que el cruce esté libre.»* Si un juez
-pregunta de dónde sale la pausa: es un supuesto, y por eso mostramos el rango. La cifra de ~90 s es contra una ambulancia que
-**respeta** el semáforo; si se dice, nombrar esa base.
+### Según la pausa con que la ambulancia cruza en rojo
 
-**Lo que `base_rojo` cambia del desglose.** Contra ella el ruteo con tráfico **no ayuda en la punta**: `ruteo` está 6–10 s peor
-a 50 % y 100 % (cambia la ruta pero igual espera el verde). Solo gana en saturación (62,9 vs 70,8 s). Todo el ahorro de la
-`anticipada` en la punta viene de la prioridad y el verde anticipado, no del ruteo.
+La pausa (segundos que frena en la línea antes de cruzar) es un `SUPUESTO`, sin fuente. `anticipada_ruteo` no depende de ella.
+Fuente: `research/ganancia-por-pausa.csv`, generado con `python research/scripts/ganancia_por_pausa.py`.
+Ahorro de **tiempo total** de la `anticipada` contra `base_rojo` (negativo = mejora; entre paréntesis, viajes donde llega peor):
+
+| Pausa en rojo | 50 % | 100 % (punta) | 150 % |
+|---|---|---|---|
+| 4 s | −4,4 s (1/12) | **+7,4 s, peor** (5/12) | −14,2 s (5/12) |
+| **8 s** (base) | −18,7 s (1/12) | −6,1 s (5/12) | −21,6 s (5/12) |
+| 15 s | −23,3 s (1/12) | −11,6 s (3/12) | −26,7 s (3/12) |
+
+**Con una pausa de 4 s, en la punta la `anticipada` llega más tarde que una ambulancia que cruza en rojo.**
+
+**Cómo citarlo.** Contra una ambulancia que **respeta** el semáforo (`base`): *«a la hora punta llega 66 s antes (−29 %), y en
+saturación 466 s antes (644 s → 178 s)»*. Contra una que **cruza en rojo** (`base_rojo`): *«unos 6 s antes en la punta, 19 s
+en baja demanda y 22 s en saturación; el beneficio no es tiempo sino llegar sin cruzar en rojo»*. Decir siempre contra cuál, y que
+en la punta no mejora el viaje típico.
+
+**Lo que se puede sostener.** (1) Contra el escenario normativo (respeta el rojo) la mejora es grande, sobre todo en congestión.
+(2) Contra la ambulancia real el ahorro de tiempo es pequeño y depende de la pausa. (3) La ventaja de la propuesta contra una
+ambulancia real es otra: **no cruza en rojo ni depende de que el cruce esté libre**, algo que el modelo no valora (no mide el
+conflicto con el tráfico transversal ni el riesgo de accidente).
+
+**Posible mejora, sin medir:** la `anticipada` combina ruta A* y prioridad. Con la ruta estática más corta y la prioridad
+(`prioridad`) podría ganarle a `base_rojo` en tiempo total; falta medirlo.
 
 ## Efecto en el resto del tráfico (¿se traslada la fila?)
 
