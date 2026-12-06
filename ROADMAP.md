@@ -205,7 +205,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] Ficha breve de 1 página: problema, área, método (simulador propio + Webster + OSM), resultados por estrategia, costos, permisos e incentivos → `docs/ficha.md`
 - [ ] Pitch de 2–3 min alineado con la rúbrica (impacto, originalidad, funciona end-to-end, complejidad técnica) + versión de 60 s para los jueces en la mesa
 - [ ] Post público con video o GIF de la demo
-- [ ] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · 🔒 **Mario** (agente) · desde 07:25 · rama `mario/doc-anticipada`
+- [x] Corregir `research/mecanismo-anticipada.md` (liberación de salidas, `_promote`, traspaso a la siguiente en espera, verde soltado antes de que llegue la ambulancia) · ✅ **Mario** (agente) · 07:35 · PR #67
 
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
