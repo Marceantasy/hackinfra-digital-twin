@@ -253,7 +253,9 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
     return {
         "strategy": strategy, "vehicle_type": vehicle_type, "vehicle_id": vid,
         "t_free_s": m["t_free_s"], "t_real_s": m["t_real_s"], "delay_s": m["delay_s"], "stops": m["stops"],
-        "waits": m["waits"], "slowest_edge": slow[0], "route": route, "replans": veh.n_replans,
+        "waits": m["waits"], "slowest_edge": slow[0],
+        # cuándo entró y salió de cada cuadra (s desde la salida): el frontend anima la base con los tiempos reales
+        "edge_times": [[eid, round(a - t0, 1), round(b - t0, 1)] for eid, a, b in veh.edge_log], "route": route, "replans": veh.n_replans,
         "route_taken": list(veh.route),
         "route_coords": [list(c) for eid in route for c in net.geometry[eid]],
         "t_start": round(t0, 1), "background": background, "preempted_signals": preempted,

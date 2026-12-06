@@ -202,6 +202,20 @@ export function measuredTimeline(network, result) {
     waitAt.delete(e.v);
     return w;
   });
+  if (result.edge_times?.length) {
+    // Tiempos reales por cuadra (motor): una cuadra congestionada dura lo que de verdad tardó, avanzando de a poco
+    // hasta el cruce, y la espera del cruce se queda al final. Así la base no "vuela" por el taco.
+    const times = new globalThis.Map(result.edge_times.map(([id, a, b]) => [String(id), [a, b]]));
+    const line = [];
+    route.forEach((e, i) => {
+      const [a, b] = times.get(String(e.id)) || [line.length ? line[line.length - 1].t1 : 0, null];
+      const t1 = b ?? a + freeTime(e);
+      const wait = i < route.length - 1 ? Math.min(waits[i], Math.max(0, t1 - a - 0.5)) : 0;
+      line.push({ kind: 'move', path: e.path, t0: a, t1: t1 - wait });
+      if (wait > 0) line.push({ kind: 'wait', at: e.path[e.path.length - 1], t0: t1 - wait, t1 });
+    });
+    return line;
+  }
   const free = route.map(freeTime);
   const totalFree = free.reduce((s, x) => s + x, 0) || 1;
   const totalWait = waits.reduce((s, x) => s + x, 0);

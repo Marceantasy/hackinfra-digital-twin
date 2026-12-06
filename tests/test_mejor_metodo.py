@@ -84,3 +84,12 @@ def test_agente_en_vivo_no_llama_a_la_red(monkeypatch):
     rec = {"n1"}
     got = ctl.policy([{"node": "n1", "edge": "e", "next": "x", "tipo": "ruta"}], rec)
     assert got == rec and ctl.policy.errors == 1, "sin caché sigue la regla, sin llamar a la red"
+
+
+def test_trip_entrega_los_tiempos_reales_por_cuadra():
+    sc, o, d, route = _case()
+    r = run_trip(sc.sim, sc.net, sc.router, "ambulancia", o, d, "base", vid="e1")
+    times = r["edge_times"]
+    assert [t[0] for t in times] == r["route"]
+    assert all(a <= b for _, a, b in times) and all(times[i][2] <= times[i + 1][1] + 0.11 for i in range(len(times) - 1))
+    assert times[-1][2] == pytest.approx(r["t_real_s"], abs=0.2)

@@ -15,7 +15,7 @@ const RAIL_PX = 360;
 const offsetExt = [new PathStyleExtension({ offset: true })];
 
 const INK = [18, 17, 16, 255];
-const BALIZA = [250, 247, 240, 255]; // blanco de baliza: la ruta de la emergencia
+const RUTA = [64, 196, 255, 235]; // celeste: fuera de la escala de ocupación (blanco → amarillo → rojo)
 const PASO = [76, 195, 138, 230];
 const FRENO = [224, 69, 58];
 // Sirena: el círculo alterna entre rojo y azul sobre la ambulancia o el carro de bomberos.
@@ -313,6 +313,19 @@ export default function MapView({
         capRounded: true,
         jointRounded: true,
       }),
+    // La ruta de la emergencia es un borde de color a los dos lados de la calle, DEBAJO de ella: así el color de
+    // ocupación y el flujo de la avenida se siguen viendo encima (antes una línea blanca los tapaba).
+    route &&
+      new PathLayer({
+        id: 'ruta-borde',
+        data: route,
+        getPath: (p) => p,
+        getColor: RUTA,
+        getWidth: 22,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
     new PathLayer({
       id: 'calles',
       data: streets,
@@ -367,28 +380,6 @@ export default function MapView({
         getPath: (f) => f.route_coords,
         getColor: (f) => [...f.color, 170],
         getWidth: 4,
-        widthUnits: 'pixels',
-        capRounded: true,
-        jointRounded: true,
-      }),
-    route &&
-      new PathLayer({
-        id: 'ruta-borde',
-        data: route,
-        getPath: (p) => p,
-        getColor: [18, 17, 16, 230],
-        getWidth: 11,
-        widthUnits: 'pixels',
-        capRounded: true,
-        jointRounded: true,
-      }),
-    route &&
-      new PathLayer({
-        id: 'ruta',
-        data: route,
-        getPath: (p) => p,
-        getColor: BALIZA,
-        getWidth: 5,
         widthUnits: 'pixels',
         capRounded: true,
         jointRounded: true,
