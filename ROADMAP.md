@@ -98,8 +98,8 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [ ] **4. Ola verde en el corredor:** desfases coordinados a lo largo de la ruta
 - [x] Estrategia combinada `ruteo_prioridad`: ruta A* con colas + prioridad semafórica · ✅ **Mario** · 21:36 · PR #12
 - [x] Anotar hallazgos del modelo (bloqueo circular y entradas forzadas) → `research/hallazgos.md` · ✅ **Mario** · 21:38 · PR #13
-- [ ] Métricas del tráfico de fondo en cada estrategia: demora total, viajes completados/pendientes y ocupación de las **calles transversales** antes y después (¿se traslada el taco?) · 🔒 **Marcelo** (agente) · desde 21:32 · rama `marcelo/comparacion`
-- [ ] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv` · 🔒 **Marcelo** (agente) · desde 21:32 · rama `marcelo/comparacion`
+- [x] Métricas del tráfico de fondo en cada estrategia: demora total, viajes completados/pendientes y ocupación de las **calles transversales** antes y después (¿se traslada el taco?) · ✅ **Marcelo** · 21:43 · PR #14 (`research/resultados-comparacion.md`)
+- [x] Barrido de demanda (50/100/150 %) × estrategia, con varias semillas → `outputs/comparacion.csv` · ✅ **Marcelo** · 21:43 · PR #14 (`research/resultados-comparacion.md`)
 - [ ] Vista comparativa en la UI (toggle de estrategia o lado a lado) y tabla resumen
 - [ ] **Hito C:** respuesta con números: cuánto gana la emergencia y cuánto le cuesta al resto del tráfico
 
