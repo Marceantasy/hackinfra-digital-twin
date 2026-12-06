@@ -167,9 +167,9 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)* · ✅ **Marcelo** · 05:21 · PR #50
 - [x] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0025 (umbral) *(sugerido: Mario)* · ✅ **Marcelo** · 05:35 · PR #48
 - [x] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)* · ✅ **Marcelo** · 05:35 · PR #48
-- [ ] **G1. Botón "Limpiar simulación"** (front: cancela el caso, vacía viaje y flota y reinicia el motor) · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/baseline-trafico`
-- [ ] **G2. La referencia de la demo es la ruta con tráfico (`ruteo`, tipo Waze)** + decisión 0026 · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/baseline-trafico`
-- [ ] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/ambulancia-adelanta`
+- [x] **G1. Botón "Limpiar simulación"** (front: cancela el caso, vacía viaje y flota y reinicia el motor) · ✅ **Mario** (agente) · 06:37 · PR #51
+- [x] **G2. La referencia de la demo es la ruta con tráfico (`ruteo`, tipo Waze)** + decisión 0026 · ✅ **Mario** (agente) · 06:37 · PR #51
+- [x] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · ✅ **Mario** (agente) · 06:37 · PR #52
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
