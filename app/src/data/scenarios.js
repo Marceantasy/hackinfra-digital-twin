@@ -122,9 +122,10 @@ export function useScenarios(sim, trip) {
       const id = ++runId.current;
       trip.clear();
       setActive(sc);
-      // Los casos de la anticipada fijan la demanda: se reinicia con ese multiplicador (si ya es ese, no se toca).
-      if (sc.demand != null && sim.params?.demand_mult !== sc.demand) {
-        await sim.restart({ demand_mult: sc.demand });
+      // Los casos de la anticipada fijan la demanda y la punta: siempre se reinicia (semilla 42), para que el tráfico sea
+      // el mismo de las cifras de arriba aunque la demo ya estuviera en esa demanda.
+      if (sc.demand != null) {
+        await sim.restart({ demand_mult: sc.demand, period: 'punta' });
         if (runId.current !== id) return;
       }
       setRunning(true);
@@ -140,7 +141,7 @@ export function useScenarios(sim, trip) {
       if (runId.current === id) setRunning(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sim.playing, sim.setPlaying, sim.params, sim.restart, trip.clear, trip.launch],
+    [sim.playing, sim.setPlaying, sim.restart, trip.clear, trip.launch],
   );
 
   const dismiss = useCallback(() => {
