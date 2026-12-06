@@ -38,7 +38,7 @@ export default function App() {
         )}
         {loading && (
           <p className="stage__hint" role="status">
-            {trip.strategy !== 'base' ? 'Midiendo la base y la estrategia…' : 'Despachando…'}
+            {trip.comparing ? 'Midiendo la base y la estrategia…' : 'Despachando…'}
           </p>
         )}
         {!compare && progress.phase === 'en-ruta' && !loading && (

@@ -45,6 +45,7 @@ export function useTrip({ mode, network, signals, frame }) {
   const [result, setResult] = useState(null);
   // Vista comparativa: con una estrategia distinta de la base también se mide el mismo viaje sin prioridad.
   const [baseResult, setBaseResult] = useState(null);
+  const [comparing, setComparing] = useState(false); // si el despacho en curso mide también la base
   const [error, setError] = useState(null);
 
   const startPicking = useCallback(() => {
@@ -103,6 +104,7 @@ export function useTrip({ mode, network, signals, frame }) {
     };
     const withCoords = (r) => ({ ...r, route_coords: r.route_coords?.length ? r.route_coords : routeCoords(network, r.route) });
     const compare = strategy !== 'base';
+    setComparing(compare);
     try {
       let r;
       let base = null;
@@ -128,6 +130,10 @@ export function useTrip({ mode, network, signals, frame }) {
       setResult(withCoords(r));
       setStatus('done');
     } catch (err) {
+      // Sin restos del viaje anterior: si la base se midió pero la estrategia falló, no queda una
+      // comparación vieja en pantalla junto al error.
+      setResult(null);
+      setBaseResult(null);
       setError(err.message || 'No se pudo medir el viaje.');
       setStatus('error');
     }
@@ -144,6 +150,7 @@ export function useTrip({ mode, network, signals, frame }) {
     status,
     result,
     baseResult,
+    comparing,
     error,
     startPicking,
     pickAt,
