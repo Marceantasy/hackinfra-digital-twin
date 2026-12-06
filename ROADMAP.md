@@ -221,6 +221,7 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [ ] La referencia de la demo (API y front) pasa a `base_rojo`: la ambulancia sin el algoritmo cruza en rojo en vez de esperar el verde → decisión 0029 (enmienda 0026/0023/0006), `api/main.py`, `app/src/data/` · 🔒 **Mario** (agente) · desde 11:20 · rama `mario/referencia-base-rojo`
 
 - [x] Corregir las cifras del pitch: la ganancia se mide en tiempo total de viaje (T_real), no solo en demora → `docs/cifras.md`, `docs/pitch-anticipada.html`, decisión 0028, `research/ganancia-por-pausa.csv` · ✅ **Mario** (agente) · PR #77
+- [ ] Calibrar el A* de la `anticipada`: probar (1) sin espera esperada de semáforo cuando hay prioridad y (2) margen mínimo para dejar la ruta corta; medir en tiempo total contra `base_rojo` → `sim/emergency.py`, `research/` · 🔒 **Mario** (agente) · desde 12:10 · rama `mario/calibrar-astar`
 
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
