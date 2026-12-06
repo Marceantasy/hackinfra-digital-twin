@@ -2,7 +2,9 @@
 
 Uso:  python research/scripts/ganancia_por_pausa.py [--pausas 4 8 15] [--demands 0.5 1.0 1.5] [--seeds 1 2 3]
 Escribe research/ganancia-por-pausa.csv: por pausa y demanda, demora media de `base_rojo` y de `anticipada_ruteo`
-(12 corridas por celda: semillas × 4 trayectos, mismo estado de tráfico) y la ganancia (negativa = mejora).
+(12 corridas por celda: semillas × 4 trayectos, mismo estado de tráfico) y la ganancia (negativa = mejora), en DOS medidas:
+- demora = T_real − T_libre de la PROPIA ruta (la `anticipada` elige rutas más largas, con más T_libre, así que su demora sale baja);
+- tiempo total de viaje (T_real), la medida que importa a quien espera la ambulancia. `peor_en` = viajes donde llega más tarde.
 La pausa (`emergency.STRATEGY_RED_RUN["base_rojo"]`) es un SUPUESTO sin fuente; `anticipada_ruteo` no depende de ella.
 """
 import argparse
@@ -33,9 +35,16 @@ def main() -> None:
             b = [r for r in rows if r["demand_mult"] == d and r["strategy"] == "anticipada_ruteo"]
             assert all(r["arrived"] for r in a + b), "alguna emergencia no llegó"
             ref, ant = mean(r["delay_s"] for r in a), mean(r["delay_s"] for r in b)
-            out.append({"pausa_s": pausa, "demanda": d, "n": len(a), "base_rojo_s": round(ref, 1),
-                        "anticipada_ruteo_s": round(ant, 1), "ganancia_s": round(ant - ref, 1),
-                        "ganancia_pct": round(100 * (ant - ref) / ref, 1)})
+            tref, tant = mean(r["t_real_s"] for r in a), mean(r["t_real_s"] for r in b)
+            key = lambda r: (r["seed"], r["trip"])
+            tr = {key(r): r["t_real_s"] for r in a}
+            peor = sum(r["t_real_s"] > tr[key(r)] + 1 for r in b)
+            out.append({"pausa_s": pausa, "demanda": d, "n": len(a),
+                        "base_rojo_demora_s": round(ref, 1), "anticipada_demora_s": round(ant, 1),
+                        "ganancia_demora_s": round(ant - ref, 1),
+                        "base_rojo_total_s": round(tref, 1), "anticipada_total_s": round(tant, 1),
+                        "ganancia_total_s": round(tant - tref, 1), "ganancia_total_pct": round(100 * (tant - tref) / tref, 1),
+                        "peor_en": peor})
             print(out[-1], flush=True)
     with open(args.csv, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]))
