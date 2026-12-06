@@ -13,7 +13,11 @@ export const COVERAGE_BASES = [
 
 export function useCoverage(mode) {
   const live = mode === 'live';
-  const [origin, setOrigin] = useState(null); // { id, label, lat, lon, vehicle_type }
+  // ?cobertura=carabineros|cia1|cia5 abre la capa ya activa (enlace preparado para la demo).
+  const [origin, setOrigin] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get('cobertura');
+    return COVERAGE_BASES.find((b) => b.id === id) || null;
+  }); // { id, label, lat, lon, vehicle_type }
   const [prio, setPrio] = useState(false); // qué tiempos pinta el mapa
   const [picking, setPicking] = useState(false);
   const [data, setData] = useState(null);
