@@ -71,7 +71,7 @@ export function stepFlow(flow, occById, dt) {
     edge.progress = (edge.progress + speed * dt) % edge.length;
     const count = Math.max(1, Math.min(14, Math.round(edge.length / 70 + (occ * edge.length) / 18)));
     const spacing = edge.length / count;
-    const tail = Math.min(spacing * 0.85, 6 + speed * 1.8); // estela proporcional a la velocidad
+    const tail = Math.min(spacing * 0.85, 10 + speed * 3); // estela proporcional a la velocidad (larga si fluye)
     const [r, g, b] = occColor(occ);
     for (let k = 0; k < count; k++) {
       const head = (edge.progress + k * spacing) % edge.length;
