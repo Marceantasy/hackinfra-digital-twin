@@ -215,6 +215,8 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 
 - [x] Ganancia de la `anticipada` según la pausa de cruce en rojo (4, 8 y 15 s) en `docs/cifras.md` y en la hoja del pitch · ✅ **Mario** (agente) · PR #74
 
+- [ ] Caso de congestión fuerte (150 %) como sección propia en la hoja del pitch, con las cuatro referencias y su costo · 🔒 **Mario** (agente) · desde 10:50 · rama `mario/pitch-congestion`
+
 ## Fase 7: Buffer y ensayo (12:00–13:00)
 - [ ] Congelar `main` y crear el tag `v1-demo`
 - [ ] Grabar el video de respaldo de la demo
