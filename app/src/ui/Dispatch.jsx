@@ -1,5 +1,5 @@
 import Segmented from './Segmented.jsx';
-import { STRATEGIES, VEHICLES } from '../data/useTrip.js';
+import { STRATEGIES } from '../data/useTrip.js';
 import { nodeLabel } from '../data/network.js';
 
 const HELP = {
@@ -24,17 +24,16 @@ function Stop({ letter, label, node, active }) {
 }
 
 export default function Dispatch({ trip, ready, offline }) {
-  const { vehicleType, strategy, origin, dest, picking, status } = trip;
+  // Sin selector de vehículo: ambulancia y bomberos se mueven igual en el motor, así que el despacho manual siempre
+  // es una ambulancia. Los escenarios con un clic pueden seguir usando bomberos (useTrip.launch).
+  const { strategy, origin, dest, picking, status } = trip;
   const loading = status === 'loading';
-  const vehicle = VEHICLES.find((v) => v.value === vehicleType)?.label.toLowerCase();
 
   return (
     <section className="block block--dispatch" aria-labelledby="dispatch-h">
       <h2 id="dispatch-h" className="label">
         Despacho de emergencia
       </h2>
-
-      <Segmented label="Tipo de vehículo" value={vehicleType} onChange={trip.setVehicleType} options={VEHICLES} wide />
 
       <div className="field">
         <span className="field__label">Estrategia</span>
@@ -73,7 +72,7 @@ export default function Dispatch({ trip, ready, offline }) {
         {origin && dest && !picking ? (
           <>
             <button type="button" className="btn btn--primary" onClick={trip.dispatch} disabled={loading}>
-              {loading ? 'Midiendo el viaje…' : `Despachar ${vehicle}`}
+              {loading ? 'Midiendo el viaje…' : 'Despachar emergencia'}
             </button>
             <button type="button" className="btn" onClick={trip.startPicking} disabled={loading}>
               Otro viaje
