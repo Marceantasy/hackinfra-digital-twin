@@ -152,6 +152,8 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 
 - [x] **E5. Retener los afluentes de los arcos llenos (hold and push)** · ✅ **Mario** (agente) · 05:24 · descartado, sin PR: no mejora a `anticipada_ruteo_spill` (±2 s) y sube la demora de la red hasta +0,4 %. Experimento reproducible en la rama `mario/hold-push` (`research/hold-push/README.md`).
 
+- [ ] **E5. Ruta con borde de color, sin tapar la congestión** · 🔒 **Mario** (agente) · desde 07:50 · rama `mario/ruta-borde`. La ruta de la emergencia se dibuja con una línea blanca que cubre el color de ocupación de la avenida; pasa a un borde de color a los lados (`app/src/map/MapView.jsx`). **Criterio:** con la avenida congestionada se ve el rojo de la calle bajo la ruta.
+
 ### D. Integración (todos, 08:00–08:30)
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
 - [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**. · 🔒 **Marcelo** · parte automática ✅ (21/21, PR #42, `docs/prueba-demo.md`); falta el checklist manual de Marcelo para cerrar los Hitos A, B y C
@@ -163,6 +165,9 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)* · ✅ **Marcelo** · 05:21 · PR #50
 - [x] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0025 (umbral) *(sugerido: Mario)* · ✅ **Marcelo** · 05:35 · PR #48
 - [x] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)* · ✅ **Marcelo** · 05:35 · PR #48
+- [ ] **G1. Botón "Limpiar simulación"** (front: cancela el caso, vacía viaje y flota y reinicia el motor) · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/baseline-trafico`
+- [ ] **G2. La referencia de la demo es la ruta con tráfico (`ruteo`, tipo Waze)** + decisión 0026 · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/baseline-trafico`
+- [ ] **G3. La emergencia con la prioridad pasa al frente de la fila de su acceso** (motor) + decisión 0027 · 🔒 **Mario** (agente) · desde 06:23 · rama `mario/ambulancia-adelanta`
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
