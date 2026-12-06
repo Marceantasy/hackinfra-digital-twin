@@ -19,6 +19,10 @@ Barrido en la red real (100 % de demanda, 3 semillas × 4 trayectos, mismo estad
 
 Dos tercios de la mejora medida contra la base estática vienen del ruteo, no de los semáforos.
 
+> **Actualización (G6):** tras G3 (la emergencia adelanta la fila, 0027) y G4 (prioridad por ETA, 0022), ruteo + prioridad
+> da **6,5 s** a 100 % (el 24,2 s de arriba es del motor anterior): el ruteo explica 56 % de la mejora contra la base
+> estática y la prioridad ~40 s. Cifras y fuente en `docs/cifras.md`.
+
 ## Opciones consideradas
 1. **Cambiar `base` en el motor para que use A*:** invalida todos los experimentos y tests ya medidos.
 2. **Dejar `base` y comparar la demo contra `ruteo`:** el motor y los experimentos no cambian; solo la referencia que muestran la API y el frontend.
@@ -30,7 +34,7 @@ comparativa, del turno SAMU y del contador de impacto (`api.main.BASELINE_STRATE
 navegador también rutea con tráfico en la referencia.
 
 ## Consecuencias
-- Los ahorros que muestra la demo bajan: el aporte medido de la prioridad sobre el ruteo es ~22 s (46,3 → 24,2 s), no ~73 s.
+- Los ahorros que muestra la demo bajan: el aporte medido de la prioridad sobre el ruteo es ~40 s (46,3 → 6,5 s con el motor actual, `docs/cifras.md`), no ~90 s.
   Es la cifra honesta para la ficha y el pitch.
 - El contador de impacto de la sesión (localStorage) mezcla ahorros medidos con la referencia anterior; se puede reiniciar.
 - Las tablas históricas (`research/`) siguen usando `base` y no se regeneran.
