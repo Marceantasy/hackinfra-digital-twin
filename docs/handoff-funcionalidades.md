@@ -9,7 +9,7 @@
 | **F1** | Isócronas de cobertura (4 y 8 min, con y sin prioridad) | "Con prioridad, la 2.ª Cía. llega a un X % más del barrio en 4 min" | `GET /coverage` | Capa + tarjeta | ~1,5 h | Mario (backend) + Marcelo (frontend) |
 | **F2** | Turno de llamadas SAMU | Pasa del "un viaje" al **sistema**: % de llamadas dentro de la meta | `/calls/*` | Panel | ~1,5–2 h | Mario (backend) + Conso (panel) |
 
-Reglas de siempre: claim en el `ROADMAP.md`, un worktree por tarea con `STATE.md`, PR + `critic` antes del merge y avisar si se toca el contrato 0006. **Con el contrato fijo de este documento, el frontend puede avanzar con datos falsos (mock) mientras el backend no esté listo.**
+Reglas de siempre: claim en el `ROADMAP.md`, un worktree por tarea con `STATE.md` y PR + `critic` antes del merge. **Los endpoints nuevos (`GET /coverage`, `/calls/*`) amplían la API del contrato 0006: quien los implemente los registra en `decisions/0006-stack-y-contrato.md`** (como se hizo con los campos extra de `/trip`) y avisa a los tres; si no, el critic bloqueará la PR. **Con el contrato fijo de este documento, el frontend puede avanzar con datos falsos (mock) mientras el backend no esté listo.**
 
 ---
 
@@ -84,8 +84,8 @@ Reglas de siempre: claim en el `ROADMAP.md`, un worktree por tarea con `STATE.md
 ### Cómo hacerlo (backend, en `SimManager`)
 - Las horas de llamada se generan con un `random.Random(seed)` **propio**. No se usa `sim.rng`, para no alterar el tráfico de fondo ni la reproducibilidad.
 - En `_step`, cuando `sim.t` alcanza la próxima llamada, se encola un `asyncio.create_task` que reutiliza **el mismo camino que `POST /trip`** (`mgr.trip`, con su candado y su `busy`). Se mide la estrategia (inyectada) y la base (`inject=False`) para el contrafactual.
-- `POST /sim/start` (el slider) detiene el turno y limpia las estadísticas, porque la simulación cambió.
-- **Cuidado:** cada despacho detiene el reloj ~0,3 s (`busy`). Con 12 llamadas/h a 20× es una cada ~15 s de reloj, así que está bien; limitar `rate_per_h` a 30.
+- `POST /sim/start` (el slider) detiene el turno y limpia las estadísticas, porque la simulación cambió. **La limpieza va en el handler del endpoint `/sim/start`, no dentro de `SimManager.start()`**: `start()` también se llama al reiniciar el ciclo punta + valle cada 2 h (`_step`), y el turno se cortaría solo.
+- **Cuidado:** cada despacho detiene el reloj mientras se calcula (`busy`): 0,23–0,47 s medidos en `docs/prueba-demo.md`. Con 12 llamadas/h a 20× es una cada ~15 s de reloj, así que está bien; limitar `rate_per_h` a 30.
 
 **Criterios de aceptación (tests):**
 - con la misma `seed` se obtienen las mismas llamadas;
