@@ -23,6 +23,11 @@ Estrategias:
   prioridad semafórica + la regla de verde anticipado de `sim/agent.py` (`Controller` con `follow_recommendation`).
 - `agente_ruteo`: igual, pero decide Velum Labs sobre esa recomendación (empata con la regla, no la supera). Sin
   `VELUM_API_KEY`, o ante un error de la API, se aplica la regla.
+- `ruteo_replan`, `ruteo_prioridad_replan`, `adaptativo_ruteo`, `adaptativo_ruteo_replan` (E4): como sus
+  nombres, y con `replan` la ruta A* se recalcula al llegar a cada línea de detención y cada `REPLAN_S` mientras
+  espera en la fila; se cambia solo si la ruta nueva ahorra al menos `REPLAN_MIN_S` y `REPLAN_GAIN` del costo.
+- `adaptativo_ruteo_spill` (E4): `adaptativo_ruteo` + verde propagado: si un arco de la ruta por delante está lleno, se
+  fuerza el verde al final de ese arco para que se vacíe (la fila no avanza aunque haya verde si no hay espacio aguas abajo).
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
@@ -41,16 +46,25 @@ VEHICLE_TYPES: dict[str, dict] = {
     "bomberos": {"units": 2},
 }
 STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
-                    "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo")
-SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo")  # eligen la ruta con A* y colas
-PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo",
-            "anticipada_ruteo", "agente_ruteo")  # reciben verde en los semáforos
+                    "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
+                    "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill")
+SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
+               "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill")  # eligen la ruta con A* y colas
+REPLAN = ("ruteo_replan", "ruteo_prioridad_replan", "adaptativo_ruteo_replan")  # además la recalculan en el camino
+PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo", "anticipada_ruteo",
+            "agente_ruteo", "ruteo_prioridad_replan", "adaptativo_ruteo", "adaptativo_ruteo_replan",
+            "adaptativo_ruteo_spill")  # reciben verde en los semáforos
 CONTROLLED = ("anticipada_ruteo", "agente_ruteo")  # además de la prioridad, un `Controller` adelanta verdes
 CONTROL_STEP_S = 5.0  # (implementación, no del modelo) cada cuánto se llama al controlador (él decide cada INTERVAL_S = 10 s)
+REPLAN_GAIN = 0.15  # SUPUESTO (E4): la ruta nueva debe ahorrar al menos esta fracción del costo restante...
+REPLAN_MIN_S = 20.0  # SUPUESTO (E4): ...y al menos esto (s), para no oscilar entre rutas parecidas
+LEAD_S = 0.0  # SUPUESTO (E4): aviso antes de la salida (s) para el verde anticipado; 0 = sin aviso (comportamiento previo)
 FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
 STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
-STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S}
+STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S, "adaptativo_ruteo": ADAPT_MARGIN_S,
+                  "adaptativo_ruteo_replan": ADAPT_MARGIN_S, "adaptativo_ruteo_spill": ADAPT_MARGIN_S}
+SPILL = ("adaptativo_ruteo_spill",)  # además propagan el verde al final de los arcos llenos de la ruta
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -116,11 +130,14 @@ def dynamic_cost(sim: Simulation, eid: str) -> float:
     return e.free_time_s + len(e.queue) * e.headway_s + _expected_signal_wait(sim, eid)
 
 
-def astar_route(sim: Simulation, net: Network, origin: str, dest: str) -> list[str] | None:
-    """A* con el estado actual de las colas. Heurística: distancia en línea recta / velocidad máxima de la red."""
+def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: frozenset = frozenset()) -> list[str] | None:
+    """A* con el estado actual de las colas. Heurística: distancia en línea recta / velocidad máxima de la red.
+    `exclude`: arcos que no se pueden usar (p. ej. el contrasentido al replanificar)."""
     vmax = max(e.maxspeed_kmh for e in net.edges.values()) / 3.6
     g = nx.DiGraph()
     for e in net.edges.values():
+        if e.id in exclude:
+            continue
         w = dynamic_cost(sim, e.id)
         if not g.has_edge(e.u, e.v) or g[e.u][e.v]["w"] > w:
             g.add_edge(e.u, e.v, w=w, id=e.id)
@@ -135,6 +152,24 @@ def astar_route(sim: Simulation, net: Network, origin: str, dest: str) -> list[s
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return None
     return [g[a][b]["id"] for a, b in zip(nodes, nodes[1:])] or None
+
+
+def make_replanner(net: Network):
+    """Función de replanificación para el motor (E4): desde el final del arco actual hasta el destino, con las colas de
+    ahora. Devuelve la cola nueva de la ruta solo si ahorra `REPLAN_MIN_S` y `REPLAN_GAIN` del costo de la actual."""
+    def replan(sim: Simulation, veh) -> list[str] | None:
+        if veh.idx >= len(veh.route) - 1:
+            return None
+        cur = sim.edges[veh.route[veh.idx]]
+        old = veh.route[veh.idx + 1:]
+        back = frozenset(e.id for e in net.edges.values() if e.u == cur.v and e.v == cur.u)  # sin media vuelta
+        new = astar_route(sim, net, cur.v, sim.edges[veh.route[-1]].v, exclude=back)
+        if not new or new == old:
+            return None
+        c_old = sum(dynamic_cost(sim, e) for e in old)
+        c_new = sum(dynamic_cost(sim, e) for e in new)
+        return new if c_old - c_new >= max(REPLAN_MIN_S, REPLAN_GAIN * c_old) else None
+    return replan
 
 
 def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
@@ -167,16 +202,23 @@ background_stats = _background_stats  # API pública (la usa sim/metrics.py); mi
 
 def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str,
                    dose: tuple | None = None, flush: tuple[int, float] | None = None,
-                   adapt: float | None = None) -> None:
+                   adapt: float | None = None, net: Network | None = None, lead_s: float | None = None) -> None:
     """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
     flush = flush if flush is not None else STRATEGY_FLUSH.get(strategy)
     adapt = adapt if adapt is not None else STRATEGY_ADAPT.get(strategy)
-    sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
-                    priority=strategy in PRIORITY, dose=dose, flush=flush, adapt=adapt)
+    lead = LEAD_S if lead_s is None else lead_s
+    replan = make_replanner(net) if strategy in REPLAN else None
+    if strategy in REPLAN and net is None:
+        raise ValueError(f"La estrategia '{strategy}' necesita la red (net) para replanificar")
+    # la salida es lead_s después del aviso, igual en todas las estrategias (misma comparación)
+    sim.add_vehicle(route, t=sim.t + lead, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
+                    priority=strategy in PRIORITY, dose=dose, flush=flush, adapt=adapt, replan=replan, lead_s=lead,
+                    spill=strategy in SPILL)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
-             strategy: str = "base", vid: str | None = None, live_controllers: dict | None = None) -> dict:
+             strategy: str = "base", vid: str | None = None, live_controllers: dict | None = None,
+             lead_s: float | None = None) -> dict:
     """Mide un viaje de emergencia sobre una copia de `sim`. La demanda de fondo ya debe estar agendada."""
     if vehicle_type not in VEHICLE_TYPES:
         raise TripError(f"Tipo de vehículo desconocido: {vehicle_type}")
@@ -188,7 +230,7 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
 
     sc = sim.copy()
     sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
-    inject_vehicle(sc, route, vehicle_type, strategy, vid)
+    inject_vehicle(sc, route, vehicle_type, strategy, vid, net=net, lead_s=lead_s)
     # los controladores de las emergencias ya en vivo siguen actuando en la copia (se copian con su estado)
     ctls = copy.deepcopy(live_controllers) if live_controllers else {}
     ctl, note = make_controller(strategy, t0)
@@ -209,7 +251,8 @@ def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, o
     return {
         "strategy": strategy, "vehicle_type": vehicle_type, "vehicle_id": vid,
         "t_free_s": m["t_free_s"], "t_real_s": m["t_real_s"], "delay_s": m["delay_s"], "stops": m["stops"],
-        "waits": m["waits"], "slowest_edge": slow[0], "route": route,
+        "waits": m["waits"], "slowest_edge": slow[0], "route": route, "replans": veh.n_replans,
+        "route_taken": list(veh.route),
         "route_coords": [list(c) for eid in route for c in net.geometry[eid]],
         "t_start": round(t0, 1), "background": background, "preempted_signals": preempted,
         **({"controller": _controller_info(ctl, note)} if ctl else {}),
