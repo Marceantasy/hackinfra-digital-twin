@@ -30,6 +30,11 @@ En **Windows** (sin `make`): `powershell -ExecutionPolicy Bypass -File scripts\d
 - La API queda en http://localhost:8000 (`/docs` tiene la documentación interactiva) y el frontend en http://localhost:5173.
 - El frontend se lanza con `npm run dev` dentro de `app/` y recibe `VITE_API_URL` y `VITE_WS_URL`. Si `app/package.json` todavía no existe, solo se levanta la API.
 - Ctrl+C cierra todo. Requisitos: Python 3.11+ y, para el frontend, Node 20+.
+- **Agente (Velum Labs):** la caché de sus decisiones (`outputs/agent_cache/`, no se sube a git) se llena sola, pero el primer
+  viaje de cada situación tarda 10–20 s. Para dejarla lista antes de la demo, con la API arriba **y la misma red que usarás**
+  (`make api` o `DATA_DIR=data/demo`) y `VELUM_API_KEY` en `.env`: `python scripts/precalentar_agente.py --repetir 2`. Reinicia y pausa
+  la simulación y mide los viajes de los escenarios de un clic; la 2.ª corrida sale de la caché (0,3 s). Solo vale si el estado de
+  tráfico al despachar es el mismo (tras reiniciar y pausar); si no, el agente en vivo sigue la regla.
 
 ## Correr
 ```bash
