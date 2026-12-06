@@ -61,5 +61,17 @@ export function useShift(mode) {
     [stats],
   );
 
-  return { live, stats, error, start, stop, impactExtra };
+  // Para el mapa: el hospital y el lugar de cada llamada que todavía no termina (dest viene como [lat, lon]).
+  const marks = useMemo(() => {
+    if (!stats?.hospital) return null;
+    const active = (stats.recent || []).filter((r) => ['ida', 'en_lugar', 'vuelta'].includes(r.phase));
+    if (!stats.running && !active.length) return null;
+    const [hlat, hlon] = stats.hospital.pos;
+    return {
+      hospital: { position: [hlon, hlat], label: stats.hospital.label },
+      calls: active.map((r) => ({ n: r.n, position: [r.dest[1], r.dest[0]], phase: r.phase })),
+    };
+  }, [stats]);
+
+  return { live, stats, error, start, stop, impactExtra, marks };
 }
