@@ -1,6 +1,6 @@
 # STATE: mario/eta-congestion
 
-- **Actualizado:** 05:35 (dom 6 dic)
+- **Actualizado:** 06:10 (dom 6 dic)
 - **Persona:** Mario (con agente)
 - **Tarea (ROADMAP):** Fase 4b · E2 (ETA con congestión y techo por progreso)
 - **Estado:** en curso
@@ -22,3 +22,5 @@
 
 ## Bloqueos y avisos
 - Depende de que se mergee la PR #40 (E1). Marcelo toca `sim/engine.py` solo si retoma A1 en el motor.
+
+- Paso 2 hecho (verde por progreso, `ADAPT_PROGRESS=False`): sin ganancia clara, documentado en 0020. Falta: abrir PR + critic cuando Mario lo pida. Avance reducido en atascos lo hace Marcelo en el motor (el paso 1 se retiró del motor para no chocar).

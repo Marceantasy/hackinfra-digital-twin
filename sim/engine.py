@@ -61,9 +61,10 @@ ADAPT_LATE_S = 30.0  # SUPUESTO (B2): el verde forzado se mantiene hasta la ETA 
 ADAPT_ON_ARRIVAL = True  # B2: si llega a la línea sin verde forzado (llegó antes de lo previsto), pide prioridad al llegar
 ADAPT_UNCERT = 0.05  # SUPUESTO (E1): margen extra por cada segundo que falta para llegar (la ETA lejana es más incierta)
 ADAPT_REARM = True  # E1: el verde anticipado se recalcula al entrar a cada cuadra y al llegar a la línea
-ETA_SET_MODE = "libre"  # E2: ETA para decidir CUÁNDO forzar el verde: "libre" | "sat" (fila a saturación) | "med" (tasa medida)
-ETA_HOLD_MODE = "libre"  # E2: ETA para decidir CUÁNTO sostenerlo y ordenar emergencias: ídem
-SVC_ALPHA = 0.2  # SUPUESTO: peso de la última salida en el promedio móvil de la tasa de salida de un arco
+ADAPT_PROGRESS = False  # E2: el verde forzado se sostiene mientras la emergencia avance y se suelta si se estanca (probado: sin ganancia clara)
+ADAPT_CHECK_S = 10.0  # SUPUESTO: cada cuánto se revisa si la emergencia avanza
+ADAPT_STALL_S = 30.0  # SUPUESTO: sin avanzar durante esto ⇒ se suelta el verde (spillback real, no una fila que anda lento)
+ADAPT_CAP_S = 300.0  # SUPUESTO: tope absoluto de un verde forzado, para no dejar a las transversales sin servicio
 ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
@@ -85,9 +86,6 @@ class Edge:
     next_free_t: float = 0.0  # próximo instante en que la cabeza puede descargar (headway)
     waiters: set = field(default_factory=set)  # arcos aguas arriba bloqueados por spillback
     origin_queue: deque = field(default_factory=deque)  # vehículos esperando entrar a la red por este arco
-    svc_s: float = 0.0  # tiempo medio entre salidas con fila (promedio móvil, incluye rojos y spillback); 0 = sin datos
-    last_dep_t: float = -1.0  # instante de la última salida
-    last_dep_backlog: bool = False  # tras esa salida aún quedaba fila (la siguiente salida mide la tasa, no una espera vacía)
 
     def __post_init__(self) -> None:
         if not self.storage:
@@ -252,6 +250,8 @@ class Simulation:
         # antes de lo real (la emergencia llega tarde). 0 en operación; sirve para medir la tolerancia (Fase 4b, B2)
         self.eta_error_s = 0.0
         self.eta_error_rel = 0.0  # ídem, proporcional al tiempo que falta: ETA estimada = real + rel × (real − ahora)
+        # E2: (vehículo, cruce) -> (posición vista en la última revisión, instante en que avanzó por última vez)
+        self._adapt_prog: dict[tuple[str, int], tuple[tuple, float]] = {}
         # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
         self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
         self._dose_waiters: dict[Movement, set[str]] = {}
@@ -485,11 +485,6 @@ class Simulation:
         edge.count -= veh.units
         veh.edge_log.append((eid, veh.t_edge_enter, self.t))
         edge.next_free_t = self.t + edge.headway_s
-        if edge.last_dep_backlog and edge.last_dep_t >= 0:  # salida con fila continua: mide la tasa real del arco
-            gap = (self.t - edge.last_dep_t) / veh.units
-            edge.svc_s = gap if edge.svc_s == 0 else SVC_ALPHA * gap + (1 - SVC_ALPHA) * edge.svc_s
-        edge.last_dep_t = self.t
-        edge.last_dep_backlog = bool(edge.queue)
         wait = self.t - veh.t_stopline
         if wait > 0.5:
             veh.stops += 1
@@ -519,7 +514,7 @@ class Simulation:
     # ---------- varias emergencias en un cruce (decisión 0022) ----------
     def _eta_to(self, veh: Vehicle, j: int) -> float:
         """Llegada (cota inferior) de `veh` a la línea de detención del arco `j` de su ruta."""
-        return self._adapt_eta(veh, j, ETA_HOLD_MODE)
+        return self._adapt_eta(veh, j)
 
     def _prio_pos(self, veh: Vehicle, eid: str) -> int | None:
         """Índice (≥ idx) del arco `eid` en la ruta de `veh`, o None si ya lo cruzó."""
@@ -531,9 +526,12 @@ class Simulation:
     def _grant_priority(self, node: str, veh: Vehicle, j: int, start: float) -> None:
         edge = self.edges[veh.route[j]]
         self.preempt[node] = (edge.id, start, veh.id)
-        if veh.adapt is not None:
+        if veh.adapt is not None and ADAPT_PROGRESS:
+            self._adapt_prog[(veh.id, j)] = (self._adapt_pos(veh), self.t)
+            self._push(start + ADAPT_CHECK_S, "adapt_expire", (veh.id, j, start))  # revisión de progreso
+        elif veh.adapt is not None:
             # dura ADAPT_MAX_S, o hasta ETA + ADAPT_LATE_S si es más (llega tarde pero sigue en camino)
-            until = max(start + ADAPT_MAX_S, self._adapt_eta(veh, j, ETA_HOLD_MODE) + ADAPT_LATE_S)
+            until = max(start + ADAPT_MAX_S, self._adapt_eta(veh, j) + ADAPT_LATE_S)
             self._push(until, "adapt_expire", (veh.id, j, start))
         if edge.queue:  # la fila delante de la emergencia también avanza
             self._push(max(start, edge.next_free_t), "try", (edge.id,))
@@ -625,30 +623,12 @@ class Simulation:
             self._push(self.t, "try", (w,))
 
     # ---------- vaciado adaptativo ----------
-    def _edge_service(self, edge: Edge, mode: str) -> tuple[float, float]:
-        """(tiempo por vehículo, espera ya acumulada) con que sale la fila de `edge`. "sat": a saturación, que es lo que
-        pasa si el semáforo da verde a la emergencia; "med": la tasa medida (incluye rojos y spillback), o sea lo
-        que pasa SIN intervenir; si la fila lleva sin avanzar más que lo normal, esa espera se suma."""
-        if mode == "sat":
-            return edge.headway_s, 0.0
-        svc = max(edge.svc_s or edge.headway_s, edge.headway_s)
-        stall = max(0.0, self.t - edge.last_dep_t - svc) if edge.queue and edge.last_dep_t >= 0 else 0.0
-        return svc, stall
-
-    def _adapt_eta(self, veh: Vehicle, j: int, mode: str = "libre") -> float:
-        """Llegada de `veh` a la línea de detención del arco `j`. "libre": velocidad libre (cota inferior). "sat"/"med":
-        se suma lo que tarda en salir la fila de cada arco intermedio (modelo fluido: los que ya están en el arco
-        salen desde ahora a la tasa elegida y la emergencia sale después del último de ellos)."""
+    def _adapt_eta(self, veh: Vehicle, j: int) -> float:
+        """Cota inferior de la llegada de `veh` a la línea de detención del arco `j` (a velocidad libre)."""
         cur = self.edges[veh.route[veh.idx]]
         eta = self.t if veh.queued else max(self.t, veh.t_edge_enter + cur.free_time_s)
-        if mode == "libre":
-            for m in range(veh.idx + 1, j + 1):
-                eta += self.edges[veh.route[m]].free_time_s
-            return eta
-        for m in range(veh.idx, j):
-            svc, stall = self._edge_service(self.edges[veh.route[m]], mode)
-            eta = max(eta, self.t + self._adapt_ahead(veh, m) * svc + stall)  # sale tras los que tiene delante
-            eta += self.edges[veh.route[m + 1]].free_time_s
+        for m in range(veh.idx + 1, j + 1):
+            eta += self.edges[veh.route[m]].free_time_s
         return eta
 
     def _adapt_ahead(self, veh: Vehicle, j: int) -> int:
@@ -665,7 +645,7 @@ class Simulation:
     def _adapt_set_time(self, veh: Vehicle, j: int) -> float:
         edge = self.edges[veh.route[j]]
         drain = self._adapt_ahead(veh, j) * edge.headway_s  # lo que tarda en salir la fila de delante
-        eta = self._adapt_eta(veh, j, ETA_SET_MODE)
+        eta = self._adapt_eta(veh, j)
         remaining = max(0.0, eta - self.t)
         est = eta + self.eta_error_s + self.eta_error_rel * remaining
         margin = (veh.adapt or 0.0) + ADAPT_UNCERT * remaining  # más margen mientras más lejos esté el cruce
@@ -697,7 +677,7 @@ class Simulation:
         mov = (edge.id, veh.route[j + 1])
         if sig.allows(mov, self.t):
             window = sig.green_window(mov, self.t)
-            eta = self._adapt_eta(veh, j, ETA_SET_MODE)
+            eta = self._adapt_eta(veh, j)
             if window and window[1] >= eta + 1.0:  # el verde natural alcanza: no se corta a nadie
                 self._push(max(self.t + 0.5, window[1] - 2.0), "adapt", (vid, j, gen))
                 return
@@ -709,12 +689,31 @@ class Simulation:
             return
         self._grant_priority(node, veh, j, start)
 
+    def _adapt_pos(self, veh: Vehicle) -> tuple:
+        """Posición de `veh` para saber si avanza: cuadra de la ruta y, si está en fila, cuántos tiene delante.
+        Si va por la cuadra (aún no llegó a la línea) cuenta como avance continuo."""
+        if not veh.queued:
+            return (veh.idx, "mueve", self.t if not veh.at_origin else -1.0)
+        return (veh.idx, "fila", self._adapt_ahead(veh, veh.idx))
+
     def _on_adapt_expire(self, vid: str, j: int, start: float) -> None:
         veh = self.vehicles.get(vid)
         node = self.edges[veh.route[j]].v if veh is not None else None
         cur = self.preempt.get(node, (None, None, None))
         if veh is None or veh.t_end is not None or veh.idx > j or cur[2] != vid or cur[1] != start:
+            if veh is not None and cur[2] != vid:
+                self._adapt_prog.pop((vid, j), None)
             return  # ya cruzó, lo tiene otra emergencia, o es el vencimiento de una concesión anterior
+        if ADAPT_PROGRESS:
+            pos, t_prog = self._adapt_prog.get((vid, j), (None, self.t))
+            now = self._adapt_pos(veh)
+            if now != pos:
+                t_prog = self.t
+                self._adapt_prog[(vid, j)] = (now, t_prog)
+            if self.t - t_prog < ADAPT_STALL_S and self.t - start < ADAPT_CAP_S:  # avanza (o hace poco): se sostiene
+                self._push(self.t + ADAPT_CHECK_S, "adapt_expire", (vid, j, start))
+                return
+            self._adapt_prog.pop((vid, j), None)
         self._release_preempt(node)
         self._push(self.t + ADAPT_COOLDOWN_S, "adapt", (vid, j, veh.adapt_gen))
 
