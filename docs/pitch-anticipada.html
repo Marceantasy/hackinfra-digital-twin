@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verde anticipado: resultados para el pitch</title>
+<style>
+  :root { --ink:#16202a; --mute:#5b6773; --line:#d9dee3; --bg:#f6f7f9; --card:#fff; --base:#9aa5b1; --ant:#0b7a5a; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-size:28px; line-height:1.2; margin:0 0 6px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:34px 0 12px; }
+  .lead { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--mute); margin:0; font-size:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:20px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:34px; line-height:1.1; color:var(--ant); font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:14px; color:var(--mute); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .row { display:grid; grid-template-columns:150px 1fr; gap:6px 14px; align-items:center; margin:7px 0; font-size:14px; }
+  .row .t { color:var(--mute); }
+  .bars { display:flex; flex-direction:column; gap:3px; }
+  .bar { height:16px; border-radius:3px; min-width:2px; position:relative; }
+  .bar i { position:absolute; left:calc(100% + 6px); top:-1px; font-style:normal; font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .b { background:var(--base); } .a { background:var(--ant); }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--mute); margin-bottom:6px; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  .legend .b::before { background:var(--base); } .legend .a::before { background:var(--ant); }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  td.n, th.n { text-align:right; }
+  ul { margin:6px 0; padding-left:20px; } li { margin:4px 0; }
+  .qa dt { font-weight:600; margin-top:12px; } .qa dd { margin:2px 0 0; color:#2b3742; }
+  .warn { border-left:4px solid var(--warn); background:#fff8ec; padding:10px 14px; border-radius:6px; font-size:14px; margin:10px 0; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; background:#e7f3ee; color:var(--ant); margin-left:6px; }
+  code { background:#eef0f3; padding:1px 5px; border-radius:4px; font-size:13px; }
+  @media print { body { background:#fff; } main { padding:0; } .card,.kpi { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Verde anticipado para emergencias</h1>
+  <p class="lead">El semáforo da el verde <b>antes</b> de que llegue la ambulancia, justo a tiempo para que la fila ya se haya ido. No se queda atrapada y no se traslada el taco.</p>
+  <p class="sub">Simulador propio sobre la red real de Irarrázaval (OSM, 70 semáforos) · mismo tráfico para cada estrategia · medido el dom 6 dic 2026</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>−69 %</b><span>demora con fila en la ruta (23,1 s → 7,1 s)</span></div>
+    <div class="kpi"><b>−85 a −90 %</b><span>cuando la ambulancia queda atrapada (demanda 150 %): 79–270 s → 12–38 s</span></div>
+    <div class="kpi"><b>0 s</b><span>de diferencia sin fila: no empeora cuando no hace falta (6,5 s = 6,5 s)</span></div>
+    <div class="kpi"><b>−18 % a +9 %</b><span>cola máxima de las calles transversales: el taco no se traslada</span></div>
+  </div>
+
+  <h2>Cómo funciona, en 20 segundos</h2>
+  <div class="card">
+    <ul>
+      <li>Cada 10 s simulados mira los próximos 6 semáforos de la ruta y las calles de salida llenas.</li>
+      <li><b>Fila en la ruta:</b> pide verde cuando la ambulancia llega antes de que la fila termine de salir (con 15 s de holgura). Ni muy temprano, que detiene a las transversales, ni tarde.</li>
+      <li><b>Salida llena:</b> si la calle a la que quiere entrar la fila está casi llena (80 % o más), la vacía primero.</li>
+      <li>Límites de seguridad en el código: 90 s máximo por verde, 60 s de descanso, nunca toca el cruce donde ya va la ambulancia.</li>
+    </ul>
+  </div>
+
+  <h2>Demora de la emergencia (segundos, menos es mejor)</h2>
+  <div class="card">
+    <div class="legend"><span class="b">Prioridad semafórica sola (ruta fija)</span><span class="a">Con verde anticipado</span></div>
+
+    <div class="row"><div class="t">Sin fila<br>(control)</div><div class="bars">
+      <div class="bar b" style="width:1.9%"><i>6,5</i></div><div class="bar a" style="width:1.9%"><i>6,5</i></div></div></div>
+
+    <div class="row"><div class="t">Fila en la ruta<br>(demanda 125 %)</div><div class="bars">
+      <div class="bar b" style="width:6.9%"><i>23,1</i></div><div class="bar a" style="width:2.1%"><i>7,1</i></div></div></div>
+
+    <div class="row"><div class="t">Atrapada, sem. 4<br>(demanda 150 %)</div><div class="bars">
+      <div class="bar b" style="width:80%"><i>269,9</i></div><div class="bar a" style="width:11.1%"><i>37,6</i></div></div></div>
+
+    <div class="row"><div class="t">Atrapada, sem. 5</div><div class="bars">
+      <div class="bar b" style="width:61.8%"><i>208,1</i></div><div class="bar a" style="width:6.1%"><i>20,5</i></div></div></div>
+
+    <div class="row"><div class="t">Atrapada, sem. 6</div><div class="bars">
+      <div class="bar b" style="width:23.5%"><i>79,0</i></div><div class="bar a" style="width:3.6%"><i>12,1</i></div></div></div>
+  </div>
+
+  <h2>Detalle</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Caso</th><th>Escenario</th><th class="n">Solo prioridad</th><th class="n">Anticipada</th><th class="n">Cola transversal máx.</th></tr></thead>
+      <tbody>
+        <tr><td>Control, sin fila</td><td>punta observada · sem. 4–6</td><td class="n">6,5 s</td><td class="n">6,5 s</td><td class="n">igual</td></tr>
+        <tr><td>Fila en la ruta</td><td>demanda 125 % · sem. 4–6</td><td class="n">23,1 s</td><td class="n">7,1 s</td><td class="n">−18 % a +6 %</td></tr>
+        <tr><td>Atrapada</td><td>demanda 150 % · sem. 4</td><td class="n">269,9 s</td><td class="n">37,6 s</td><td class="n">129 → 109</td></tr>
+        <tr><td>Atrapada</td><td>demanda 150 % · sem. 5</td><td class="n">208,1 s</td><td class="n">20,5 s</td><td class="n">124 → 113</td></tr>
+        <tr><td>Atrapada</td><td>demanda 150 % · sem. 6</td><td class="n">79,0 s</td><td class="n">12,1 s</td><td class="n">136 → 126</td></tr>
+        <tr><td>Vaciado de salidas<span class="tag">suma</span></td><td>demanda 150 % · sem. 6 · P→O</td><td class="n">35,1 s</td><td class="n">24,6 s</td><td class="n">47 → 51</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:10px">En el vaciado de salidas, solo el verde de la ruta daba 32,7 s: vaciar las calles llenas aporta los 8 s restantes. Costo en el tráfico de fondo: atraso total entre −8 % y +3 %.</p>
+  </div>
+
+  <h2>En vivo: tres botones</h2>
+  <div class="card">
+    <p style="margin-top:0">En el riel, sección <b>Casos borde · un clic</b>. Cada botón reinicia la simulación con su demanda y despacha la ambulancia comparando contra la ruta de un GPS con tráfico y sin prioridad.</p>
+    <table>
+      <thead><tr><th>Botón</th><th class="n">Demanda</th><th class="n">Sin prioridad</th><th class="n">Anticipada</th></tr></thead>
+      <tbody>
+        <tr><td>Anticipada · sin fila (control)</td><td class="n">55 %</td><td class="n">4 s</td><td class="n">4 s</td></tr>
+        <tr><td>Anticipada · filas en la ruta</td><td class="n">100 %</td><td class="n">238 s</td><td class="n">2 s</td></tr>
+        <tr><td>Anticipada · ambulancia atrapada</td><td class="n">150 %</td><td class="n">135 s</td><td class="n">5 s</td></tr>
+      </tbody>
+    </table>
+    <p class="sub" style="margin-top:10px">Medido en vivo con la semilla 42; los segundos pueden variar un poco según el instante del despacho. Estos botones llegan con la PR #70.</p>
+  </div>
+
+  <h2>Preguntas difíciles</h2>
+  <dl class="qa card">
+    <dt>¿No le quitan el verde al resto?</dt>
+    <dd>Sí: mientras dura un verde forzado, los demás accesos del cruce quedan en rojo. Pero dura lo justo (máx. 90 s) y la cola máxima de las transversales varió entre −18 % y +9 %. Es un promedio de 900 s; no medimos la espera máxima de una calle puntual.</dd>
+    <dt>¿Por qué no hay solo una ola verde?</dt>
+    <dd>Porque la fila no se mueve con verde si la calle de adelante está llena. Por eso la regla también vacía las calles de salida llenas, que es lo que una ola verde no hace.</dd>
+    <dt>¿Qué pasa si se equivoca el cálculo?</dt>
+    <dd>La ETA ignora las filas que la ambulancia aún va a encontrar y el verde se suelta cuando la fila se vacía, aunque la ambulancia esté lejos. En el peor caso vuelve a la prioridad normal: nunca queda peor que ella en estos casos.</dd>
+    <dt>¿Y el agente con IA?</dt>
+    <dd>Decide sobre la misma recomendación de la regla y, en las pruebas, empató con ella y en un caso llegó peor. No afirmamos que la supere; esas pruebas son previas a la decisión 0027 y hay que repetirlas.</dd>
+    <dt>¿Se puede reproducir?</dt>
+    <dd>Sí: <code>python -m sim.anticipada_casos</code> (≈ 11 s) y <code>pytest tests/test_anticipada_casos.py</code>. Mismo tráfico para cada estrategia.</dd>
+  </dl>
+
+  <h2>Lo que hay que decir con honestidad</h2>
+  <div class="warn"><b>Son 3 semillas por caso</b>, no una muestra estadística. Los trayectos de la avenida dan la misma demora en las tres porque la fila que los afecta aparece igual.</div>
+  <div class="warn"><b>El caso de vaciado de salidas se eligió después de mirar el barrido completo</b>: en 2 de 24 casos el vaciado suma; en el resto no cambia nada. No es una ventaja general.</div>
+  <div class="warn"><b>Las cifras de los botones comparan contra un GPS sin prioridad</b>, así que mezclan el efecto de la prioridad con el del verde anticipado. El aporte aislado del verde anticipado es el de la tabla de arriba (misma ruta, prioridad contra anticipada).</div>
+  <div class="warn"><b>Los parámetros no se calibraron con datos de campo</b> (todos son <code>SUPUESTO</code>): 10 s de decisión, 15 s de holgura, 80 % de ocupación, 90 s por verde, 2 s por auto.</div>
+  <div class="warn"><b>No usar las cifras viejas</b> de <code>research/agente-algoritmos.csv</code> (1217 s de la prioridad sola): son anteriores a que la ambulancia adelante a la fila de su acceso (decisión 0027).</div>
+</main>
+</body>
+</html>
