@@ -7,8 +7,8 @@
 - Datos: `DATA_DIR` (variable de entorno). Por defecto usa `data/` si existe `data/network.geojson`;
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
-  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad`, `ruteo` y
-  `ruteo_prioridad`, `prioridad_vaciado` y `vaciado_adaptativo` (`ola_verde` → 501).
+  a la simulación en vivo para verlo en el stream (`special`). Estrategias `base` (referencia),
+  `anticipada_ruteo` y `agente_ruteo` (decisión 0023); cualquier otra → 422.
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from sim.coverage import THRESHOLDS_S, compute_coverage, edge_costs
 from sim.demand import load_demand, load_profile, schedule_background
-from sim.emergency import MAX_TRIP_S, TripError, inject_vehicle, run_trip
+from sim.emergency import MAX_TRIP_S, TripError, advance, inject_vehicle, make_controller, run_trip
 from sim.frames import SmoothFrames
 from sim.scenario import build_scenario, summary
 
@@ -46,8 +46,9 @@ LIVE_RESET_MAX_WAIT_S = 1800.0  # si hay una emergencia en camino, el reinicio l
 # La red se precalienta al iniciar (y al mover el slider): sin esto parte vacía y tarda ~30 min simulados en cargarse.
 WARMUP_S = 1800.0  # 30 min: con 150 % la saturación ya se ve al abrir; quedan 30 min de punta antes del valle
 
-Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo",
-                  "ola_verde"]
+# Solo lo que ofrece la demo (decisión 0023): la base es contra lo que se compara; las demás variantes quedan en el
+# motor para reproducir los experimentos, pero la API no las acepta.
+Strategy = Literal["base", "anticipada_ruteo", "agente_ruteo"]
 VehicleType = Literal["ambulancia", "bomberos"]
 
 
@@ -110,6 +111,7 @@ class SimManager:
             self.cycle_s = len(profile) * bin_s
             self.scheduled_until = scheduled
             self.frames = frames
+            self.controllers = {}  # vid -> Controller de las emergencias en vivo (anticipada_ruteo, agente_ruteo)
             self.running = True
 
     @staticmethod
@@ -143,7 +145,9 @@ class SimManager:
                 self.running = running
         target = self.sc.sim.t + wall_dt * self.speed
         self._ensure_demand(target)
-        self.sc.sim.run(target)
+        advance(self.sc.sim, target, self.controllers)
+        for vid in [v for v, c in self.controllers.items() if self.sc.sim.vehicles[v].t_end is not None and not c.since]:
+            del self.controllers[vid]  # la emergencia llegó y su controlador ya soltó los verdes
 
     async def trip(self, req: "TripRequest") -> dict:
         """Mide el viaje sobre una copia del tráfico en otro hilo, sin congelar el streaming.
@@ -163,11 +167,15 @@ class SimManager:
             self.busy += 1
             try:
                 result = await asyncio.to_thread(run_trip, sim, net, sc.router, req.vehicle_type, o, d,
-                                                 req.strategy, vid=vid)
+                                                 req.strategy, vid=vid,
+                                                 live_controllers=dict(self.controllers))
                 with self._lock:
                     injected = req.inject and self.sc is sc  # si reiniciaron la simulación mientras tanto, no se inyecta
                     if injected:
                         inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
+                        ctl, _ = make_controller(req.strategy, sim.t, live=True)
+                        if ctl:
+                            self.controllers[vid] = ctl
             finally:
                 self.busy -= 1
             return {**result, "origin_node": o, "dest_node": d, "injected": injected}

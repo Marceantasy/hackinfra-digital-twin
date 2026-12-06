@@ -3,11 +3,8 @@ import { STRATEGIES, VEHICLES } from '../data/useTrip.js';
 import { nodeLabel } from '../data/network.js';
 
 const HELP = {
-  base: 'La emergencia espera en los rojos y en las filas como cualquier auto: el escenario actual.',
-  prioridad: 'Cada semáforo de la ruta le da verde anticipado al acercarse y luego vuelve a su ciclo.',
-  ruteo: 'Elige la ruta con A* según las colas del momento, en vez del camino más corto.',
-  ruteo_prioridad: 'Combina las dos: ruta con A* según las colas del momento y prioridad semafórica en cada cruce (decisión 0015).',
-  ola_verde: 'Desfases coordinados a lo largo del corredor (Fase 4).',
+  anticipada_ruteo: 'La mejor regla medida: ruta con A* y colas, prioridad semafórica y verde adelantado en los cruces cuya fila tarda en salir casi lo mismo que la emergencia en llegar (decisión 0023). Se compara con el escenario actual, sin prioridad.',
+  agente_ruteo: 'Igual que el método anterior, pero un agente LLM (Velum Labs) decide qué verdes adelantar. En las pruebas empata con la regla, no la supera; sin conexión o ante un error se aplica la regla.',
 };
 
 function Stop({ letter, label, node, active }) {
@@ -49,8 +46,7 @@ export default function Dispatch({ trip, ready, offline }) {
           options={STRATEGIES.map((s) => ({
             value: s.value,
             label: s.short,
-            disabled: s.disabled,
-            title: s.disabled ? 'Llega en la Fase 4' : s.label,
+            title: s.label,
           }))}
         />
         <p className="hint">{HELP[strategy]}</p>

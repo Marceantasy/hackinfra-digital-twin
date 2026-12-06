@@ -48,8 +48,8 @@ def test_trip_real_e_inyeccion_en_vivo():
         client.post("/sim/start", json={"seed": 2})
         client.post("/sim/control", json={"action": "pause", "speed": 1})
         r = client.post("/trip", json={"vehicle_type": "bomberos", "origin": [-33.43, -70.62],
-                                       "dest": [-33.4273, -70.6168], "strategy": "ruteo"}).json()
-        assert r["strategy"] == "ruteo" and r["vehicle_type"] == "bomberos" and r["injected"]
+                                       "dest": [-33.4273, -70.6168], "strategy": "anticipada_ruteo"}).json()
+        assert r["strategy"] == "anticipada_ruteo" and r["vehicle_type"] == "bomberos" and r["injected"]
         assert r["origin_node"] == "n00" and r["dest_node"] == "n22"
         assert r["delay_s"] == pytest.approx(r["t_real_s"] - r["t_free_s"], abs=0.11)
         client.post("/sim/control", json={"action": "play", "speed": 100})
@@ -57,7 +57,7 @@ def test_trip_real_e_inyeccion_en_vivo():
             seen = any(any(v["special"] == "bomberos" for v in ws.receive_json()["vehicles"]) for _ in range(10))
         assert seen, "el vehículo inyectado aparece en el stream"
         assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168],
-                                          "strategy": "ola_verde"}).status_code == 501
+                                          "strategy": "ola_verde"}).status_code == 422
         assert client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.43, -70.62]}).status_code == 422
 
 
@@ -78,19 +78,8 @@ def test_trip_no_corre_en_paralelo_con_el_bucle():
     assert all(c in (200, 422) for c in codes), codes
 
 
-def test_trip_acepta_prioridad_vaciado():
+def test_trip_rechaza_las_estrategias_descartadas():
     with TestClient(app) as client:
-        client.post("/sim/start", json={"seed": 2})
-        client.post("/sim/control", json={"action": "pause", "speed": 1})
-        r = client.post("/trip", json={"vehicle_type": "ambulancia", "origin": [-33.43, -70.62],
-                                       "dest": [-33.4273, -70.6168], "strategy": "prioridad_vaciado"})
-        assert r.status_code == 200 and r.json()["strategy"] == "prioridad_vaciado"
-
-
-def test_trip_acepta_vaciado_adaptativo():
-    with TestClient(app) as client:
-        client.post("/sim/start", json={"seed": 2})
-        client.post("/sim/control", json={"action": "pause", "speed": 1})
-        r = client.post("/trip", json={"vehicle_type": "ambulancia", "origin": [-33.43, -70.62],
-                                       "dest": [-33.4273, -70.6168], "strategy": "vaciado_adaptativo"})
-        assert r.status_code == 200 and r.json()["strategy"] == "vaciado_adaptativo"
+        for strategy in ("prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo"):
+            r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": strategy})
+            assert r.status_code == 422, strategy

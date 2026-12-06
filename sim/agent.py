@@ -142,6 +142,7 @@ class VelumPolicy:
             raise RuntimeError("Falta VELUM_API_KEY (en .env o en el entorno)")
         self.model = model or os.environ.get("VELUM_MODEL") or DEFAULT_MODEL
         self.cache_dir, self.log = cache_dir, log
+        self.cache_only = False  # en vivo: solo se repite lo ya medido; una llamada a la red bloquearía el servidor
         self.calls = self.cached = self.errors = self.changed = self.decisions = 0
 
     def __call__(self, signals: list[dict], recommended: set[str]) -> set[str]:
@@ -172,6 +173,8 @@ class VelumPolicy:
         if path.exists():
             self.cached += 1
             return json.loads(path.read_text(encoding="utf-8"))
+        if self.cache_only:
+            raise LookupError("decisión fuera de la caché")
         body = {"model": self.model, "temperature": 0, "random_seed": 1, "max_tokens": 16384, "reasoning_effort": "low",
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}

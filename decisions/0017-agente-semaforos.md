@@ -1,7 +1,7 @@
 # 0017: Experimento de agente LLM que regula semáforos para la emergencia
 
 - **Fecha:** 2026-12-05
-- **Estado:** Propuesta (experimento)
+- **Estado:** Propuesta (experimento); enmendada por la 0023 (el agente pasa a la API y al frontend)
 - **Quién decide:** Mario; falta avisar a Marcelo y Conso
 
 ## Contexto

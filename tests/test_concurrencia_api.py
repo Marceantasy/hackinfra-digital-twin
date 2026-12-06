@@ -29,7 +29,7 @@ def test_start_en_otro_hilo_no_interfiere_con_el_bucle_ni_con_los_despachos():
         steps += 1
         if steps % 7 == 0:
             r = asyncio.run(m.trip(am.TripRequest(origin=(-33.4545, -70.612), dest=(-33.4545, -70.597),
-                                                  strategy="prioridad")))
+                                                  strategy="anticipada_ruteo")))
             assert r["t_real_s"] > 0
             trips += 1
     th.join()

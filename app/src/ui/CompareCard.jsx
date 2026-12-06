@@ -1,4 +1,4 @@
-import { STRATEGIES, VEHICLES } from '../data/useTrip.js';
+import { ALL_STRATEGIES, VEHICLES } from '../data/useTrip.js';
 import { edgeLabel } from '../data/network.js';
 import { int, mmss, vehHours } from './format.js';
 
@@ -79,7 +79,7 @@ export default function CompareCard({ trip, network }) {
   if (!chosen || !base) return null;
 
   const vehicle = VEHICLES.find((v) => v.value === chosen.vehicle_type)?.label ?? chosen.vehicle_type;
-  const strat = STRATEGIES.find((s) => s.value === chosen.strategy);
+  const strat = ALL_STRATEGIES.find((s) => s.value === chosen.strategy);
   const gain = base.t_real_s - chosen.t_real_s;
   const pct = base.t_real_s > 0 ? Math.round((Math.abs(gain) / base.t_real_s) * 100) : 0;
   const max = Math.max(base.t_real_s, chosen.t_real_s, 1);

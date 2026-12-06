@@ -14,7 +14,7 @@ export const FLEET_COLORS = [
 export const css = ([r, g, b], a = 1) => `rgb(${r} ${g} ${b} / ${a})`;
 
 // Estrategias en que la emergencia pide verde en los semáforos (sim/emergency.py: PRIORITY).
-export const PRIORITY_STRATEGIES = new Set(['prioridad', 'ruteo_prioridad', 'prioridad_vaciado', 'vaciado_adaptativo']);
+export const PRIORITY_STRATEGIES = new Set(['anticipada_ruteo', 'agente_ruteo']);
 
 const SHORT = { ambulancia: 'Amb', bomberos: 'Bom' };
 const LONG = { ambulancia: 'Ambulancia', bomberos: 'Bomberos' };

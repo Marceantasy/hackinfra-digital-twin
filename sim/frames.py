@@ -238,6 +238,21 @@ class SmoothFrames:
                     local = st[0] - base
                     st[1] = min(st[1], lead[1]) if st[0] > (floor if floor is not None else -1e18) else 0.0
                 lead = (local, st[1])
+        # Mismo orden entre cuadras: si el de adelante (en el motor) aún se dibuja en la cuadra anterior, el de atrás no
+        # puede estar dibujado más allá de él, aunque ya esté en la cuadra siguiente. Solo emergencias de la misma ruta.
+        by_route: dict[tuple, list] = {}
+        for veh, st in active:
+            if veh.special:
+                by_route.setdefault(tuple(veh.route), []).append((-eng_target[veh.id], veh.t_spawn, veh.id, veh, st))
+        for lst in by_route.values():
+            lst.sort(key=lambda it: it[:3])
+            lead_d = None
+            for _, _, _, veh, st in lst:
+                if lead_d is not None and st[0] > lead_d - 1e-6:
+                    floor = prev_d.get(veh.id)
+                    st[0] = max(lead_d - 1e-6, floor if floor is not None else -1e18)
+                    st[1] = min(st[1], 0.0) if floor is not None and st[0] <= floor else st[1]
+                lead_d = st[0]
         for veh, st in active:
             d, v, cum = st
             k = min(max(0, bisect.bisect_right(cum, d) - 1), len(veh.route) - 1)
