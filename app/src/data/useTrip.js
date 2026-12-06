@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { API_URL } from './useSimulation.js';
 import { nearestNode, snapToStreet, routeCoords } from './network.js';
-import { offlineTrip } from './offlineTrip.js';
+import { measuredTimeline, offlineTrip } from './offlineTrip.js';
 
 export const VEHICLES = [
   { value: 'ambulancia', label: 'Ambulancia' },
@@ -43,12 +43,16 @@ export function useTrip({ mode, network, signals, frame }) {
   const [picking, setPicking] = useState(null); // 'origin' | 'dest' | null
   const [status, setStatus] = useState('idle'); // idle | loading | done | error
   const [result, setResult] = useState(null);
+  // Vista comparativa: con una estrategia distinta de la base también se mide el mismo viaje sin prioridad.
+  const [baseResult, setBaseResult] = useState(null);
+  const [comparing, setComparing] = useState(false); // si el despacho en curso mide también la base
   const [error, setError] = useState(null);
 
   const startPicking = useCallback(() => {
     setOrigin(null);
     setDest(null);
     setResult(null);
+    setBaseResult(null);
     setError(null);
     setStatus('idle');
     setPicking('origin');
@@ -58,6 +62,7 @@ export function useTrip({ mode, network, signals, frame }) {
     setOrigin(null);
     setDest(null);
     setResult(null);
+    setBaseResult(null);
     setError(null);
     setStatus('idle');
     setPicking(null);
@@ -97,15 +102,38 @@ export function useTrip({ mode, network, signals, frame }) {
       origin: [origin.position[1], origin.position[0]], // [lat, lon]
       dest: [dest.position[1], dest.position[0]],
     };
+    const withCoords = (r) => ({ ...r, route_coords: r.route_coords?.length ? r.route_coords : routeCoords(network, r.route) });
+    const compare = strategy !== 'base';
+    setComparing(compare);
     try {
-      const r =
-        mode === 'live'
-          ? await postTrip(body)
-          : offlineTrip({ network, signals, frame: frameRef.current, origin, dest, vehicleType, strategy });
-      const coords = r.route_coords?.length ? r.route_coords : routeCoords(network, r.route);
-      setResult({ ...r, route_coords: coords });
+      let r;
+      let base = null;
+      if (mode === 'live') {
+        // La base se mide primero y sin inyectar: así su copia del tráfico no lleva a la emergencia con
+        // prioridad y el mapa en vivo muestra solo a la elegida. Las dos parten del mismo estado (el motor
+        // detiene el reloj mientras mide; entre una medición y la otra pasa a lo más un paso de la simulación).
+        if (compare) base = await postTrip({ ...body, strategy: 'base', inject: false });
+        r = await postTrip(body);
+      } else {
+        const args = { network, signals, frame: frameRef.current, origin, dest, vehicleType };
+        if (compare) base = offlineTrip({ ...args, strategy: 'base' });
+        r = offlineTrip({ ...args, strategy });
+      }
+      if (base) {
+        base = withCoords(base);
+        // Sin API ya trae su línea de tiempo; en vivo se arma con lo que midió el motor. Se anima con la misma
+        // partida que la elegida, así las dos emergencias corren lado a lado.
+        if (!base.timeline) base = { ...base, timeline: measuredTimeline(network, base), replay: true };
+        base = { ...base, vehicle_id: `${base.vehicle_id}_base`, t_start: r.t_start ?? base.t_start };
+      }
+      setBaseResult(base);
+      setResult(withCoords(r));
       setStatus('done');
     } catch (err) {
+      // Sin restos del viaje anterior: si la base se midió pero la estrategia falló, no queda una
+      // comparación vieja en pantalla junto al error.
+      setResult(null);
+      setBaseResult(null);
       setError(err.message || 'No se pudo medir el viaje.');
       setStatus('error');
     }
@@ -121,6 +149,8 @@ export function useTrip({ mode, network, signals, frame }) {
     picking,
     status,
     result,
+    baseResult,
+    comparing,
     error,
     startPicking,
     pickAt,

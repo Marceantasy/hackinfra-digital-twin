@@ -17,7 +17,7 @@ const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre v
 const PRIORITY = new Set(['prioridad', 'ruteo_prioridad']);
 const ROUTING = new Set(['ruteo', 'ruteo_prioridad']);
 
-const freeTime = (e) => (e.length || 0) / (((e.maxspeed || DEFAULT_KMH) * 1000) / 3600);
+export const freeTime = (e) => (e.length || 0) / (((e.maxspeed || DEFAULT_KMH) * 1000) / 3600);
 
 // Espera esperada por el rojo del movimiento in→out. null si el semáforo nunca le da verde (giro prohibido).
 function signalWait(prog, inId, outId) {
@@ -183,4 +183,37 @@ export function positionAt(timeline, t) {
     rest -= lens[i - 1];
   }
   return p[p.length - 1];
+}
+
+// Línea de tiempo de un viaje medido por el motor (POST /trip sin inyectar, p. ej. la base de la vista
+// comparativa), para animarlo junto a la emergencia en vivo. El motor entrega las esperas por cruce y el
+// T_real, pero no la posición en cada instante: el vehículo se detiene en cada cruce lo que el motor midió
+// y el resto del tiempo avanza por la ruta, escalando el tiempo libre de cada tramo hasta sumar T_real.
+export function measuredTimeline(network, result) {
+  const route = (result.route || []).map((id) => network.byId.get(String(id))).filter(Boolean);
+  if (!route.length) return [];
+  const waitAt = new globalThis.Map();
+  for (const w of result.waits || []) if (w.wait_s > 0) waitAt.set(String(w.node_id), w.wait_s);
+  // Cada espera se asigna al primer tramo de la ruta que termina en ese cruce.
+  const waits = route.map((e) => {
+    const w = waitAt.get(e.v) || 0;
+    waitAt.delete(e.v);
+    return w;
+  });
+  const free = route.map(freeTime);
+  const totalFree = free.reduce((s, x) => s + x, 0) || 1;
+  const totalWait = waits.reduce((s, x) => s + x, 0);
+  const k = Math.max(1, ((result.t_real_s ?? totalFree) - totalWait) / totalFree);
+  const timeline = [];
+  let t = 0;
+  route.forEach((e, i) => {
+    const move = free[i] * k;
+    timeline.push({ kind: 'move', path: e.path, t0: t, t1: t + move });
+    t += move;
+    if (waits[i] > 0 && i < route.length - 1) {
+      timeline.push({ kind: 'wait', at: e.path[e.path.length - 1], t0: t, t1: t + waits[i] });
+      t += waits[i];
+    }
+  });
+  return timeline;
 }
