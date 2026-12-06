@@ -10,7 +10,7 @@
 
 Estrategias:
 - `base`: ruta estática, la emergencia espera como cualquier auto (escenario actual).
-- `base_rojo` (decisión 0028): la base realista. Ruta estática; en rojo la emergencia pasa al frente de la fila, espera
+- `base_rojo` (decisión 0028): la base realista, como un GPS con tráfico (ruta A* con colas, sin prioridad); en rojo la emergencia pasa al frente de la fila, espera
   `RED_RUN_S` en la línea (o hasta el verde, si llega antes) y cruza. No fuerza el verde ni detiene a los demás.
 - `prioridad`: misma ruta estática + prioridad semafórica. Al entrar a un acceso con semáforo,
   ese acceso recibe verde (tras 4 s de despeje si estaba en rojo), los demás quedan en rojo y,
@@ -51,7 +51,7 @@ VEHICLE_TYPES: dict[str, dict] = {
 STRATEGIES_READY = ("base", "base_rojo", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
                     "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                     "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill")
-SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
+SMART_ROUTE = ("base_rojo", "ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill",
                "anticipada_ruteo_spill")  # eligen la ruta con A* y colas
 REPLAN = ("ruteo_replan", "ruteo_prioridad_replan", "adaptativo_ruteo_replan")  # además la recalculan en el camino
@@ -133,12 +133,20 @@ def _expected_signal_wait(sim: Simulation, eid: str) -> float:
     return red * red / (2 * sig.cycle_s)
 
 
-def dynamic_cost(sim: Simulation, eid: str) -> float:
+# Calibración del A* (rama calibrar-astar). Valores por defecto = comportamiento anterior.
+# SIGNAL_WAIT_PRIORITY: factor de la espera esperada en rojo cuando la estrategia recibe verde (0 = no se cobra).
+# ASTAR_MARGIN: el A* solo deja la ruta estática si su costo baja más de esta fracción (0 = siempre la mejor).
+SIGNAL_WAIT_PRIORITY = 1.0
+ASTAR_MARGIN = 0.0
+
+
+def dynamic_cost(sim: Simulation, eid: str, signal_wait: float = 1.0) -> float:
     e = sim.edges[eid]
-    return e.free_time_s + len(e.queue) * e.headway_s + _expected_signal_wait(sim, eid)
+    return e.free_time_s + len(e.queue) * e.headway_s + signal_wait * _expected_signal_wait(sim, eid)
 
 
-def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: frozenset = frozenset()) -> list[str] | None:
+def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: frozenset = frozenset(),
+                signal_wait: float = 1.0) -> list[str] | None:
     """A* con el estado actual de las colas. Heurística: distancia en línea recta / velocidad máxima de la red.
     `exclude`: arcos que no se pueden usar (p. ej. el contrasentido al replanificar)."""
     vmax = max(e.maxspeed_kmh for e in net.edges.values()) / 3.6
@@ -146,7 +154,7 @@ def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: 
     for e in net.edges.values():
         if e.id in exclude:
             continue
-        w = dynamic_cost(sim, e.id)
+        w = dynamic_cost(sim, e.id, signal_wait)
         if not g.has_edge(e.u, e.v) or g[e.u][e.v]["w"] > w:
             g.add_edge(e.u, e.v, w=w, id=e.id)
 
@@ -183,7 +191,18 @@ def make_replanner(net: Network):
 def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
     if strategy not in STRATEGIES_READY:
         raise NotImplementedError(f"La estrategia '{strategy}' todavía no está implementada")
-    route = astar_route(sim, net, origin, dest) if strategy in SMART_ROUTE else router.route(origin, dest)
+    if strategy in SMART_ROUTE:
+        sw = SIGNAL_WAIT_PRIORITY if strategy in PRIORITY else 1.0
+        route = astar_route(sim, net, origin, dest, signal_wait=sw)
+        if route and ASTAR_MARGIN > 0 and strategy in PRIORITY:
+            fixed = router.route(origin, dest)
+            if fixed and fixed != route:
+                c_fixed = sum(dynamic_cost(sim, e, sw) for e in fixed)
+                c_new = sum(dynamic_cost(sim, e, sw) for e in route)
+                if c_new > (1 - ASTAR_MARGIN) * c_fixed:
+                    route = fixed
+    else:
+        route = router.route(origin, dest)
     if not route:
         raise TripError(f"No hay ruta entre {origin} y {dest}")
     return route

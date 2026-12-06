@@ -85,13 +85,14 @@ def test_trip_rechaza_las_estrategias_descartadas():
             assert r.status_code == 422, strategy
 
 
-def test_trip_acepta_ruteo_como_referencia_con_trafico():
-    """Decisión 0026: la referencia de la demo es `ruteo` (A* con colas, sin prioridad), no la ruta estática."""
+def test_trip_acepta_base_rojo_como_referencia():
+    """Decisión 0028 (enmienda): la referencia de la demo es `base_rojo` (ambulancia que cruza en rojo), no `ruteo` ni `base`."""
     from api.main import BASELINE_STRATEGY
-    assert BASELINE_STRATEGY == "ruteo"
+    assert BASELINE_STRATEGY == "base_rojo"
     with TestClient(app) as client:
-        r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": "ruteo",
-                                       "inject": False})
-        assert r.status_code in (200, 422), r.text
-        if r.status_code == 200:
-            assert r.json()["strategy"] == "ruteo"
+        for strategy in ("base_rojo", "ruteo"):  # `ruteo` sigue aceptada para reproducir los experimentos
+            r = client.post("/trip", json={"origin": [-33.43, -70.62], "dest": [-33.4273, -70.6168], "strategy": strategy,
+                                           "inject": False})
+            assert r.status_code in (200, 422), r.text
+            if r.status_code == 200:
+                assert r.json()["strategy"] == strategy

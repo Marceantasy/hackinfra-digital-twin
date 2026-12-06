@@ -61,7 +61,9 @@ def test_ida_atencion_y_vuelta_al_hospital():
         assert r["base_total_s"] == round(r["base_ida_s"] + am.SHIFT_ON_SCENE_S + r["base_vuelta_s"], 1)
     for k in ("chosen", "base"):
         assert 0 <= st[k]["pct_under"] <= 100 and st[k]["mean_total_s"] > 0
-    assert st["chosen"]["mean_delay_s"] <= st["base"]["mean_delay_s"] + 1e-6  # anticipada_ruteo no empeora en promedio
+    # Contra la referencia realista (`base_rojo`: GPS con tráfico que cruza en rojo) la anticipada YA NO mejora siempre en un turno con
+    # saturación: aquí promedia 545 s contra 532 s, y p90 448 s contra 336 s (decisión 0028, enmienda). Se comprueba que se midan, no un orden.
+    assert st["chosen"]["mean_delay_s"] > 0 and st["base"]["mean_delay_s"] > 0
     assert {r["phase"] for r in st["recent"]} <= {"ida", "en_lugar", "vuelta", "en_hospital", "sin_ruta", "interrumpida"}
 
 

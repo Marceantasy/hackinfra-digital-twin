@@ -17,7 +17,9 @@ const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre v
 // En el respaldo sin API, `anticipada_ruteo` y `agente_ruteo` se estiman como `ruteo_prioridad`: el verde anticipado
 // solo existe en el motor.
 const PRIORITY = new Set(['anticipada_ruteo', 'agente_ruteo']);
-const ROUTING = new Set(['ruteo', 'anticipada_ruteo', 'agente_ruteo']);
+const ROUTING = new Set(['base_rojo', 'ruteo', 'anticipada_ruteo', 'agente_ruteo']);
+const RED_RUN = new Set(['base_rojo']); // cruza en rojo tras RED_RUN_S en la línea (decisión 0028, SUPUESTO)
+const RED_RUN_S = 8;
 
 export const freeTime = (e) => (e.length || 0) / (((e.maxspeed || DEFAULT_KMH) * 1000) / 3600);
 
@@ -123,7 +125,8 @@ export function offlineTrip({ network, signals, frame, origin, dest, vehicleType
     if (!next) return;
     const prog = signals?.[e.v];
     const redBase = signalWait(prog, e.id, next.id) || 0; // la espera que tendría sin prioridad
-    const red = priority ? 0 : redBase;
+    const redRun = RED_RUN.has(strategy);
+    const red = priority ? 0 : redRun ? Math.min(redBase, RED_RUN_S) : redBase;
     const wait = red + queueDelay(e, queueById, qf);
     if (prog && priority && redBase > 0) { // solo cuenta los semáforos que de verdad le habrían dado rojo
       preempted.push({ node_id: e.v, t_start: Math.round(t), t_end: Math.round(t + Math.max(wait, 1)) });
