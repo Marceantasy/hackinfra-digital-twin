@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import mockTrips from '../../../data/mock/trip_results.json';
 import { API_URL } from './useSimulation.js';
-import { nearestNode, routeCoords } from './network.js';
+import { nearestNode, snapToStreet, routeCoords } from './network.js';
 
 export const VEHICLES = [
   { value: 'ambulancia', label: 'Ambulancia' },
@@ -69,12 +69,14 @@ export function useTrip({ mode, network }) {
     setPicking(null);
   }, []);
 
-  // Clic en el mapa: se ajusta al cruce más cercano.
+  // Clic en el mapa: el marcador queda donde se hizo clic (sobre la calle); el viaje usa el cruce más cercano.
   const pickAt = useCallback(
     (lonLat) => {
       if (!picking || !network) return;
-      const node = nearestNode(network, lonLat);
-      if (!node) return;
+      const onStreet = snapToStreet(network, lonLat) || lonLat;
+      const near = nearestNode(network, onStreet);
+      if (!near) return;
+      const node = { ...near, position: onStreet, node_position: near.position };
       if (picking === 'origin') {
         setOrigin(node);
         setPicking('dest');

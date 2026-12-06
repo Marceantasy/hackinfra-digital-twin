@@ -134,3 +134,24 @@ export function routeCoords(network, route = []) {
   }
   return coords;
 }
+
+// Punto de la calle más cercano a un clic (proyección sobre los tramos de cada arco). El marcador A/B queda
+// donde se hizo clic, pegado a la calle; el motor parte y termina en el cruce más cercano a ese punto.
+export function snapToStreet(network, [lon, lat]) {
+  const k = Math.cos((lat * Math.PI) / 180);
+  let best = null;
+  let bestD = Infinity;
+  for (const e of network.edges) {
+    for (let i = 1; i < e.path.length; i++) {
+      const [ax, ay] = [e.path[i - 1][0] * k, e.path[i - 1][1]];
+      const [bx, by] = [e.path[i][0] * k, e.path[i][1]];
+      const [px, py] = [lon * k, lat];
+      const L = (bx - ax) ** 2 + (by - ay) ** 2;
+      const t = L ? Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L)) : 0;
+      const [qx, qy] = [ax + t * (bx - ax), ay + t * (by - ay)];
+      const d = (px - qx) ** 2 + (py - qy) ** 2;
+      if (d < bestD) [best, bestD] = [[qx / k, qy], d];
+    }
+  }
+  return best;
+}

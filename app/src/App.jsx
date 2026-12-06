@@ -19,7 +19,7 @@ export default function App() {
   return (
     <div className="shell">
       <main className="stage" aria-label="Mapa de la red">
-        <MapView network={sim.network} frame={sim.frame} highlightId={highlightId} trip={trip} arrived={progress.phase !== "en-ruta"} />
+        <MapView network={sim.network} signals={sim.signals} frame={sim.frame} highlightId={highlightId} trip={trip} arrived={progress.phase !== "en-ruta"} />
         {trip.picking && (
           <p className="stage__hint" role="status">
             {trip.picking === 'origin' ? 'Clic en el mapa para elegir el origen (A)' : 'Ahora el destino (B)'}

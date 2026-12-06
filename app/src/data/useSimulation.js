@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // Respaldo sin API: el recorte de la demo (data/demo, generado por data/build_demo.py con el motor real).
 import mockNetworkRaw from '../../../data/demo/network.geojson?raw';
 import mockFramesRaw from '../../../data/demo/frames.jsonl?raw';
+import mockSignalsRaw from '../../../data/demo/signals.json?raw';
 import { prepareNetwork } from './network.js';
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -44,6 +45,7 @@ export function useSimulation() {
   const [link, setLink] = useState('connecting'); // connecting | open | retrying | error
   const [error, setError] = useState(null);
   const [network, setNetwork] = useState(null);
+  const [signals, setSignals] = useState(null); // programación de semáforos (fases y movimientos)
   const [frame, setFrame] = useState(null);
   const [history, setHistory] = useState([]);
   const [playing, setPlaying] = useState(true);
@@ -88,6 +90,7 @@ export function useSimulation() {
     if (mode !== 'mock') return;
     try {
       setNetwork(prepareNetwork(JSON.parse(mockNetworkRaw)));
+      setSignals(JSON.parse(mockSignalsRaw));
       mockFrames.current = mockFramesRaw.split('\n').filter(Boolean).map((l) => JSON.parse(l));
       mockIndex.current = 0;
       pushFrame(mockFrames.current[0]);
@@ -123,6 +126,8 @@ export function useSimulation() {
 
     fetchJSON('/network')
       .then((g) => setNetwork(prepareNetwork(g)))
+      .then(() => fetchJSON('/signals'))
+      .then((s) => setSignals(s))
       .catch((err) => {
         setError(`No se pudo cargar la red desde la API: ${err.message}`);
         setLink('error');
@@ -202,6 +207,7 @@ export function useSimulation() {
     link,
     error,
     network,
+    signals,
     frame,
     history,
     playing,

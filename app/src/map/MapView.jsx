@@ -20,7 +20,37 @@ const FRENO = [224, 69, 58];
 // Sirena: el círculo alterna entre rojo y azul sobre la ambulancia o el carro de bomberos.
 const SIRENA = [[235, 40, 40], [40, 110, 255]];
 const SIRENA_MS = 300; // medio ciclo de la baliza (tiempo de reloj, no simulado)
-const MOVE_MS = 250; // suaviza el paso entre frames (la API manda uno cada 0,25 s)
+const MOVE_MS = 250;
+// Luces de semáforo por acceso: verde, amarillo (fase de despeje tras su verde) y rojo, en tiempo real.
+const LUZ = { verde: [60, 220, 110], amarillo: [255, 200, 0], rojo: [230, 40, 40] };
+const AMBER_MAX_S = 5; // fases de esta duración o menos son el despeje entre verdes (LOST_S del motor)
+const LUZ_BACK_M = 9; // la luz se dibuja a esta distancia antes del cruce, sobre el acceso
+
+// Punto a "back_m" metros antes del final de un tramo (donde está la línea de detención).
+function stopLinePoint(path, backM) {
+  let rest = backM;
+  for (let i = path.length - 1; i > 0; i--) {
+    const [b, a] = [path[i], path[i - 1]];
+    const k = Math.cos((b[1] * Math.PI) / 180);
+    const segM = Math.hypot((b[0] - a[0]) * k, b[1] - a[1]) * 111320;
+    if (segM >= rest) {
+      const t = rest / segM;
+      return [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t];
+    }
+    rest -= segM;
+  }
+  return path[0];
+}
+
+function lightState(prog, phase, edgeId) {
+  if (!prog || phase == null) return null;
+  const n = prog.phases.length;
+  const has = (p) => prog.phases[p].movements.some((mv) => String(mv[0]) === edgeId);
+  const p = prog.phases[phase];
+  if (!p) return null;
+  if (p.green_s <= AMBER_MAX_S) return has((phase - 1 + n) % n) ? 'amarillo' : 'rojo';
+  return has(phase) ? 'verde' : 'rojo';
+} // suaviza el paso entre frames (la API manda uno cada 0,25 s)
 
 function fitView(bounds) {
   const width = Math.max(320, window.innerWidth - (window.innerWidth > 900 ? RAIL_PX : 0));
@@ -59,8 +89,11 @@ function tooltip({ object, layer }) {
   return null;
 }
 
-export default function MapView({ network, frame, highlightId, trip, arrived = true }) {
-  const initialViewState = useMemo(() => (network ? fitView(network.bounds) : null), [network]);
+export default function MapView({ network, signals, frame, highlightId, trip, arrived = true }) {
+  // La vista se encuadra una vez por red (por sus límites): si la red se vuelve a pedir (reconexión del
+  // WebSocket, reinicio de la simulación) el mapa no salta y los clics siguen donde el usuario los ve.
+  const boundsKey = network ? JSON.stringify(network.bounds) : null;
+  const initialViewState = useMemo(() => (boundsKey ? fitView(JSON.parse(boundsKey)) : null), [boundsKey]);
 
   // Props estables para deck.gl (un objeto nuevo en cada frame reinicia el controlador).
   const picking = Boolean(trip?.picking);
@@ -134,6 +167,22 @@ export default function MapView({ network, frame, highlightId, trip, arrived = t
     trip?.origin && { label: 'A', position: trip.origin.position },
     trip?.dest && { label: 'B', position: trip.dest.position },
   ].filter(Boolean);
+  // Accesos con semáforo (sin los tramos internos de un cruce agrupado) y su luz en este frame.
+  const approaches = useMemo(() => {
+    if (!network || !signals) return [];
+    const clusterOf = new globalThis.Map();
+    for (const c of network.controlled) for (const id of c.nodes || [c.id]) clusterOf.set(id, c.id);
+    return network.edges
+      .filter((e) => signals[e.v] && clusterOf.has(e.v) && clusterOf.get(e.u) !== clusterOf.get(e.v))
+      .map((e) => ({ id: e.id, node: e.v, position: stopLinePoint(e.path, LUZ_BACK_M) }));
+  }, [network, signals]);
+  const lights = useMemo(
+    () =>
+      approaches
+        .map((a) => ({ ...a, state: lightState(signals?.[a.node], phaseById.get(a.node), a.id) }))
+        .filter((a) => a.state),
+    [approaches, signals, phaseById],
+  );
   const emergency = result?.vehicle_id && frame?.vehicles?.find((v) => v.id === result.vehicle_id);
   // Solo se dibujan los vehículos de emergencia (pedido de Conso): los autos de fondo se ven en el color de las calles.
   const specials = useMemo(() => (frame?.vehicles || []).filter((v) => v.special), [frame]);
@@ -235,6 +284,20 @@ export default function MapView({ network, frame, highlightId, trip, arrived = t
       sizeMinPixels: 8,
       pickable: true,
     }),
+    lights.length > 0 &&
+      new ScatterplotLayer({
+        id: 'luces',
+        data: lights,
+        getPosition: (l) => l.position,
+        getRadius: 4.5,
+        radiusUnits: 'pixels',
+        getFillColor: (l) => LUZ[l.state],
+        stroked: true,
+        getLineColor: INK,
+        getLineWidth: 1.5,
+        lineWidthUnits: 'pixels',
+        updateTriggers: { getFillColor: phaseById },
+      }),
     hasSpecials &&
       new ScatterplotLayer({
         id: 'sirena',

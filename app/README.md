@@ -37,6 +37,8 @@ La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así 
 Sigue la skill `interface-design` (`.claude/skills/interface-design/`). La dirección es una sala de control de tránsito de noche: fondo de asfalto cálido, un solo acento (luz de sodio) y las calles que se encienden de tiza a rojo de freno a medida que se llenan. Fuente Barlow (inspirada en la señalética vial). La profundidad se marca solo con bordes y el espaciado usa una base de 4 px.
 
 - Al despachar, la emergencia aparece de inmediato y recorre su ruta ("en camino"); la tarjeta con las estadísticas finales se muestra recién cuando llega a destino (`src/data/useTripProgress.js`). Sin API (respaldo) se muestra al tiro.
+- Semáforos en tiempo real: cada acceso con semáforo tiene una luz sobre la calle, justo antes del cruce, que cambia a verde, amarillo (fase de despeje tras su verde) o rojo con la fase de cada frame (`/signals` + `frame.signals`). Las calles cambian de color con una transición suave.
+- A y B quedan donde se hace clic (proyectados sobre la calle más cercana); el motor parte y termina en el cruce más cercano a ese punto.
 - Solo se dibujan los vehículos de emergencia, con una sirena (círculo que alterna rojo y azul cada 0,3 s). Velocidades: 0,25×, 0,5×, 1×, 5× y 20×; el movimiento se suaviza entre frames.
 - En el mapa, los semáforos a menos de 35 m se dibujan como un solo ícono por cruce (`CLUSTER_M` en `src/data/network.js`, igual que en `data/build_demo.py`).
 - `SUPUESTO`: se cuenta un arco como "saturado" con ocupación ≥ 80 % (`src/map/colors.js`). Escala de las calles: blanco (0 %) → amarillo (40 %) → rojo (80 % o más); entre dos colores, mezcla por centro de masa según cuál está más cerca.
