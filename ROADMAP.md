@@ -110,7 +110,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [ ] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`)
 - [ ] Velocidades lentas (0,25× / 0,5×) y sirena roja/azul que sigue a la ambulancia o al carro de bomberos en el mapa (`app/`)
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor
-- [ ] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado
+- [ ] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · 🔒 **Marcelo** (agente) · desde 22:03 · rama `marcelo/make-demo`
 - [ ] Escenarios precalculados de respaldo (decisión 0006), con un modo de la UI que los reproduce sin backend en vivo
 - [ ] Probar en un computador limpio
 - [ ] *(Opcional, solo si el Hito C está listo, ver decisión 0008)* Mistral AI: explicación automática de los resultados o preguntas tipo "¿qué pasa si sube la demanda 30 %?"
