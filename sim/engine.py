@@ -52,6 +52,9 @@ PREEMPT_CLEAR_S = 4.0  # amarillo + todo rojo antes de dar verde a la emergencia
 # Decisión 0027: la emergencia que tiene la prioridad del cruce pasa al frente de la fila de su acceso (los autos se abren).
 # Sin esto, una ambulancia con verde a su favor espera a que salgan los autos de adelante (FIFO). Apagar para reproducir lo anterior.
 EMERGENCY_OVERTAKES_QUEUE = True
+# G4 (0022, revisión): cuánto antes debe llegar quien pide para quitarle el cruce a la dueña. Con `PREEMPT_CLEAR_S` (4 s, lo anterior) la
+# que pedía primero se quedaba el cruce aunque la otra llegara antes por menos de 4 s, y la perdida era la que llegaba antes.
+PRIO_STEAL_MARGIN_S = 0.5  # SUPUESTO: solo evita oscilar en empates
 YIELD_HOLD_MAX_S = 30.0  # SUPUESTO (0027): el verde forzado se sostiene como mucho esto para que salgan los autos que la emergencia adelantó
 # SUPUESTO: sin fuente; SUMO usa 300 s (time-to-teleport). 120 s rompe los ciclos sin alterar el flujo normal.
 GRIDLOCK_RELEASE_S = 120.0  # sin espacio aguas abajo por más de esto ⇒ se fuerza la entrada (anti-bloqueo circular)
@@ -679,7 +682,7 @@ class Simulation:
         holder = self.vehicles.get(cur[2])
         hj = self._prio_pos(holder, cur[0]) if holder is not None and holder.t_end is None else None
         if (hj is not None and cur[0] != edge.id
-                and self._eta_to(veh, j) + PREEMPT_CLEAR_S <= self._eta_to(holder, hj)):
+                and self._eta_to(veh, j) + PRIO_STEAL_MARGIN_S <= self._eta_to(holder, hj)):
             # llega antes que quien tiene el cruce: se lo quita y la otra pasa a esperar su turno
             self._prio_wait.setdefault(node, []).append((holder.id, hj))
             self._grant_priority(node, veh, j, self.t + PREEMPT_CLEAR_S if cur[1] <= self.t else

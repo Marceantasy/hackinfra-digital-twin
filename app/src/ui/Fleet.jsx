@@ -19,8 +19,8 @@ function detail(f) {
   if (f.status === 'esperando') {
     if (!f.holder) return `En ${where}: el cruce tiene la prioridad dada a otro acceso.`;
     return f.passed
-      ? `En ${where}: pasó primero ${f.holder.label}, que pidió el verde antes. Ahora le toca, pero el semáforo todavía no le da el verde.`
-      : `En ${where}: pasa primero ${f.holder.label}, que pidió el verde antes. Le toca cuando el cruce quede libre.`;
+      ? `En ${where}: pasó primero ${f.holder.label}, que llegaba antes al cruce. Ahora le toca, pero el semáforo todavía no le da el verde.`
+      : `En ${where}: pasa primero ${f.holder.label}, que llega antes al cruce. Le toca cuando el cruce quede libre.`;
   }
   if (f.status === 'con-prioridad') return `Verde a su favor en ${where}.`;
   if (f.status === 'en-fila') return `En la fila antes de ${where}.`;

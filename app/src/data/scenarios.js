@@ -21,7 +21,7 @@ export const SCENARIOS = [
     title: 'Dos ambulancias se cruzan',
     where: 'Irarrázaval / Pedro de Valdivia',
     story:
-      'Parten a la vez y a la misma distancia del cruce: una va al oriente por Irarrázaval y la otra al sur por Pedro de Valdivia. Pasa primero la que pidió el verde antes y la otra espera su turno.',
+      'Parten a la vez y a la misma distancia del cruce: una va al oriente por Irarrázaval y la otra al sur por Pedro de Valdivia. Pasa primero la que llega antes al cruce (aunque pida el verde después) y la otra espera su turno.',
     // Parten a la par (simulación en pausa mientras se despachan) y a la misma distancia en tiempo del cruce
     // (~16 s por Irarrázaval y ~17 s por Pedro de Valdivia a flujo libre, verificado con POST /trip).
     together: true,

@@ -77,3 +77,32 @@ def test_emergencia_que_se_rinde_o_termina_no_deja_cruce_tomado():
     sim.run(300)
     assert sim.preempt == {} and not sim._prio_wait
     assert all(v.t_end is not None for v in sim.vehicles.values())
+
+
+def _prioridad_invertida(margen: float):
+    import sim.engine as eng
+    old, eng.PRIO_STEAL_MARGIN_S = eng.PRIO_STEAL_MARGIN_S, margen
+    try:
+        edges = [Edge("a", "n0", "n1", 100, 1, 50), Edge("b", "n1", "n2", 140, 1, 50),
+                 Edge("c", "m0", "n1", 140, 1, 50), Edge("d", "n1", "m2", 140, 1, 50)]
+        sim = Simulation(edges, {"n1": _sig_x()})
+        primera = sim.add_vehicle(["c", "d"], t=0, special="ambulancia", priority=True)  # pide primero, llega a ~10,1 s
+        segunda = sim.add_vehicle(["a", "b"], t=1, special="ambulancia", priority=True)  # pide después, pero llega a ~8,2 s
+        sim.run(300)
+        return sim, primera, segunda
+    finally:
+        eng.PRIO_STEAL_MARGIN_S = old
+
+
+def test_pasa_primero_la_que_llega_antes_aunque_pida_despues_por_menos_del_despeje():
+    """G4: con 1,9 s de ventaja (< PREEMPT_CLEAR_S) la que llega antes se queda el cruce; la otra espera su turno."""
+    sim, primera, segunda = _prioridad_invertida(0.5)
+    assert _cruce(sim, segunda, "a") < _cruce(sim, primera, "c")
+    assert sim.preempt == {} and not sim._prio_wait
+
+
+def test_orden_por_eta_pierde_menos_que_orden_de_pedido():
+    nueva, p1, s1 = _prioridad_invertida(0.5)
+    vieja, p0, s0 = _prioridad_invertida(PREEMPT_CLEAR_S)
+    total = lambda sim, a, b: sim.vehicles[a].t_end + sim.vehicles[b].t_end
+    assert total(nueva, p1, s1) < total(vieja, p0, s0) - 1.0
