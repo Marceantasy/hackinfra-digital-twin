@@ -150,6 +150,14 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 - [ ] **D1. Batería de casos borde** (`tests/test_casos_borde.py`): A1, A2, B1 y B2 juntos, en la red real y en el recorte (`data/demo`). Se agregan al barrido como columnas "con 2 emergencias" y "con ETA ±20 s".
 - [ ] **D2. Prueba de punta a punta de la demo** (checklist manual: mapa en vivo, despacho, comparación, casos borde con un clic). Cierra los **Hitos A, B y C**. · 🔒 **Marcelo** · parte automática ✅ (21/21, PR #42, `docs/prueba-demo.md`); falta el checklist manual de Marcelo para cerrar los Hitos A, B y C
 
+## Fase 4c: Funcionalidades nuevas (04:30–10:30)
+Especificación completa, contratos de API y criterios de aceptación en **[`docs/handoff-funcionalidades.md`](docs/handoff-funcionalidades.md)**. Si falta tiempo se corta en este orden: F2 → F1 → F4.
+- [ ] **F4. Contador de impacto de la sesión** (solo frontend; usa `baseResult` de la vista comparativa) *(sugerido: Conso)*
+- [ ] **F1-back. Isócronas: `GET /coverage`** (Dijkstra con `dynamic_cost` vs. costo con prioridad) *(sugerido: Mario)*
+- [ ] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)*
+- [ ] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0023 (umbral) *(sugerido: Mario)*
+- [ ] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)*
+
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
 - [x] Calles como flujo animado (partículas que avanzan según la ocupación, estilo simulación de fluidos) en vez de líneas planas (`app/`) · ✅ **Marcelo** · 01:33 · PR #30
