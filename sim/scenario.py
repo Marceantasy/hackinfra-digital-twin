@@ -44,12 +44,14 @@ def build_scenario(data_dir: str | Path = ROOT / "data" / "mock", demand_mult: f
 
 
 def summary(sim: Simulation) -> dict:
+    """Resumen global. Incluye los viajes ya purgados de memoria (`sim.purge_completed_s`)."""
     done = [sim.vehicles[v] for v in sim.completed]
-    tt = [v.t_end - v.t_spawn for v in done]
-    started = sum(1 for v in sim.vehicles.values() if v.t_spawn <= sim.t)
-    return {"t": sim.t, "trips_started": started, "trips_completed": len(done),
-            "trips_pending": started - len(done),
-            "mean_travel_time_s": round(sum(tt) / len(tt), 1) if tt else None,
+    n_done = len(done) + sim.n_purged
+    tt_sum = sum(v.t_end - v.t_spawn for v in done) + sim.purged_tt_sum
+    started = sum(1 for v in sim.vehicles.values() if v.t_spawn <= sim.t) + sim.n_purged
+    return {"t": sim.t, "trips_started": started, "trips_completed": n_done,
+            "trips_pending": started - n_done,
+            "mean_travel_time_s": round(tt_sum / n_done, 1) if n_done else None,
             "max_occupancy": max((len(e.queue) / e.storage for e in sim.edges.values()), default=0)}
 
 

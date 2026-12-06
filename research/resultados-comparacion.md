@@ -1,6 +1,6 @@
 # Resultados: comparación de estrategias (barrido)
 
-Generado con `python -m sim.sweep --data data --demands 0.5 1.0 1.5 --seeds 1 2 3 --t0 1200` (144 corridas, 120 s de cómputo).
+Generado con `python -m sim.sweep --data data --demands 0.5 1.0 1.5 --seeds 1 2 3 --t0 1200` (144 corridas, 52 s de cómputo).
 
 Cada fila promedia trayectos de emergencia (Av. Irarrázaval en ambos sentidos + trayectos aleatorios largos) × semillas. Los deltas son **pareados contra `base`**: misma demanda, misma semilla, mismo trayecto y mismo estado de tráfico. Ventana de medición: 900 s desde que sale la emergencia. Transversales = accesos que llegan a los cruces de la ruta base sin ser parte de ella.
 
@@ -20,10 +20,10 @@ Cada fila promedia trayectos de emergencia (Av. Irarrázaval en ambos sentidos +
 | 100 % | prioridad | 0 de 12 | 440.0 s | -81.1 s | +0.4 % | -3.7 | 23.55 veh | -1.9 % | -0.4 veh | 11.9 |
 | 100 % | ruteo | 0 de 12 | 46.7 s | -474.4 s | +0.1 % | 1.2 | 24.39 veh | +1.6 % | +0.7 veh | 12.1 |
 | 100 % | ruteo_prioridad | 0 de 12 | 25.5 s | -495.6 s | -0.3 % | -9.5 | 22.21 veh | -7.4 % | -0.8 veh | 10.7 |
-| 150 % | base | 3 de 12 | 631.6 s | +0 s | +0 % | 0 | 39.55 veh | +0 % | +0 veh | 81.5 |
-| 150 % | prioridad | 2 de 12 | 745.0 s | -100.3 s | -0 % | -5.4 | 39.67 veh | +0.3 % | -1.5 veh | 81.4 |
-| 150 % | ruteo | 1 de 12 | 84.9 s | -576.2 s | -0 % | -0.4 | 39.55 veh | +0 % | +0.2 veh | 81.3 |
-| 150 % | ruteo_prioridad | 1 de 12 | 56.7 s | -597.4 s | -0 % | -4.4 | 39.41 veh | -0.3 % | -0.4 veh | 82.8 |
+| 150 % | base | 3 de 12 | 631.4 s | +0 s | +0 % | 0 | 39.55 veh | +0 % | +0 veh | 81.6 |
+| 150 % | prioridad | 2 de 12 | 745.1 s | -100 s | -0.1 % | -6.7 | 39.78 veh | +0.6 % | -1.2 veh | 81.6 |
+| 150 % | ruteo | 1 de 12 | 84.9 s | -576 s | -0 % | -0.4 | 39.56 veh | +0 % | +0.2 veh | 81.3 |
+| 150 % | ruteo_prioridad | 1 de 12 | 56.7 s | -597.2 s | -0 % | -5.3 | 39.53 veh | -0 % | +0 veh | 82.8 |
 
 Emergencias que no llegaron en 3600 s: 7.
 
@@ -37,9 +37,9 @@ Las entradas forzadas son del anti-bloqueo (PR #11) y son una limitación del mo
 |---|---|---|---|---|
 | 50 % | 54 s de demora (156 s de viaje) | 6 s (−48 s) | 44 s (−10 s) | **5 s (−48 s)** |
 | 100 % | 433 s (536 s) | 382 s (−51 s) | 28 s (−406 s) | **6 s (−428 s)** |
-| 150 % | 896 s (999 s) | 783 s (−114 s) | 77 s (−820 s) | **44 s (−852 s)** |
+| 150 % | 896 s (999 s) | 782 s (−114 s) | 77 s (−820 s) | **44 s (−852 s)** |
 
-## Lectura (corrida del 5 dic, 22:00; red de Irarrázaval; 4 estrategias)
+## Lectura (corrida del 5 dic, 22:50, tras la optimización del motor; red de Irarrázaval; 4 estrategias)
 
 1. **La combinación ruta con colas + prioridad semafórica (`ruteo_prioridad`) es la mejor en todos los niveles de demanda.** Sobre Irarrázaval al 100 %, la ambulancia pasa de **433 s de demora a 6 s** (el viaje baja de ~9 min a ~2,5 min).
 2. **No traslada el taco:** con `ruteo_prioridad`, la cola media de las calles transversales **no sube** (−0,5 % al 50 %, −7 % al 100 %, −0,3 % al 150 %) y la demora total del tráfico de fondo cambia menos de ±1 %.

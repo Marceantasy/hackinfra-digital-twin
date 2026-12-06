@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MOCK = ROOT / "data" / "mock"
 TICK_S = float(os.environ.get("SIM_TICK_S", 0.25))  # segundos de reloj entre pasos/frames
 CHUNK_S = 900.0  # bloque de demanda agendada (15 min simulados)
+PURGE_S = 300.0  # los viajes terminados hace más de esto se borran de memoria (quedan en los contadores)
 
 Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
@@ -77,6 +78,7 @@ class SimManager:
     def start(self, params: SimStart) -> None:
         self.params = params
         self.sc = build_scenario(self.data_dir, params.demand_mult, params.period, params.seed, horizon_s=CHUNK_S)
+        self.sc.sim.purge_completed_s = PURGE_S  # memoria acotada: la demo puede correr horas
         self._od = load_demand(self.data_dir / "demand.csv")
         self._profile, self._bin_s = load_profile(self.data_dir / "demand_profile.json", params.period)
         self.scheduled_until = CHUNK_S
