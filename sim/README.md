@@ -8,7 +8,7 @@ Simulador mesoscópico de eventos discretos (decisiones 0003, 0005 y 0010).
 | `network.py` | Lee `network.geojson` y `signals.json` (contrato 0006); a los semáforos sin programación les asigna uno por defecto de 2 fases por eje |
 | `demand.py` | Tráfico de fondo: llegadas de Poisson desde `demand.csv` × perfil punta/valle × multiplicador; ruteo por camino más corto |
 | `frames.py` | Frames del contrato 0006 (ocupación por arco, posición de los vehículos, fase de los semáforos) |
-| `emergency.py` | Ambulancia (1 unidad) y bomberos (2 unidades); ruta estática vs. A* con colas; estrategias `base`, `prioridad`, `ruteo` y `ruteo_prioridad`; `run_trip` mide `T_libre`, `T_real`, demora, detenciones, tramo más lento y el efecto en el tráfico de fondo, sobre una copia del estado |
+| `emergency.py` | Ambulancia (1 unidad) y bomberos (2 unidades); ruta estática vs. A* con colas; estrategias `base`, `prioridad`, `ruteo`, `ruteo_prioridad` y `prioridad_vaciado`; `run_trip` mide `T_libre`, `T_real`, demora, detenciones, tramo más lento y el efecto en el tráfico de fondo, sobre una copia del estado |
 | `scenario.py` | Arma un escenario completo desde una carpeta de datos + CLI |
 
 ## Uso

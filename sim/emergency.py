@@ -15,6 +15,8 @@ Estrategias:
   cuando la emergencia cruza, el semáforo vuelve a su ciclo normal.
 - `ruteo`: A* con colas, sin prioridad.
 - `ruteo_prioridad`: ruta A* con colas + prioridad semafórica.
+- `prioridad_vaciado`: ruta estática + prioridad semafórica + vaciado (decisión 0018): en los `FLUSH_K`
+  semáforos por delante, el acceso de la ruta alarga su verde en `FLUSH_W × verde`.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
@@ -31,9 +33,11 @@ VEHICLE_TYPES: dict[str, dict] = {
     "ambulancia": {"units": 1},
     "bomberos": {"units": 2},
 }
-STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad")
+STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado")
 SMART_ROUTE = ("ruteo", "ruteo_prioridad")  # eligen la ruta con A* y colas
-PRIORITY = ("prioridad", "ruteo_prioridad")  # reciben verde en los semáforos
+PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado")  # reciben verde en los semáforos
+FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
+STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -107,10 +111,12 @@ def _background_stats(sim: Simulation, t0: float, t1: float) -> dict:
 background_stats = _background_stats  # API pública (la usa sim/metrics.py); misma firma
 
 
-def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str) -> None:
+def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str,
+                   dose: tuple | None = None, flush: tuple[int, float] | None = None) -> None:
     """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
+    flush = flush if flush is not None else STRATEGY_FLUSH.get(strategy)
     sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
-                    priority=strategy in PRIORITY)
+                    priority=strategy in PRIORITY, dose=dose, flush=flush)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
