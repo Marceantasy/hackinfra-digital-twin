@@ -20,7 +20,7 @@
 | 2. Tráfico de fondo + calles coloreadas | 22:00–03:30 | El simulador corre con semáforos, pares y colas; la ocupación se ve en el mapa | **Hito A:** mapa de calor de ocupación en vivo |
 | 3. Emergencia + demora | 03:30–06:30 | Origen y destino con clics, ruta, `T_libre`/`T_real`/demora | **Hito B:** viaje de ambulancia medido de punta a punta |
 | 4. Comparación de estrategias | 06:30–09:00 | Las 4 estrategias, misma demanda, ¿se traslada el taco? | **Hito C:** tabla y vista comparativa |
-| 5. Pulido de la demo (+ Mistral opcional) | 09:00–11:00 | UI completa, reproducible y estable | Demo en `main` con un solo comando |
+| 5. Pulido de la demo (+ Velum Labs opcional) | 09:00–11:00 | UI completa, reproducible y estable | Demo en `main` con un solo comando |
 | 6. Ficha, pitch y publicación | 10:00–12:00 | Ficha breve, pitch y post público | Ficha en `docs/` y post publicado |
 | 7. Buffer y ensayo | 12:00–13:00 | Congelar, grabar el respaldo y ensayar | Tag `v1-demo` y video de respaldo |
 
