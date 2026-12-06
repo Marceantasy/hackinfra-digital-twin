@@ -15,7 +15,7 @@ Versión corta de [`pitch.md`](pitch.md), con la misma persona, frase, cifras y 
 
 ## A. Guion con tiempos
 
-**Total: 346 palabras ≈ 2:40 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:55. Lo que va entre
+**Total: 354 palabras ≈ 2:43 a 130 palabras por minuto**; con ~15 s de espera en la demo, 2:58. Lo que va entre
 corchetes es una acción, no se dice.
 
 ### 1. Problema · 30 s · 64 palabras
@@ -55,11 +55,9 @@ incluso a la que cruza en rojo. Sin cruzar ninguno.
 ¿Y el taco se va a otra calle? No: el resto del tráfico no empeora. Las transversales cargan algo más en hora punta, y lo
 mostramos: para eso sirve un gemelo digital.
 
-### 3. El agente · 30 s · 60 palabras
+### 3. El agente · 30 s · 68 palabras
 
-Detrás hay un agente que gestiona los semáforos de la ruta. No sigue un plan fijo: estima cuándo llega la ambulancia a cada
-semáforo y cuántos autos tiene delante, agenda cada verde y vuelve a calcular en cada cuadra. Si el verde normal ya alcanza, no
-le corta el turno a nadie. Por eso el resto del tráfico no empeora.
+Detrás hay un agente que gestiona los semáforos de la ruta. Para cada uno decide cuándo dar el verde: justo antes de que llegue la ambulancia, con tiempo para vaciar la fila y más holgura mientras más lejos está. Si el verde normal ya alcanza, no le corta el turno a nadie. Por eso el resto del tráfico no empeora.
 
 ### 4. Qué sigue · 20 s · 36 palabras
 
@@ -87,7 +85,7 @@ Las mismas 8 slides de [`pitch.md`](pitch.md) (sección B) y la misma presentaci
 | 3 · En vivo | «Irarrázaval, Ñuñoa · en vivo.» | Transición a la app: «Esto es Irarrázaval…». |
 | 4 · El resultado | «3 minutos, no 11.» | Once contra tres, y que en hora punta le ganamos incluso a la que cruza en rojo. |
 | 5 · ¿Se traslada el taco? | «Las calles transversales casi no lo notan.» | Menos de 1 % en punta; en saturación, un costo pequeño que mostramos a propósito. |
-| 6 · El agente | «Un agente que gestiona los semáforos.» | Qué hace el agente y cómo se reajusta al tráfico (sección 3). |
+| 6 · El agente | «Un agente que gestiona los semáforos.» | Qué hace el agente y cuándo fuerza cada verde (sección 3). |
 | 7 · Qué sigue | «Software, no obra civil.» | UOCT y piloto (sección 4). |
 | 8 · Cierre | LA FRASE, completa. | El cierre (sección 5). |
 
@@ -115,10 +113,10 @@ tráfico («misma hora, mismos autos, misma fila») mientras se espera.
   |---|---|---|---|
   | Problema | 30 s | 64 | 30 s |
   | Demo | 70 s + 15 s | 149 | 69 s (+ ~15 s de espera) |
-  | El agente | 30 s | 60 | 28 s |
+  | El agente | 30 s | 68 | 31 s |
   | Qué sigue | 20 s | 36 | 17 s |
   | La frase otra vez | 15 s | 37 | 17 s |
-  | **Total** | **180 s** | **346** | **≈ 160 s (2:40) + ~15 s de espera = 2:55** |
+  | **Total** | **180 s** | **354** | **≈ 163 s (2:43) + ~15 s de espera = 2:58** |
 
   Conteo hecho con un script sobre el texto hablado (sin las acciones entre corchetes). Si en el ensayo pasa de 3:00, se corta
   primero la frase «Lo que se mueve es nuestro simulador…» y después «Y calibrarlo con conteos reales en un corredor piloto».
