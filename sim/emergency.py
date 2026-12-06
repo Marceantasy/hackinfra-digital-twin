@@ -133,12 +133,20 @@ def _expected_signal_wait(sim: Simulation, eid: str) -> float:
     return red * red / (2 * sig.cycle_s)
 
 
-def dynamic_cost(sim: Simulation, eid: str) -> float:
+# Calibración del A* (rama calibrar-astar). Valores por defecto = comportamiento anterior.
+# SIGNAL_WAIT_PRIORITY: factor de la espera esperada en rojo cuando la estrategia recibe verde (0 = no se cobra).
+# ASTAR_MARGIN: el A* solo deja la ruta estática si su costo baja más de esta fracción (0 = siempre la mejor).
+SIGNAL_WAIT_PRIORITY = 1.0
+ASTAR_MARGIN = 0.0
+
+
+def dynamic_cost(sim: Simulation, eid: str, signal_wait: float = 1.0) -> float:
     e = sim.edges[eid]
-    return e.free_time_s + len(e.queue) * e.headway_s + _expected_signal_wait(sim, eid)
+    return e.free_time_s + len(e.queue) * e.headway_s + signal_wait * _expected_signal_wait(sim, eid)
 
 
-def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: frozenset = frozenset()) -> list[str] | None:
+def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: frozenset = frozenset(),
+                signal_wait: float = 1.0) -> list[str] | None:
     """A* con el estado actual de las colas. Heurística: distancia en línea recta / velocidad máxima de la red.
     `exclude`: arcos que no se pueden usar (p. ej. el contrasentido al replanificar)."""
     vmax = max(e.maxspeed_kmh for e in net.edges.values()) / 3.6
@@ -146,7 +154,7 @@ def astar_route(sim: Simulation, net: Network, origin: str, dest: str, exclude: 
     for e in net.edges.values():
         if e.id in exclude:
             continue
-        w = dynamic_cost(sim, e.id)
+        w = dynamic_cost(sim, e.id, signal_wait)
         if not g.has_edge(e.u, e.v) or g[e.u][e.v]["w"] > w:
             g.add_edge(e.u, e.v, w=w, id=e.id)
 
@@ -183,7 +191,18 @@ def make_replanner(net: Network):
 def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
     if strategy not in STRATEGIES_READY:
         raise NotImplementedError(f"La estrategia '{strategy}' todavía no está implementada")
-    route = astar_route(sim, net, origin, dest) if strategy in SMART_ROUTE else router.route(origin, dest)
+    if strategy in SMART_ROUTE:
+        sw = SIGNAL_WAIT_PRIORITY if strategy in PRIORITY else 1.0
+        route = astar_route(sim, net, origin, dest, signal_wait=sw)
+        if route and ASTAR_MARGIN > 0:
+            fixed = router.route(origin, dest)
+            if fixed and fixed != route:
+                c_fixed = sum(dynamic_cost(sim, e, sw) for e in fixed)
+                c_new = sum(dynamic_cost(sim, e, sw) for e in route)
+                if c_new > (1 - ASTAR_MARGIN) * c_fixed:
+                    route = fixed
+    else:
+        route = router.route(origin, dest)
     if not route:
         raise TripError(f"No hay ruta entre {origin} y {dest}")
     return route
