@@ -158,7 +158,7 @@ Plan acordado el 6 dic a las 02:45. Cada tarea tiene un **criterio de aceptació
 Especificación completa, contratos de API y criterios de aceptación en **[`docs/handoff-funcionalidades.md`](docs/handoff-funcionalidades.md)**. Si falta tiempo se corta en este orden: F2 → F1 → F4.
 - [x] **F4. Contador de impacto de la sesión** (solo frontend; usa `baseResult` de la vista comparativa) *(sugerido: Conso)* · ✅ **Marcelo** · 04:46 · PR #46
 - [x] **F1-back. Isócronas: `GET /coverage`** (Dijkstra con `dynamic_cost` vs. costo con prioridad) · ✅ **Mario** (agente) · 04:45 · PR #47
-- [ ] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)* · 🔒 **Marcelo** (agente) · desde 04:57 · rama `marcelo/f1-front`
+- [x] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)* · ✅ **Marcelo** · 05:21 · PR #50
 - [ ] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0023 (umbral) *(sugerido: Mario)* · 🔒 **Marcelo** (agente) · desde 04:35 · rama `marcelo/f2-turno`
 - [ ] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)* · 🔒 **Marcelo** (agente) · desde 04:35 · rama `marcelo/f2-turno`
 
