@@ -32,6 +32,8 @@ function signalWait(prog, inId, outId) {
     }
   }
   if (!allowed) return null;
+  // En todas las fases (p. ej. el tramo interno de un cruce agrupado): nunca tiene rojo.
+  if (prog.phases.every((p) => p.movements.some((m) => String(m[0]) === inId && String(m[1]) === outId))) return 0;
   const red = Math.max(0, C - green);
   return (red * red) / (2 * C);
 }
@@ -118,9 +120,10 @@ export function offlineTrip({ network, signals, frame, origin, dest, vehicleType
     const next = route[i + 1];
     if (!next) return;
     const prog = signals?.[e.v];
-    const red = priority ? 0 : signalWait(prog, e.id, next.id) || 0;
+    const redBase = signalWait(prog, e.id, next.id) || 0; // la espera que tendría sin prioridad
+    const red = priority ? 0 : redBase;
     const wait = red + queueDelay(e, queueById, qf);
-    if (prog && priority) {
+    if (prog && priority && redBase > 0) { // solo cuenta los semáforos que de verdad le habrían dado rojo
       preempted.push({ node_id: e.v, t_start: Math.round(t), t_end: Math.round(t + Math.max(wait, 1)) });
     }
     if (wait > 0.5) {
