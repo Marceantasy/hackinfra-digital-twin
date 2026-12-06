@@ -26,6 +26,11 @@ alarga cada verde en `w × verde` hasta que la emergencia cruza, para sacar la f
 Después los otros accesos de ese cruce recuperan el tiempo (si `dose_compensation`). Ninguna extensión
 deja a la fase que sigue con menos de `MIN_GREEN_S`.
 
+Vaciado adaptativo (`add_vehicle(..., adapt=margen_s)`, decisión 0020): para cada semáforo de la ruta se calcula
+`t_set = ETA − fila × headway − margen − despeje` y solo entonces se fuerza el verde del acceso (como la prioridad):
+si el verde natural ya cubre la llegada, no se corta a nadie; si llega en rojo, el verde se adelanta (la fase en
+curso conserva `MIN_GREEN_S`); una fila larga lo adelanta más. Vence a los `ADAPT_MAX_S` si no logra pasar.
+
 Pare y ceda el paso aplican solo a los accesos secundarios (`minor_edges`); si no se entrega
 esa información, el pare aplica a todos los accesos y el ceda el paso no exige nada.
 Grafo desde network.geojson: `sim/network.py`. Demanda: `sim/demand.py`. Frames: `sim/frames.py`.
@@ -51,6 +56,9 @@ DOSE_F0 = 0.8  # SUPUESTO: fracción del verde que se quita en el cruce de la am
 DOSE_LAMBDA = 2.0  # SUPUESTO: escala del decaimiento exponencial, en cruces
 DOSE_COMP_MAX_S = 120.0  # SUPUESTO: duración máxima de la compensación
 FLUSH_MAX_S = 120.0  # SUPUESTO: duración máxima del vaciado en un cruce
+ADAPT_MAX_S = 60.0  # SUPUESTO: un verde forzado que no logra pasar a la emergencia (spillback) se suelta tras esto
+ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
+ADAPT_MARGIN_S = 3.0  # SUPUESTO: holgura entre el fin de la descarga de la fila y la llegada de la emergencia
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
 
@@ -112,6 +120,16 @@ class Signal:
                 return i
             acc += g
         return None
+
+    def phase_elapsed(self, t: float) -> float:
+        """Segundos que lleva la fase en curso en `t` (0 si es todo rojo)."""
+        x = (t - self.offset_s + EPS) % self.cycle_s
+        acc = 0.0
+        for g, _ in self.phases:
+            if x < acc + g:
+                return x - acc
+            acc += g
+        return 0.0
 
     def allows(self, mov: Movement, t: float) -> bool:
         i = self.phase_at(t)
@@ -187,6 +205,7 @@ class Vehicle:
     dose_upto: int = -1  # último índice de la ruta por el que ya pasó la ambulancia futura
     flush: tuple[int, float] | None = None  # (k, w) del vaciado
     flush_upto: int = -1
+    adapt: float | None = None  # margen (s) del vaciado adaptativo: verde forzado según la fila de cada cruce
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
@@ -266,12 +285,14 @@ class Simulation:
 
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
                     vid: str | None = None, units: int = 1, priority: bool = False,
-                    dose: tuple | None = None, flush: tuple[int, float] | None = None) -> str:
+                    dose: tuple | None = None, flush: tuple[int, float] | None = None,
+                    adapt: float | None = None) -> str:
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
-        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush)
+        self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush,
+                                    adapt=adapt)
         self._push(t, "spawn", (vid,))
         return vid
 
@@ -342,6 +363,7 @@ class Simulation:
         self._push(self.t + first.free_time_s, "arrive", (first.id, vid))
         self._update_dosing(veh)
         self._update_flush(veh)
+        self._arm_adaptive(veh)
         self._maybe_preempt(veh, first)
         if oq:  # puede que quepa el siguiente que espera
             self._push(self.t, "spawn", (oq[0],))
@@ -459,8 +481,8 @@ class Simulation:
 
     def _maybe_preempt(self, veh: Vehicle, edge: Edge) -> None:
         """La emergencia entró a `edge`: si al final hay semáforo, se le da verde a su acceso."""
-        if not veh.priority or veh.idx >= len(veh.route) - 1:
-            return
+        if not veh.priority or veh.adapt is not None or veh.idx >= len(veh.route) - 1:
+            return  # con `adapt` el verde forzado lo decide `_on_adapt`, no la entrada al arco
         node = edge.v
         sig = self.signals.get(node)
         if sig is None or node in self.preempt:
@@ -477,6 +499,75 @@ class Simulation:
         self.preempt_log.append((node, start, self.t))
         for w in sorted(self._preempt_waiters.pop(node, set())):
             self._push(self.t, "try", (w,))
+
+    # ---------- vaciado adaptativo ----------
+    def _adapt_eta(self, veh: Vehicle, j: int) -> float:
+        """Cota inferior de la llegada de `veh` a la línea de detención del arco `j` (a velocidad libre)."""
+        cur = self.edges[veh.route[veh.idx]]
+        eta = self.t if veh.queued else max(self.t, veh.t_edge_enter + cur.free_time_s)
+        for m in range(veh.idx + 1, j + 1):
+            eta += self.edges[veh.route[m]].free_time_s
+        return eta
+
+    def _adapt_ahead(self, veh: Vehicle, j: int) -> int:
+        """Unidades de vehículo que estarán delante de `veh` en la fila del arco `j`."""
+        edge = self.edges[veh.route[j]]
+        if j > veh.idx:
+            return edge.count
+        if not veh.queued:  # va por el arco: los autos que ya estaban llegan a la línea antes que ella
+            return max(0, edge.count - veh.units)
+        queue = list(edge.queue)
+        ahead = queue[:queue.index(veh.id)] if veh.id in queue else queue
+        return sum(self.vehicles[v].units for v in ahead)
+
+    def _adapt_set_time(self, veh: Vehicle, j: int) -> float:
+        edge = self.edges[veh.route[j]]
+        drain = self._adapt_ahead(veh, j) * edge.headway_s  # lo que tarda en salir la fila de delante
+        return self._adapt_eta(veh, j) - drain - (veh.adapt or 0.0) - PREEMPT_CLEAR_S
+
+    def _arm_adaptive(self, veh: Vehicle) -> None:
+        """Agenda, por cada semáforo de la ruta, la revisión que decide cuándo forzar su verde."""
+        if veh.adapt is None:
+            return
+        for j in range(veh.idx, len(veh.route) - 1):
+            if self.edges[veh.route[j]].v in self.signals:
+                self._push(max(self.t, self._adapt_set_time(veh, j)), "adapt", (veh.id, j))
+
+    def _on_adapt(self, vid: str, j: int) -> None:
+        veh = self.vehicles.get(vid)
+        if veh is None or veh.t_end is not None or veh.idx > j:
+            return
+        edge = self.edges[veh.route[j]]
+        node = edge.v
+        if node in self.preempt:
+            return
+        t_set = self._adapt_set_time(veh, j)
+        if t_set > self.t + 0.5:  # la emergencia va más lenta que a velocidad libre: se revisa más tarde
+            self._push(t_set, "adapt", (vid, j))
+            return
+        sig = self.signals[node]
+        mov = (edge.id, veh.route[j + 1])
+        if sig.allows(mov, self.t):
+            window = sig.green_window(mov, self.t)
+            eta = self._adapt_eta(veh, j)
+            if window and window[1] >= eta + 1.0:  # el verde natural alcanza: no se corta a nadie
+                self._push(max(self.t + 0.5, window[1] - 2.0), "adapt", (vid, j))
+                return
+            start = self.t
+        else:  # se adelanta el verde, pero la fase en curso conserva al menos MIN_GREEN_S
+            start = self.t + max(PREEMPT_CLEAR_S, MIN_GREEN_S - sig.phase_elapsed(self.t))
+        self.preempt[node] = (edge.id, start, veh.id)
+        self._push(start + ADAPT_MAX_S, "adapt_expire", (vid, j))
+        if edge.queue:
+            self._push(max(start, edge.next_free_t), "try", (edge.id,))
+
+    def _on_adapt_expire(self, vid: str, j: int) -> None:
+        veh = self.vehicles.get(vid)
+        node = self.edges[veh.route[j]].v if veh is not None else None
+        if veh is None or veh.t_end is not None or veh.idx > j or self.preempt.get(node, (0, 0, None))[2] != vid:
+            return  # ya cruzó (el verde se soltó solo) o lo tiene otra emergencia
+        self._release_preempt(node)
+        self._push(self.t + ADAPT_COOLDOWN_S, "adapt", (vid, j))
 
     # ---------- dosificación móvil ----------
     def _update_dosing(self, veh: Vehicle) -> None:

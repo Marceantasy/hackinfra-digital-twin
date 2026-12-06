@@ -51,13 +51,13 @@ def _queue(sim: Simulation, edges: tuple[str, ...]) -> int:
 def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Corridor, origin: str, dest: str,
                      strategy: str, vehicle_type: str = "ambulancia", window_s: float = BG_WINDOW_S,
                      vid: str = "emergencia", dose: tuple | None = None,
-                     flush: tuple[int, float] | None = None) -> dict:
+                     flush: tuple[int, float] | None = None, adapt: float | None = None) -> dict:
     t0 = sim.t
     route = plan_route(sim, net, router, origin, dest, strategy)
     sc = sim.copy()
     sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     n_rel0 = len(sc.gridlock_releases)
-    inject_vehicle(sc, route, vehicle_type, strategy, vid, dose=dose, flush=flush)
+    inject_vehicle(sc, route, vehicle_type, strategy, vid, dose=dose, flush=flush, adapt=adapt)
     n_flush0 = len(sc.flush_log)
     n_dose0 = len(sc.dose_log)
 

@@ -1,0 +1,39 @@
+# 0020: Vaciado adaptativo (estrategia `vaciado_adaptativo`)
+
+- **Fecha / hora:** dom 6 dic, ~02:00
+- **Estado:** Aceptada
+- **Quién decide:** Mario
+
+## Contexto
+El vaciado fijo de la 0018 (k=5 cruces, alargue `w=0,6`) deja en punta calibrada una demora de la ambulancia de
+~13-22 s con `prioridad`, de la que recupera solo ~4-11 s. Alarga siempre lo mismo, llegue como llegue la
+ambulancia y sea corta o larga la fila, y no cubre el caso en que la ambulancia llega en rojo. Además la
+`prioridad` actual fuerza el verde y deja en rojo a las transversales desde que la ambulancia entra al arco, aunque falten
+50 s para el cruce.
+
+## Opciones consideradas
+1. **Seguir con el vaciado fijo (0018):** simple, ya medido; deja la mayor parte de la demora y no ayuda cuando llega en rojo.
+2. **Tres mejoras sueltas** (alargue proporcional a la fila, adelantar el verde, k adaptativo): se solapan entre sí.
+3. **Un solo mecanismo: verde forzado anticipado.** Para cada semáforo de la ruta, `t_set = ETA − fila × headway −
+   margen − despeje`; recién ahí se fuerza el verde del acceso. Hace las tres cosas a la vez.
+
+## Decisión
+Opción 3, estrategia `vaciado_adaptativo` (ruta estática + este verde forzado), margen 9 s:
+- **Alargue proporcional a la fila:** el verde forzado empieza `fila × headway` antes de la llegada.
+- **Adelantar el verde:** si la ambulancia llega en rojo, el verde se adelanta recortando la fase en curso, que conserva al menos `MIN_GREEN_S` = 7 s.
+- **k adaptativo:** no hay k; cada semáforo se agenda por su ETA (a velocidad libre, cota inferior) y se revisa al llegar la hora.
+- Si el verde natural ya cubre la llegada, no se corta a nadie.
+- Salvaguarda: un verde forzado que no logra pasar a la ambulancia (spillback) se suelta a los 60 s y se reintenta a los 30 s.
+
+## Resultados (research/adaptativo.md)
+Margen elegido con semillas 1-4; evaluado con 5-12 (otras). Frente a `prioridad`, mismo tráfico:
+- Punta calibrada (×0,55): demora 12,6 s → ~1 s (mediana −6,6 s), 78 % de los viajes mejora, 0 % empeora, red −0,3 %.
+- Demanda ×1,25 y ×1,5: mediana −35 s y −130 s, red −4,7 % y −5,1 %.
+- Bloqueo total (`avenida`, `entradas`, ~2× la punta real): el costo para la red es −0,5 %, pero entre 16 y 25 % de los viajes queda peor que `prioridad` y una ambulancia de 32 no llega en `entradas`. Ahí ninguna estrategia sirve (demoras de 700-800 s).
+
+## Consecuencias
+- Valor nuevo y aditivo en `strategy` de `POST /trip`; el contrato (0006) no cambia.
+- El ETA usa velocidad libre y la fila al momento de revisar: no anticipa autos que se sumen después.
+- El mapa en vivo sigue mostrando la fase normal durante el verde forzado (pendiente de `sim/frames.py`).
+- Margen, `ADAPT_MAX_S` y `ADAPT_COOLDOWN_S` son SUPUESTOS ajustados con la demanda sintética calibrada.
+- Reproducir: `python -m sim.adapt_sweep --seeds 5 6 7 8 9 10 11 12 --scenarios calibrado general125 general150 avenida entradas --margins 9 --csv ...`
