@@ -44,7 +44,7 @@
 - [x] Resumen por área (nodos, arcos, semáforos, pares, ceda el paso, % de atributos faltantes) para **Providencia–Alameda, Irarrázaval y Vicuña Mackenna** → `research/comparacion-areas.md` · ✅ **Mario** · 20:45 · PR #9
 - [x] Elegir el área y el radio con esos datos → **decisión 0007** · ✅ **Mario** · 20:45 · PR #9
 - [x] Reglas para rellenar atributos faltantes (pistas y velocidad por tipo de vía) documentadas como `SUPUESTO` · ✅ **Mario** · 20:45 · PR #9
-- [ ] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo · 🔒 **Marcelo** (agente) · desde 23:39 · rama `marcelo/bases` (sigue) · en PR, pasando critic · en PR, pasando critic · en PR, pasando critic
+- [x] Ubicar las bases de SAMU y bomberos (compañías) cercanas al área, para usarlas como orígenes realistas de la demo · ✅ **Marcelo** · 23:54 · PR #19 (`research/bases-emergencia.md`)
 - [ ] Enviar en paralelo la solicitud de programación de semáforos a la UOCT
 
 **Investigación del problema**
@@ -72,7 +72,7 @@
 **Semáforos y demanda** (`data/`, `sim/signals.py`)
 - [x] Fases por cruce (agrupar los accesos por eje) y tiempos con **Webster** (`C0 = (1,5L+5)/(1−Y)`, `g_i = (C−L)·y_i/Y`) → `signals.json` · ✅ **Mario** · 20:45 · PR #9
 - [x] Matriz OD sintética + curva de hora punta/valle → `demand.csv` · ✅ **Mario** · 20:45 · PR #9
-- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas · ⚠️ **Mario: revisar `research/calibracion.md`** (PR de investigación de Marcelo): la demanda actual es ~2× la real; punto de partida ×0,5
+- [ ] Calibración gruesa: ajustar la demanda para que las velocidades simuladas se parezcan a las observadas · ⚠️ **Mario: revisar `research/calibracion.md`** (PR de investigación de Marcelo): la demanda actual es ~2× la real; punto de partida ×0,50–0,55 (tabla verificada con 3 semillas en PR #19)
 
 **API y frontend** (`api/`, `app/`)
 - [x] API FastAPI: `GET /network`, `POST /sim/start`, `POST /sim/control`, `WS /sim/stream` · ✅ **Marcelo** · 20:24 · PR #5
