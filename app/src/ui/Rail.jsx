@@ -241,9 +241,9 @@ export default function Rail({ sim, trip, onHighlight }) {
         <p className="label">Ocupación de la calle</p>
         <span className="lane lane--legend" style={{ '--ramp': OCC_GRADIENT }} aria-hidden="true" />
         <div className="legend__ticks num" aria-hidden="true">
-          <span>libre</span>
-          <span>fluye</span>
-          <span>saturada</span>
+          <span style={{ left: '0%' }}>0 %</span>
+          <span style={{ left: '40%' }}>40 %</span>
+          <span style={{ left: '80%' }}>80 %</span>
         </div>
         {network && (
           <ul className="controls">

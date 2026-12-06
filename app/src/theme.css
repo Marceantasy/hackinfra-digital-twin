@@ -195,7 +195,9 @@ input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius
 
 /* ── Leyenda ────────────────────────────────────────── */
 .legend { gap: 8px; }
-.legend__ticks { display: flex; justify-content: space-between; color: var(--tiza-3); font-size: 11px; }
+.legend__ticks { position: relative; height: 14px; color: var(--tiza-3); font-size: 11px; }
+.legend__ticks span { position: absolute; transform: translateX(-50%); }
+.legend__ticks span:first-child { transform: none; }
 .controls { list-style: none; display: flex; gap: 16px; margin-top: 4px; color: var(--tiza-2); font-size: 11px; }
 .controls li { display: inline-flex; align-items: center; gap: 4px; }
 .controls .num { color: var(--tiza); font-weight: 600; }
