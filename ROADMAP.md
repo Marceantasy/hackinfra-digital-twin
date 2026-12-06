@@ -161,8 +161,8 @@ Especificación completa, contratos de API y criterios de aceptación en **[`doc
 - [x] **F4. Contador de impacto de la sesión** (solo frontend; usa `baseResult` de la vista comparativa) *(sugerido: Conso)* · ✅ **Marcelo** · 04:46 · PR #46
 - [x] **F1-back. Isócronas: `GET /coverage`** (Dijkstra con `dynamic_cost` vs. costo con prioridad) · ✅ **Mario** (agente) · 04:45 · PR #47
 - [x] **F1-front. Isócronas: capa de cobertura + tarjeta "% de la red en 4 min"** *(sugerido: Marcelo)* · ✅ **Marcelo** · 05:21 · PR #50
-- [ ] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0023 (umbral) *(sugerido: Mario)* · 🔒 **Marcelo** (agente) · desde 04:35 · rama `marcelo/f2-turno`
-- [ ] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)* · 🔒 **Marcelo** (agente) · desde 04:35 · rama `marcelo/f2-turno`
+- [x] **F2-back. Turno de llamadas SAMU: `/calls/start`, `/calls/stop`, `/calls/stats`** + decisión 0025 (umbral) *(sugerido: Mario)* · ✅ **Marcelo** · 05:35 · PR #48
+- [x] **F2-front. Panel "Turno SAMU"** (iniciar/detener, indicadores con vs. sin prioridad, últimas llamadas) *(sugerido: Conso)* · ✅ **Marcelo** · 05:35 · PR #48
 
 ## Fase 5: Pulido de la demo (09:00–11:00)
 - [x] Recorte de la demo: Irarrázaval entre Campos de Deportes y Suecia, con un semáforo por cruce (nodos a < 35 m agrupados en un solo controlador sincronizado) → `data/demo/` · ✅ **Conso** (agente) · 00:21 · PR #22
