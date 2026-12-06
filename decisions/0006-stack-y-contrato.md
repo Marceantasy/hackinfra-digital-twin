@@ -13,6 +13,7 @@
 
 ## Modo de la demo
 - **En vivo:** el backend simula y emite frames por WebSocket; el usuario elige el tipo de emergencia, el origen, el destino y la demanda.
+- **`GET /coverage?lat=&lon=&vehicle_type=&thresholds=`** (F1, Fase 4c): isócronas desde el cruce más cercano. Responde `{origin_node, t, thresholds_s, edges: [{edge_id, t_base_s, t_prio_s}], summary: {base, prioridad}}`, con `summary.<k>.pct_len_<min>min` = % del largo total de la red alcanzable dentro del umbral. `t_*_s` es el tiempo hasta el final del arco; los inalcanzables no aparecen. `thresholds` (opcional, segundos separados por coma, hasta 4, 30–1800) por defecto `120,180,240` (el handoff proponía `240,480`, pero el área mide ~1,6 km y a 8 min ya se cubre el 100 %). Costo base = `dynamic_cost`; costo con prioridad = `free_time + 0,5 × fila × headway` (`SUPUESTO`, `sim/coverage.py`). Errores: `422` por umbrales inválidos.
 - **Respaldo precalculado:** algunos escenarios clave (por ejemplo, ambulancia y bomberos × demanda 100/150 % × las 4 estrategias) se guardan como secuencias de frames + `trip_result` en `outputs/precalc/`. El frontend tiene un modo que los reproduce sin backend en vivo.
 
 ## Contrato (no se cambia sin avisar a los tres)

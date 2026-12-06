@@ -27,6 +27,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from sim.coverage import THRESHOLDS_S, compute_coverage, edge_costs
 from sim.demand import load_demand, load_profile, schedule_background
 from sim.emergency import MAX_TRIP_S, TripError, inject_vehicle, run_trip
 from sim.frames import SmoothFrames
@@ -171,6 +172,18 @@ class SimManager:
                 self.busy -= 1
             return {**result, "origin_node": o, "dest_node": d, "injected": injected}
 
+    async def coverage(self, lat: float, lon: float, thresholds_s: tuple[float, ...] | None = None) -> dict:
+        """Isócronas desde el cruce más cercano. Los costos se leen con el candado (610 arcos, rápido);
+        el Dijkstra va fuera, en otro hilo, para no frenar el bucle en vivo (ver hotfix #32)."""
+        with self._lock:
+            sim, net = self.sc.sim, self.sc.net
+            base, prio = edge_costs(sim)
+            t = sim.t
+            edges = [(e.id, e.u, e.v, e.length_m) for e in sim.edges.values()]
+        origin = net.nearest_node(lat, lon)
+        res = await asyncio.to_thread(compute_coverage, edges, base, prio, origin, thresholds_s or THRESHOLDS_S)
+        return {"origin_node": origin, "t": round(t, 1), **res}
+
     def frame(self) -> dict:
         with self._lock:
             return self.frames.build(self.sc.sim)
@@ -264,6 +277,21 @@ async def trip(req: TripRequest):
         raise HTTPException(501, str(e))
     except TripError as e:
         raise HTTPException(422, str(e))
+
+
+@app.get("/coverage")
+async def coverage(lat: float, lon: float, vehicle_type: VehicleType = "ambulancia", thresholds: str = ""):
+    """Tiempo de llegada a cada arco desde el cruce más cercano a (lat, lon), sin y con prioridad. `vehicle_type`
+    se acepta por contrato; hoy ambos tipos usan los mismos costos. `thresholds`: umbrales en segundos separados por
+    coma (opcional, hasta 4, entre 30 y 1800; por defecto 120,180,240). El área mide ~1,6 km, así que a 8 min ya se cubre
+    toda la red."""
+    try:
+        ths = tuple(sorted(float(x) for x in thresholds.split(",") if x.strip()))
+    except ValueError:
+        raise HTTPException(422, "thresholds debe ser una lista de segundos separados por coma")
+    if len(ths) > 4 or any(not 30 <= t <= 1800 for t in ths):
+        raise HTTPException(422, "thresholds: hasta 4 valores entre 30 y 1800 s")
+    return await mgr.coverage(lat, lon, ths or None)
 
 
 @app.websocket("/sim/stream")
