@@ -31,7 +31,7 @@ ciudad en hora punta. Y en cada rojo, el chofer elige: esperar, o cruzar y arrie
 Esto es Irarrázaval. La red real, sacada de OpenStreetMap: cada calle, cada semáforo, cada pare. Lo que se mueve no es un
 video. Es nuestro simulador calculando cada auto, en vivo.
 
-[Clic en «Anticipada · ambulancia atrapada».]
+[Clic en «Verde anticipado · ambulancia atrapada».]
 
 Pongo el barrio al ciento cincuenta por ciento. Un viernes malo. Las calles se ponen rojas. Y sale la ambulancia de Rosa.
 
@@ -144,11 +144,11 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 ### Preparación (antes de entrar a la sala)
 1. `git pull` en `main` (con el tag `v1-demo` si ya existe) y levantar la **red completa**:
    - Mac/Linux: `make demo` · Windows: `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`.
-   - Debe abrir en http://localhost:5173 con el indicador **«EN VIVO · MOTOR»**, no «mock».
+   - Debe abrir en http://localhost:5173 con el indicador **«Simulación en tiempo real»**, no «Sin conexión · simulación grabada».
 2. Navegador en pantalla completa, zoom en Irarrázaval, panel lateral visible. Sin otras pestañas ni notificaciones.
 3. Velocidad en **5×**, para que el viaje de 1,5 km dure unos 40 s de reloj. Demanda al **100 %** de inicio.
-4. Correr el caso **«Anticipada · ambulancia atrapada»** una vez completo, para confirmar que llega y aparece la comparación.
-   Después, **«Limpiar simulación»**.
+4. Correr el caso **«Verde anticipado · ambulancia atrapada»** una vez completo, para confirmar que llega y aparece la comparación.
+   Después, **«Reiniciar simulación»**.
 5. Revisar cómo se llama la barra de referencia en la comparación. Si la rama de Mario (`base_rojo`) ya está en `main`, la barra
    de arriba es la ambulancia que cruza en rojo; si no, es la ruta de un GPS con tráfico. En los dos casos sirve la frase «la de
    arriba es la de hoy», sin dar la cifra de la pantalla: la cifra que se dice es la de la slide 4.
@@ -158,7 +158,7 @@ Fondo oscuro, una sola oración grande por slide. La letra chica (fuentes y refe
 | # | Acción | Qué se ve | Frase del guion |
 |---|---|---|---|
 | 1 | Mostrar el mapa al 100 % | Calles con flujo, semáforos, reloj que avanza | «Esto es Irarrázaval…» |
-| 2 | Clic en «Anticipada · ambulancia atrapada» | La demanda sube a 150 % y sale la ambulancia | «Pongo el barrio al ciento cincuenta…» |
+| 2 | Clic en «Verde anticipado · ambulancia atrapada» | La demanda sube a 150 % y sale la ambulancia | «Pongo el barrio al ciento cincuenta…» |
 | 3 | Señalar delante de la ambulancia | Semáforos que pasan a verde antes de que llegue | «Miren delante de ella…» |
 | 4 | Esperar la llegada | Tarjeta comparativa con las dos barras | «Acá están las dos…» |
 | 5 | Pasar a la slide 4 y luego a la 5 | Cifras del barrido | «Medido en doce viajes…» |
@@ -174,8 +174,8 @@ Si el viaje se demora, se rellena con la frase de la copia exacta del tráfico. 
   recurso: muestra la ambulancia, pero no la comparación medida.
 
 ### Checklist antes de presentar
-- [ ] La demo corre en el computador que se va a usar, con la red completa y «EN VIVO · MOTOR».
-- [ ] El caso «Anticipada · ambulancia atrapada» se corrió una vez y la simulación quedó limpia.
+- [ ] La demo corre en el computador que se va a usar, con la red completa y «Simulación en tiempo real».
+- [ ] El caso «Verde anticipado · ambulancia atrapada» se corrió una vez y la simulación quedó limpia.
 - [ ] Velocidad en 5× y demanda al 100 %.
 - [ ] Revisado el nombre de la barra de referencia (paso 5 de la preparación).
 - [ ] Video de respaldo y capturas a mano.
