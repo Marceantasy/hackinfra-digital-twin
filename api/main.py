@@ -172,7 +172,7 @@ class SimManager:
                 with self._lock:
                     injected = req.inject and self.sc is sc  # si reiniciaron la simulación mientras tanto, no se inyecta
                     if injected:
-                        inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid)
+                        inject_vehicle(sim, result["route"], req.vehicle_type, req.strategy, vid, net=net)
                         ctl, _ = make_controller(req.strategy, sim.t, live=True)
                         if ctl:
                             self.controllers[vid] = ctl

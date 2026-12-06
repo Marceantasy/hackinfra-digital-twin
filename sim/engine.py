@@ -66,6 +66,10 @@ ADAPT_CHECK_S = 10.0  # SUPUESTO: cada cuánto se revisa si la emergencia avanza
 ADAPT_STALL_S = 30.0  # SUPUESTO: sin avanzar durante esto ⇒ se suelta el verde (spillback real, no una fila que anda lento)
 ADAPT_CAP_S = 300.0  # SUPUESTO: tope absoluto de un verde forzado, para no dejar a las transversales sin servicio
 ADAPT_COOLDOWN_S = 30.0  # SUPUESTO: espera antes de volver a forzarlo
+SPILL_S = 10.0  # SUPUESTO (E4): cada cuánto se revisa si hay arcos llenos por delante en la ruta
+SPILL_K = 4  # SUPUESTO (E4): cuántos arcos por delante se revisan
+SPILL_COOLDOWN_S = 30.0  # SUPUESTO (E4): espera entre dos verdes propagados al mismo cruce (no dejar sin verde a las transversales)
+REPLAN_S = 30.0  # SUPUESTO (E4): cada cuánto se recalcula la ruta mientras la emergencia espera en una fila
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
 EPS = 1e-9
 
@@ -214,6 +218,10 @@ class Vehicle:
     flush_upto: int = -1
     adapt: float | None = None  # margen (s) del vaciado adaptativo: verde forzado según la fila de cada cruce
     adapt_gen: int = 0  # generación de los eventos `adapt`: al recalcular, los de la anterior se descartan
+    replan: object | None = None  # (sim, vehículo) -> cola nueva de la ruta o None (E4); lo entrega la capa de ruteo
+    replan_s: float = REPLAN_S
+    n_replans: int = 0  # veces que cambió la ruta en el camino
+    spill: bool = False  # E4: propaga el verde al final de los arcos llenos de la ruta (spillback)
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
     edge_log: list[tuple[str, float, float]] = field(default_factory=list)  # (arco, t_entrada, t_salida)
@@ -252,6 +260,8 @@ class Simulation:
         self.eta_error_rel = 0.0  # ídem, proporcional al tiempo que falta: ETA estimada = real + rel × (real − ahora)
         # E2: (vehículo, cruce) -> (posición vista en la última revisión, instante en que avanzó por última vez)
         self._adapt_prog: dict[tuple[str, int], tuple[tuple, float]] = {}
+        self._spill_last: dict[tuple[str, str], float] = {}  # (vehículo, cruce) -> último verde propagado
+        self.spill_log: list[tuple[float, str]] = []  # (t, cruce) para métricas
         # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
         self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
         self._dose_waiters: dict[Movement, set[str]] = {}
@@ -304,14 +314,19 @@ class Simulation:
     def add_vehicle(self, route: list[str], t: float | None = None, special: str | None = None,
                     vid: str | None = None, units: int = 1, priority: bool = False,
                     dose: tuple | None = None, flush: tuple[int, float] | None = None,
-                    adapt: float | None = None) -> str:
+                    adapt: float | None = None, replan: object | None = None, lead_s: float = 0.0,
+                    spill: bool = False) -> str:
+        """`lead_s` (E4): el aviso llega `lead_s` antes de la salida: el verde anticipado se programa desde el aviso
+        con la ETA de la salida (`t` es la salida, no el aviso)."""
         self._validate_route(route)
         vid = vid or f"v{self._next_vid}"
         self._next_vid += 1
         t = self.t if t is None else t
         self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush,
-                                    adapt=adapt)
+                                    adapt=adapt, replan=replan, spill=spill)
         self._push(t, "spawn", (vid,))
+        if adapt is not None and lead_s > 0:
+            self._push(t - lead_s, "dispatch", (vid,))
         return vid
 
     def run(self, until: float) -> None:
@@ -359,6 +374,12 @@ class Simulation:
         heapq.heappush(self._events, (t, self._seq, kind, args))
         self._seq += 1
 
+    def _on_dispatch(self, vid: str) -> None:
+        """E4: llegó el aviso, la emergencia aún no sale: se programa el verde anticipado de su ruta."""
+        veh = self.vehicles[vid]
+        if veh.t_enter is None:
+            self._arm_adaptive(veh)
+
     def _on_spawn(self, vid: str) -> None:
         veh = self.vehicles[vid]
         if veh.t_enter is not None:  # evento repetido de un vehículo que ya entró
@@ -382,6 +403,8 @@ class Simulation:
         self._update_dosing(veh)
         self._update_flush(veh)
         self._arm_adaptive(veh)
+        if veh.spill:
+            self._push(self.t, "spill", (vid,))
         self._maybe_preempt(veh, first)
         if oq:  # puede que quepa el siguiente que espera
             self._push(self.t, "spawn", (oq[0],))
@@ -402,6 +425,9 @@ class Simulation:
         veh.t_stopline = self.t
         veh.queued = True
         edge.queue.append(vid)
+        if veh.replan is not None:
+            self._replan(veh)
+            self._push(self.t + veh.replan_s, "replan", (vid, veh.idx))
         if ADAPT_REARM and veh.adapt is not None:
             self._arm_adaptive(veh)  # llegó a la línea: ahora se conoce la fila que tiene delante
         if ADAPT_ON_ARRIVAL and veh.adapt is not None and veh.priority and edge.v in self.signals:
@@ -410,6 +436,54 @@ class Simulation:
                 self._request_priority(veh, veh.idx)
         if len(edge.queue) == 1:
             self._push(max(self.t, edge.next_free_t), "try", (eid,))
+
+    # ---------- verde propagado contra el spillback (E4) ----------
+    def _on_spill(self, vid: str) -> None:
+        """Si un arco de la ruta por delante está lleno, la fila no puede avanzar aunque haya verde: se fuerza el verde
+        al final de ese arco (si el siguiente también está lleno, al suyo) para que se vacíe y deje espacio."""
+        veh = self.vehicles.get(vid)
+        if veh is None or veh.t_end is not None:
+            return
+        self._push(self.t + SPILL_S, "spill", (vid,))
+        last = min(veh.idx + SPILL_K, len(veh.route) - 2)
+        for j in range(veh.idx + 1, last + 1):
+            edge = self.edges[veh.route[j]]
+            if edge.v not in self.signals or self._has_room(edge, veh):
+                continue
+            key = (vid, edge.v)
+            if self.preempt.get(edge.v, (None, 0, None))[2] == vid or \
+                    self.t - self._spill_last.get(key, -1e9) < ADAPT_MAX_S + SPILL_COOLDOWN_S:
+                continue
+            if self._request_priority(veh, j):
+                self._spill_last[key] = self.t
+                self.spill_log.append((self.t, edge.v))
+
+    # ---------- replanificación en el camino (E4) ----------
+    def _on_replan(self, vid: str, idx: int) -> None:
+        veh = self.vehicles.get(vid)
+        if veh is None or veh.t_end is not None or veh.idx != idx or not veh.queued:
+            return  # ya cruzó esa línea: el próximo arribo programa su propia revisión
+        self._replan(veh)
+        self._push(self.t + veh.replan_s, "replan", (vid, idx))
+
+    def _replan(self, veh: Vehicle) -> None:
+        """Pide una cola nueva para la ruta (después del arco actual) y la cambia si hay una mejor. Las concesiones
+        de prioridad de cruces que dejan de estar en la ruta se sueltan."""
+        tail = veh.replan(self, veh) if veh.replan is not None else None
+        if not tail or tail == veh.route[veh.idx + 1:]:
+            return
+        old = veh.route[veh.idx + 1:]
+        veh.route = veh.route[:veh.idx + 1] + list(tail)  # lista nueva: la antigua se comparte con las copias
+        veh.n_replans += 1
+        for e in old:  # cruces que ya no recorre: se suelta el verde forzado a su nombre
+            node = self.edges[e].v
+            if e not in veh.route[veh.idx + 1:] and self.preempt.get(node, (None, 0, None))[2] == veh.id:
+                self._release_preempt(node)
+        veh.blocked_since = None  # el bloqueo era del arco anterior
+        cur = self.edges[veh.route[veh.idx]]
+        if cur.queue and cur.queue[0] == veh.id:  # estaba esperando espacio aguas abajo: reintenta con el arco nuevo
+            self._push(self.t, "try", (cur.id,))
+        self._arm_adaptive(veh)
 
     def _on_try(self, eid: str) -> None:
         edge = self.edges[eid]
@@ -626,7 +700,10 @@ class Simulation:
     def _adapt_eta(self, veh: Vehicle, j: int) -> float:
         """Cota inferior de la llegada de `veh` a la línea de detención del arco `j` (a velocidad libre)."""
         cur = self.edges[veh.route[veh.idx]]
-        eta = self.t if veh.queued else max(self.t, veh.t_edge_enter + cur.free_time_s)
+        if veh.t_enter is None:  # E4: aún no sale (aviso anticipado): llega a la línea del primer arco tras salir
+            eta = max(self.t, veh.t_spawn) + cur.free_time_s
+        else:
+            eta = self.t if veh.queued else max(self.t, veh.t_edge_enter + cur.free_time_s)
         for m in range(veh.idx + 1, j + 1):
             eta += self.edges[veh.route[m]].free_time_s
         return eta
