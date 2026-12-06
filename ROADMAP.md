@@ -116,7 +116,7 @@ Todas se corren sobre **copias del mismo estado** con la misma semilla (decisió
 - [ ] Vista alternativa de mapa de calor difuso (`HeatmapLayer`, con más peso a los autos lentos) y vista de puntos, con interruptor
 - [x] `make demo` (o un script único) que levanta la API y el frontend desde cero; README actualizado · ✅ **Marcelo** · 22:09 · PR #16
 - [ ] Mejoras de `make demo` (observaciones del critic de la #16): detectar el Python de la Microsoft Store en `demo.ps1`, `demo.sh` ejecutable, cierre que solo mata los procesos propios · 🔒 **Marcelo** (agente) · desde 22:20 · rama `marcelo/demo-mejoras`
-- [ ] Fluidez de la demo: movimiento suave de vehículos (sin frenazos ni saltos en la fila), red precalentada al iniciar (no arranca vacía), reinicio que espera a las emergencias y `make demo-recorte` · 🔒 **Marcelo** (agente) · desde 00:47 · rama `marcelo/fluidez`
+- [x] Fluidez de la demo: movimiento suave de vehículos (sin frenazos ni saltos en la fila), red precalentada al iniciar (no arranca vacía), reinicio que espera a las emergencias y `make demo-recorte` · ✅ **Marcelo** · 00:53 · PR #26
 - [ ] Escenarios precalculados de respaldo (decisión 0006), con un modo de la UI que los reproduce sin backend en vivo
 - [ ] Probar en un computador limpio
 - [ ] *(Opcional, solo si el Hito C está listo, ver decisión 0008)* Mistral AI: explicación automática de los resultados o preguntas tipo "¿qué pasa si sube la demanda 30 %?"
