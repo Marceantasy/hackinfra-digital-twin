@@ -28,10 +28,27 @@ tráfico transversal, así que es una referencia exigente: favorece a la base y 
 Deltas pareados (mismo trayecto, semilla y estado de tráfico), calculados sobre `research/cifras-ficha.csv`.
 `ruteo_prioridad` y `anticipada_ruteo` dan lo mismo en el barrido (la segunda es la estrategia de la demo).
 
-**Cómo citarlo.** *«A la hora punta, nuestra ambulancia llega en 6,5 s de demora, contra 36 s de una que ya cruza en rojo
-(≈ 30 s menos, −82 %), y lo hace sin infringir la luz roja ni depender de que el cruce esté libre.»* La cifra de ~90 s es contra
-una ambulancia que **respeta** el semáforo; si se dice, nombrar esa base. Sensibilidad de la pausa de `base_rojo` a 100 %
-(decisión 0028): con 4 s el ahorro es ≈ 16 s, con 8 s ≈ 30 s y con 15 s ≈ 35 s.
+### Ganancia según la pausa con que la ambulancia cruza en rojo
+
+La pausa (segundos que frena en la línea antes de cruzar) es un `SUPUESTO`, sin fuente. Por eso la ganancia se da como función de
+ella. `anticipada_ruteo` no depende de la pausa (6,0 / 6,5 / 26,4 s); lo que cambia es la referencia. Mismas 12 corridas por celda.
+
+| Pausa en rojo | Demanda | `base_rojo` | `anticipada_ruteo` | **Ganancia** |
+|---|---|---|---|---|
+| 4 s | 50 % | 21,5 s | 6,0 s | **−15,5 s** (−72 %) |
+| 4 s | 100 % | 22,9 s | 6,5 s | **−16,4 s** (−72 %) |
+| 4 s | 150 % | 63,4 s | 26,4 s | **−37,0 s** (−58 %) |
+| **8 s** (base) | 50 % | 35,8 s | 6,0 s | **−29,8 s** (−83 %) |
+| **8 s** (base) | 100 % | 36,4 s | 6,5 s | **−29,9 s** (−82 %) |
+| **8 s** (base) | 150 % | 70,8 s | 26,4 s | **−44,4 s** (−63 %) |
+| 15 s | 50 % | 40,4 s | 6,0 s | **−34,4 s** (−85 %) |
+| 15 s | 100 % | 41,9 s | 6,5 s | **−35,4 s** (−84 %) |
+| 15 s | 150 % | 75,9 s | 26,4 s | **−49,5 s** (−65 %) |
+
+**Cómo citarlo.** *«A la hora punta ganamos entre 16 y 35 s contra una ambulancia que cruza en rojo, según cuánto frene en la
+luz (4 a 15 s); con 8 s, 30 s (−82 %). Y llegamos sin cruzar en rojo ni depender de que el cruce esté libre.»* Si un juez
+pregunta de dónde sale la pausa: es un supuesto, y por eso mostramos el rango. La cifra de ~90 s es contra una ambulancia que
+**respeta** el semáforo; si se dice, nombrar esa base.
 
 **Lo que `base_rojo` cambia del desglose.** Contra ella el ruteo con tráfico **no ayuda en la punta**: `ruteo` está 6–10 s peor
 a 50 % y 100 % (cambia la ruta pero igual espera el verde). Solo gana en saturación (62,9 vs 70,8 s). Todo el ahorro de la
