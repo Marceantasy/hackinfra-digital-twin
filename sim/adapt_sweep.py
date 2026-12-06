@@ -47,8 +47,14 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--uncert", type=float, default=None, help="ADAPT_UNCERT: margen extra por segundo que falta (E1)")
     ap.add_argument("--no-rearm", action="store_true", help="desactiva el recálculo del verde en cada tramo (E1)")
+    ap.add_argument("--eta-set", choices=["libre", "sat", "med"], default=None, help="ETA para decidir cuándo forzar el verde (E2)")
+    ap.add_argument("--eta-hold", choices=["libre", "sat", "med"], default=None, help="ETA para sostener el verde (E2)")
     ap.add_argument("--csv", required=True)
     a = ap.parse_args()
+    if a.eta_set:
+        engine.ETA_SET_MODE = a.eta_set
+    if a.eta_hold:
+        engine.ETA_HOLD_MODE = a.eta_hold
     if a.uncert is not None:  # los procesos hijos (fork) heredan estos valores
         engine.ADAPT_UNCERT = a.uncert
     if a.no_rearm:

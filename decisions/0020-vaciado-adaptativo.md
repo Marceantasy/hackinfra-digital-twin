@@ -60,3 +60,22 @@ Hallazgos:
 - **No bajar la base del margen.** Con 3 s o 0 s de base, los cruces cercanos quedan sin holgura y en congestión la ambulancia llega más tarde que la ETA (cota inferior): 54 → 84 s de demora media.
 - **Con ETA exacta (la del motor) la ganancia es pequeña** (dentro del ruido de 16 viajes). Donde sí se nota es con error de ETA proporcional a la distancia (corredor sintético, `tests/test_jit_margen.py`): con +25 % de error el recálculo baja la demora de 8,1 s a 2,9 s y el margen creciente a 0,3 s.
 - Costo: algo más de verde forzado en cruces lejanos (la red gana ~10 % menos en la 2.ª tanda de semillas).
+
+## Actualización E2 (dom 6 dic, ~05:30): una ETA realista para decidir cuándo forzar el verde empeora el resultado
+**Problema medido.** La ETA que usa el verde anticipado es de velocidad libre y se equivoca mucho en congestión. Tiempo real de cruce contra ETA al nacer la ambulancia (`research/eta-congestion/medir_error_eta.py`): `general125` ×1,3–1,45 en cruces lejanos, `general150` ×1,4–1,9, `avenida` y `entradas` (bloqueo) ×5–15.
+
+**Prueba.** ETA con congestión (`_adapt_eta(..., mode)`): el tiempo de cada arco intermedio pasa a ser "los autos que ya están en el arco salen a una tasa y la emergencia después del último". Tasa de saturación (`sat`) o tasa de salida medida por arco (`med`, `Edge.svc_s`: promedio móvil del tiempo entre salidas con fila). Se redujo el sesgo de la ETA a la mitad (`general150`: +0,22 → +0,10; `avenida`: +0,47 → +0,24), pero hay sobreestimaciones de hasta ×3.
+
+**Resultado en el barrido** (semillas 5-12, 4 viajes por semilla, 32 por escenario; demora media de la ambulancia en s; "no llegó" = 3600 s):
+
+| ETA para el momento de forzar / para sostener | calibrado | general125 | general150 | avenida | entradas |
+|---|---|---|---|---|---|
+| libre / libre (hoy) | 1,0 | **32,9** | **137** | 1062 | 630 |
+| sat / libre | 1,0 | 75,6 | 344 | 1225 | 775 |
+| sat / med | 1,0 | 102 | 293 | 1177 | 782 |
+| med / med | 1,8 | 121 | 436 | 1225 | 809 |
+| libre / med | 1,0 | 31,0 | 136 | 1139 | 621 |
+
+**Conclusión.** Una ETA realista para decidir *cuándo* forzar el verde es peor en congestión (hasta ×3 de demora). Es circular: la tasa de salida medida incluye los rojos, o sea lo que pasa sin intervenir, y una ETA más lenta retrasa justo el verde que vacía la fila. Para vaciar un atasco el verde tiene que empezar **lo antes posible**, y la ETA de velocidad libre (cota inferior) es lo que hace eso. Por eso `ETA_SET_MODE` y `ETA_HOLD_MODE` quedan en `"libre"`. Usar la ETA realista solo para *sostener* el verde (`libre / med`) no aporta de forma clara (mediana mejor en `general150`, pero la red gana menos y en `avenida` no llegan 7 de 32 en lugar de 3).
+
+Las otras opciones quedan disponibles por constante (`--eta-set`, `--eta-hold` en `sim/adapt_sweep.py`) para reproducir la prueba. Lo que sigue (E2, paso 2): sostener el verde por progreso de la emergencia, no por tiempo.

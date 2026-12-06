@@ -1,6 +1,6 @@
 # STATE: mario/eta-congestion
 
-- **Actualizado:** 05:00 (dom 6 dic)
+- **Actualizado:** 05:35 (dom 6 dic)
 - **Persona:** Mario (con agente)
 - **Tarea (ROADMAP):** Fase 4b · E2 (ETA con congestión y techo por progreso)
 - **Estado:** en curso
@@ -11,7 +11,7 @@
 - Medido: la ETA de velocidad libre se equivoca ×1,3–1,9 en congestión y ×7–15 en bloqueo.
 
 ## En curso / sigue
-- Paso 1: tasa de salida medida por arco y ETA con congestión (`sim/engine.py`), medida con la tabla de error de ETA.
+- Paso 1 hecho y RESULTADO NEGATIVO: ETA con congestión para decidir cuándo forzar el verde empeora (×3 en congestión). Queda documentado en 0020 (sección E2); defaults en "libre".
 - Paso 2 (después): techo por progreso en lugar de 60 s fijos.
 
 ## Archivos y carpetas que toco
