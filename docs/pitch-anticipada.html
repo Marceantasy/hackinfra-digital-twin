@@ -47,7 +47,7 @@
 
   <div class="kpis">
     <div class="kpi"><b>−466 s</b><span>en congestión fuerte (150 % de demanda), contra una ambulancia que respeta el rojo: llega en 178 s en vez de 644 s</span></div>
-    <div class="kpi"><b>−6 s</b><span>de tiempo de viaje en la hora punta contra una ambulancia que cruza en rojo (165,4 s → 159,2 s), y llega peor en 5 de 12 viajes. Ahí la ventaja no es el tiempo</span></div>
+    <div class="kpi"><b>−12 s</b><span>de tiempo de viaje en la hora punta contra un GPS con tráfico que cruza en rojo (171,2 s → 159,2 s), por la misma ruta. En saturación no mejora (+7 s)</span></div>
     <div class="kpi"><b>−69 %</b><span>demora con fila en la ruta (23,1 s → 7,1 s)</span></div>
     <div class="kpi"><b>−85 a −90 %</b><span>en casos sueltos de ambulancia atrapada (150 %, semáforos 4–6), contra la misma ruta con prioridad sola: 79–270 s → 12–38 s</span></div>
     <div class="kpi"><b>0 s</b><span>de diferencia sin fila: no empeora cuando no hace falta (6,5 s = 6,5 s)</span></div>
@@ -61,30 +61,31 @@
     <p class="sub" style="margin:10px 0 4px"><b>Congestión fuerte (150 % de demanda)</b>, segundos hasta llegar:</p>
     <div class="row"><div class="t">Respeta el rojo<br>(ruta sin tráfico)</div><div class="bars"><div class="bar b" style="width:80%"><i>644,4</i></div></div></div>
     <div class="row"><div class="t">GPS con tráfico,<br>respeta el rojo</div><div class="bars"><div class="bar b" style="width:26.6%"><i>214,6</i></div></div></div>
-    <div class="row"><div class="t">Cruza en rojo<br>(pausa 8 s)</div><div class="bars"><div class="bar b" style="width:24.8%"><i>199,8</i></div></div></div>
-    <div class="row"><div class="t">Verde anticipado<br>+ ruta con tráfico</div><div class="bars"><div class="bar a" style="width:22.1%"><i>178,1</i></div></div></div>
-    <p class="sub" style="margin-top:10px">Contra la que <b>respeta el rojo</b> llega 466 s antes (−72 %). Contra la que <b>cruza en rojo</b>, 21,6 s antes (−11 %).</p>
+    <div class="row"><div class="t">GPS que cruza<br>en rojo (pausa 8 s)</div><div class="bars"><div class="bar b" style="width:21.2%"><i>171,0</i></div></div></div>
+    <div class="row"><div class="t">Verde anticipado<br>(misma ruta del GPS)</div><div class="bars"><div class="bar a" style="width:22.1%"><i>178,1</i></div></div></div>
+    <p class="sub" style="margin-top:10px">Contra la que <b>respeta el rojo</b> llega 466 s antes (−72 %). Contra el GPS que <b>cruza en rojo</b>, en saturación llega 7,1 s <b>después</b> (+4 %).</p>
     <table style="margin-top:12px">
       <thead><tr><th>Demanda</th><th class="n">Respeta el rojo</th><th class="n">Cruza en rojo (8 s)</th><th class="n">Verde anticipado</th><th class="n">Ahorro vs la que cruza</th><th class="n">Llega peor en</th></tr></thead>
       <tbody>
-        <tr><td>Baja (50 %)</td><td class="n">189,5 s</td><td class="n">164,7 s</td><td class="n">146,0 s</td><td class="n">−18,7 s</td><td class="n">1 de 12</td></tr>
-        <tr><td><b>Punta (100 %)</b></td><td class="n">225,8 s</td><td class="n">165,4 s</td><td class="n">159,2 s</td><td class="n"><b>−6,1 s</b></td><td class="n"><b>5 de 12</b></td></tr>
-        <tr><td>Saturación (150 %)</td><td class="n">644,4 s</td><td class="n">199,8 s</td><td class="n">178,1 s</td><td class="n">−21,6 s</td><td class="n">5 de 12</td></tr>
+        <tr><td>Baja (50 %)</td><td class="n">189,5 s</td><td class="n">160,6 s</td><td class="n">146,0 s</td><td class="n">−14,6 s</td><td class="n">0 de 12</td></tr>
+        <tr><td><b>Punta (100 %)</b></td><td class="n">225,8 s</td><td class="n">171,2 s</td><td class="n">159,2 s</td><td class="n"><b>−12,0 s</b></td><td class="n"><b>0 de 12</b></td></tr>
+        <tr><td>Saturación (150 %)</td><td class="n">644,4 s</td><td class="n">171,0 s</td><td class="n">178,1 s</td><td class="n">+7,1 s (peor)</td><td class="n">3 de 12</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:8px">12 viajes por demanda (3 semillas × 4 trayectos), mismo tráfico para cada estrategia. En la punta, la mediana del verde anticipado (151,5 s) es <b>peor</b> que la de la que cruza en rojo (132,4 s): gana por unos pocos viajes largos, no en el viaje típico.</p>
-    <p style="margin:12px 0 4px"><b>El ahorro contra la que cruza en rojo depende de cuánto frene en la luz</b> (pausa, <code>SUPUESTO</code> sin fuente), en segundos de tiempo total:</p>
+    <p class="sub" style="margin-top:8px">12 viajes por demanda (3 semillas × 4 trayectos), mismo tráfico para cada estrategia. La referencia calcula su ruta con el mismo A* con tráfico que la propuesta, así que ambas van por el mismo camino y la diferencia es solo el algoritmo.</p>
+    <p style="margin:12px 0 4px"><b>El ahorro contra el GPS que cruza en rojo depende de cuánto frene en la luz</b> (pausa, <code>SUPUESTO</code> sin fuente), en segundos de tiempo total:</p>
     <table>
       <thead><tr><th>Pausa al cruzar en rojo</th><th class="n">Baja (50 %)</th><th class="n">Punta (100 %)</th><th class="n">Saturación (150 %)</th></tr></thead>
       <tbody>
-        <tr><td>4 s</td><td class="n">−4,4 s</td><td class="n"><b>+7,4 s (peor)</b></td><td class="n">−14,2 s</td></tr>
-        <tr><td><b>8 s (base)</b></td><td class="n">−18,7 s</td><td class="n">−6,1 s</td><td class="n">−21,6 s</td></tr>
-        <tr><td>15 s</td><td class="n">−23,3 s</td><td class="n">−11,6 s</td><td class="n">−26,7 s</td></tr>
+        <tr><td>4 s</td><td class="n">−10,1 s</td><td class="n">−6,0 s</td><td class="n"><b>+10,6 s (peor)</b></td></tr>
+        <tr><td><b>8 s (base)</b></td><td class="n">−14,6 s</td><td class="n">−12,0 s</td><td class="n"><b>+7,1 s (peor)</b></td></tr>
+        <tr><td>15 s</td><td class="n">−20,9 s</td><td class="n">−14,0 s</td><td class="n">+3,9 s (peor)</td></tr>
       </tbody>
     </table>
     <p class="sub" style="margin-top:8px">Reproducible: <code>python research/scripts/ganancia_por_pausa.py</code> (≈ 3 min).</p>
-    <div class="warn"><b>Lo que sí se sostiene:</b> contra una ambulancia que respeta el semáforo la mejora es grande, sobre todo en congestión. Contra una que cruza en rojo el ahorro de tiempo es pequeño; la ventaja de la propuesta es llegar <b>sin cruzar en rojo</b> y sin depender de que el cruce esté libre, algo que este modelo no mide (no incluye el tráfico que cruza ni el riesgo de accidente).</div>
-    <div class="warn"><b>Costo, dicho de frente:</b> en saturación quedan ≈ 30 viajes de fondo más sin completar contra la que cruza en rojo (≈ 14 contra la que respeta el rojo), en 900 s, y la demora del fondo sube +1,0 % (+0,4 %). En la punta normal ese costo es menor a 1 %.</div>
+    <div class="warn"><b>Lo que sí se sostiene:</b> contra una ambulancia que respeta el semáforo la mejora es grande, sobre todo en congestión (644 s → 178 s). Contra un GPS que cruza en rojo, por la misma ruta, ahorra 12–15 s a demanda normal y <b>no mejora en saturación</b>. La ventaja que este modelo no mide es llegar <b>sin cruzar en rojo</b> y sin depender de que el cruce esté libre.</div>
+    <div class="warn"><b>Hallazgo:</b> la prioridad sola con la ruta estática (135,0 / 149,1 / 184,8 s) le gana a la propuesta a demanda normal y pierde en saturación. Se probó recalibrar el A* (mejora a −24 / −25 / −17 s), pero cambia la ruta y no se activó (<code>research/calibrar-astar.csv</code>).</div>
+    <div class="warn"><b>Costo en el tráfico de fondo:</b> menor a 1 % en demora y colas; en saturación quedan ≈ 10 viajes de fondo más sin completar en 900 s.</div>
   </div>
 
   <h2>Cómo funciona, en 20 segundos</h2>
@@ -144,13 +145,13 @@
         <tr><td>Verde anticipado · ambulancia atrapada</td><td class="n">150 %</td><td class="n">253 s</td><td class="n">123 s</td></tr>
       </tbody>
     </table>
-    <p class="sub" style="margin-top:10px">Medido con la semilla 42; los segundos pueden variar un poco según el instante del despacho. El GPS respeta el rojo; <b>contra la ambulancia que cruza en rojo</b> (la referencia de arriba) las cifras serían 131 s, 245 s y 208 s, y en el control la anticipada llegaría 48 s <b>después</b> porque elige una ruta más larga.</p>
+    <p class="sub" style="margin-top:10px">Medido con la semilla 42; los segundos pueden variar un poco según el instante del despacho. Estos botones comparan contra un GPS que <b>respeta</b> el rojo y se midieron antes del cambio de referencia; no se re-midieron contra el GPS que cruza en rojo (la referencia de arriba).</p>
   </div>
 
   <h2>Preguntas difíciles</h2>
   <dl class="qa card">
     <dt>¿Una ambulancia no cruza en rojo igual?</dt>
-    <dd>Sí, y lo modelamos: es la referencia. Contra ella el ahorro de tiempo es pequeño: ≈ 6 s en la punta (con una pausa de 4 s llega incluso 7 s después), 19 s en baja demanda y 22 s en saturación. Lo que aporta es llegar sin cruzar en rojo y sin depender de que el cruce esté libre. No modelamos el tráfico que cruza ni el riesgo de accidente: la referencia es optimista para la ambulancia.</dd>
+    <dd>Sí, y lo modelamos: es la referencia, un GPS con tráfico que cruza en rojo tras 8 s. Contra él, por la misma ruta, ahorramos 12–15 s a demanda normal y en saturación no mejoramos (+7 s). Lo que aporta es llegar sin cruzar en rojo, algo que no modelamos (ni el tráfico que cruza ni el riesgo de accidente).</dd>
     <dt>¿No le quitan el verde al resto?</dt>
     <dd>Sí: mientras dura un verde forzado, los demás accesos del cruce quedan en rojo. Pero dura lo justo (máx. 90 s) y la cola máxima de las transversales varió entre −18 % y +9 %. Es un promedio de 900 s; no medimos la espera máxima de una calle puntual.</dd>
     <dt>¿Por qué no hay solo una ola verde?</dt>
@@ -164,7 +165,7 @@
   </dl>
 
   <h2>Lo que hay que decir con honestidad</h2>
-  <div class="warn"><b>No decir «ahorra 30 s» ni «−82 %»:</b> eran diferencias de demora, no de tiempo de viaje. En tiempo total contra la que cruza en rojo el ahorro en la punta es de ≈ 6 s, y contra la que respeta el rojo, 66 s. Decir siempre contra cuál.</div>
+  <div class="warn"><b>Cifras reemplazadas (6 dic):</b> «−30 s», «−82 %», «−6 s» y «−19/−22 s» eran contra una referencia con otra ruta o en demora. Ahora la referencia usa la misma ruta A*: −14,6 / −12,0 / +7,1 s según la demanda. Decir siempre contra cuál.</div>
   <div class="warn"><b>Son 3 semillas por caso</b>, no una muestra estadística. Los trayectos de la avenida dan la misma demora en las tres porque la fila que los afecta aparece igual.</div>
   <div class="warn"><b>El caso de vaciado de salidas se eligió después de mirar el barrido completo</b>: en 2 de 24 casos el vaciado suma; en el resto no cambia nada. No es una ventaja general.</div>
   <div class="warn"><b>Las cifras de los botones comparan contra un GPS sin prioridad</b>, así que mezclan el efecto de la prioridad con el del verde anticipado. El aporte aislado del verde anticipado es el de la tabla de arriba (misma ruta, prioridad contra anticipada).</div>

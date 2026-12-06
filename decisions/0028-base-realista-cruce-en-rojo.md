@@ -50,3 +50,18 @@ Con pausa de 4 s, en la punta la `anticipada` llega **7,4 s después**; con 15 s
 - `research/resultados-comparacion.md` y las demás tablas de `research/` siguen siendo históricas.
 - Pendiente (no hecho): modelar el conflicto transversal; medir si la ruta estática con prioridad (`prioridad`) le gana a
   `base_rojo` en tiempo total; mostrar `base_rojo` en el front si el equipo lo quiere.
+
+## Enmienda (6 dic, 12:30): `base_rojo` usa la ruta A* con tráfico
+El baseline pasa a ser un GPS con tráfico (misma ruta A* con colas que la `anticipada`) que cruza en rojo. Así ambos métodos
+toman la misma ruta y la diferencia mide solo el algoritmo. Tiempo total, 12 viajes por demanda, pausa de 8 s:
+
+| Demanda | `base_rojo` | `anticipada_ruteo` | Ahorro | Llega peor en |
+|---|---|---|---|---|
+| 50 % | 160,6 s | 146,0 s | −14,6 s | 0 de 12 |
+| 100 % | 171,2 s | 159,2 s | −12,0 s | 0 de 12 |
+| 150 % | 171,0 s | 178,1 s | **+7,1 s** | 3 de 12 |
+
+Reemplaza las cifras de la tabla anterior (que usaba la ruta estática). Contra `base` no cambia: −43,5 / −66,6 / −466,3 s.
+Se probó calibrar el A* (sin espera de semáforo con prioridad y margen del 30 %): mejora a −24 / −25 / −17 s pero usa otra ruta que el
+baseline; quedó **desactivada** (`research/calibrar-astar.csv`). La `prioridad` con ruta estática (135,0 / 149,1 / 184,8 s) supera
+a la `anticipada` a demanda normal.
