@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Stack
 - **Simulador:** Python 3.11, `osmnx`, `networkx`, `heapq` (en `sim/`).

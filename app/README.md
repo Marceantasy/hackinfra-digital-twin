@@ -1,8 +1,34 @@
 # app/: frontend (Vite + React + deck.gl + MapLibre)
 
-Pendiente: tarea "Esqueleto del frontend" del ROADMAP.
+Mapa de la red con las calles coloreadas según la ocupación, íconos de semáforo, pare y ceda el paso, los vehículos y un riel de control (play/pausa, velocidad, demanda y periodo).
 
-La API ya corre con el **motor real** (`uvicorn api.main:app --port 8000`). Los endpoints están en el README principal. Para el mapa:
-- `GET /network` → `PathLayer` con las calles (unir por `edge_id`) + íconos para los nodos con `control`.
-- `WS ws://localhost:8000/sim/stream` → cada frame trae `edges[].occupancy` (0–1; color blanco → rojo) y `vehicles[]` (`lon`, `lat`, `speed`, `special`).
-- Slider de demanda → `POST /sim/start {demand_mult}`; play/pausa/velocidad → `POST /sim/control`.
+## Correr
+```bash
+cd app
+npm install
+npm run dev          # http://localhost:5173
+```
+
+**Fuente de datos:**
+- Si la API responde en `http://localhost:8000` (`uvicorn api.main:app --port 8000` en la raíz), el mapa usa `GET /network` y el WebSocket `/sim/stream` (**en vivo**).
+- Si no responde, reproduce en bucle los mocks del contrato 0006 (`data/mock/network.geojson` y `frames.jsonl`).
+- Para forzar una fuente: `?fuente=mock` o `?fuente=vivo`. Para otra URL de la API: `VITE_API_URL=http://... npm run dev` (y opcionalmente `VITE_WS_URL=ws://.../sim/stream`; por defecto se deriva de `VITE_API_URL`).
+
+La demanda y el periodo llaman a `POST /sim/start`, que reinicia el motor, así que solo funcionan en vivo. Play/pausa y la velocidad llaman a `POST /sim/control`.
+
+## Estructura
+| Archivo | Qué hace |
+|---|---|
+| `src/data/useSimulation.js` | Elige la fuente (API o mock), recibe los frames y expone los controles |
+| `src/data/network.js` | Prepara `network.geojson`: arcos, doble sentido, nodos con control y bounds |
+| `src/map/MapView.jsx` | Capas deck.gl: calles (`PathLayer`), vehículos (`ScatterplotLayer`) y controles (`IconLayer`) |
+| `src/map/colors.js` | Escala de ocupación (asfalto → tiza → sodio → freno) |
+| `src/map/icons.js` | Íconos SVG de semáforo, PARE y CEDA |
+| `src/ui/Rail.jsx` | Riel de control: estado de la red, controles, calles más cargadas y leyenda |
+| `src/theme.css` | Tokens de diseño y estilos |
+
+## Diseño
+Sigue la skill `interface-design` (`.claude/skills/interface-design/`). La dirección es una sala de control de tránsito de noche: fondo de asfalto cálido, un solo acento (luz de sodio) y las calles que se encienden de tiza a rojo de freno a medida que se llenan. Fuente Barlow (inspirada en la señalética vial). La profundidad se marca solo con bordes y el espaciado usa una base de 4 px.
+
+- `SUPUESTO`: se cuenta un arco como "saturado" con ocupación ≥ 85 % (`src/map/colors.js`).
+- Los sentidos de una calle de doble sentido se dibujan desplazados a su derecha (se maneja por la derecha en Chile).

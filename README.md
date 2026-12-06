@@ -2,7 +2,7 @@
 
 > ¿Cómo reducirías la congestión sin mover el taco a otra calle? Pruébalo con un gemelo digital.
 
-Proyecto de Marcelo, Consu y Mario para [Hack Infra Futuro 2026](https://hackinfrafuturo.cl).
+Proyecto de Marcelo, Conso y Mario para [Hack Infra Futuro 2026](https://hackinfrafuturo.cl).
 
 - 🗺️ Plan: [ROADMAP.md](ROADMAP.md)
 - 🤝 Cómo trabajamos (humanos y agentes): [AGENTS.md](AGENTS.md), con un worktree por tarea
@@ -37,6 +37,7 @@ uvicorn api.main:app --reload --port 8000   # API + simulación en vivo
 python -m sim.scenario --data data/mock --minutes 30 --out outputs/frames.jsonl   # simulación por CLI
 python data/mock/make_mocks.py              # regenera los mocks del contrato (decisión 0006)
 pytest -q                                   # tests
+cd app && npm install && npm run dev        # frontend en http://localhost:5173 (usa la API si está arriba; si no, los mocks)
 ```
 
 ### API (decisión 0006)

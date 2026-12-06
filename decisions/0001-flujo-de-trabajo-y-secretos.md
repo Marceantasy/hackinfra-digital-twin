@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-05
 - **Estado:** Aceptada
-- **Quién decide:** Marcelo, Consu, Mario
+- **Quién decide:** Marcelo, Conso, Mario
 
 ## Contexto
 Somos 3 personas trabajando en paralelo durante 20 horas, con apoyo de agentes de IA. Necesitamos evitar conflictos y no filtrar API keys.
