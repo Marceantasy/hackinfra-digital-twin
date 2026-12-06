@@ -63,6 +63,19 @@ function pointAt(edge, s) {
   return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r];
 }
 
+// Punto medio del hueco más grande entre partículas (sobre una cuadra circular de largo `length`).
+function largestGapMid(parts, length) {
+  const ss = parts.map((p) => p.s).sort((x, y) => x - y);
+  if (!ss.length) return 0;
+  let best = -1;
+  let at = 0;
+  for (let i = 0; i < ss.length; i++) {
+    const gap = (i + 1 < ss.length ? ss[i + 1] : ss[0] + length) - ss[i];
+    if (gap > best) [best, at] = [gap, (ss[i] + gap / 2) % length];
+  }
+  return at;
+}
+
 // Cantidad de cometas que "corresponde" a una calle: más densa cuanto más congestionada.
 const targetCount = (edge, occ) => Math.max(1, Math.min(14, Math.round(edge.length / 70 + (occ * edge.length) / 18)));
 
@@ -74,7 +87,8 @@ export function stepFlow(flow, occById, dt) {
   const comets = [];
   for (const edge of flow.edges) {
     const raw = Math.max(0, Math.min(1, occById.get(edge.id)?.occupancy ?? 0));
-    edge.occ = edge.occ == null ? raw : edge.occ + (raw - edge.occ) * (1 - Math.exp(-dt / OCC_TAU_S));
+    // en movimiento se suaviza; en pausa (dt = 0) se aplica al instante para que el color siga a la calle
+    edge.occ = edge.occ == null || dt <= 0 ? raw : edge.occ + (raw - edge.occ) * (1 - Math.exp(-dt / OCC_TAU_S));
     const occ = edge.occ;
     // fluido: rápido y espaciado si está libre; lento y denso si está congestionado
     const speed = Math.max(MIN_SPEED, edge.vmax * (1 - occ) ** 1.6);
@@ -86,23 +100,22 @@ export function stepFlow(flow, occById, dt) {
     for (const p of edge.parts) {
       p.s += speed * dt;
       if (p.s >= edge.length) p.s -= edge.length; // vuelve a entrar por el inicio de la cuadra
-      p.a = p.dying ? Math.max(0, p.a - dt / FADE_S) : Math.min(1, p.a + dt / FADE_S);
+      if (dt <= 0) p.a = p.dying ? 0 : 1; // en pausa no quedan cometas a medio fundido
+      else p.a = p.dying ? Math.max(0, p.a - dt / FADE_S) : Math.min(1, p.a + dt / FADE_S);
     }
     edge.parts = edge.parts.filter((p) => !(p.dying && p.a <= 0));
     edge.adjust += dt;
     const alive = edge.parts.filter((p) => !p.dying);
-    if (edge.adjust >= ADJUST_S && alive.length !== n) {
+    if (dt <= 0 && alive.length !== n) {
+      // en pausa: la densidad se ajusta de una vez (nada se mueve, así que no hay saltos que suavizar)
+      edge.parts = alive;
+      while (edge.parts.length > n) edge.parts.splice(edge.parts.indexOf(edge.parts.reduce((x, y) => (y.s > x.s ? y : x))), 1);
+      while (edge.parts.length < n) edge.parts.push({ s: largestGapMid(edge.parts, edge.length), a: 1, dying: false });
+    } else if (edge.adjust >= ADJUST_S && alive.length !== n) {
       edge.adjust = 0;
       if (alive.length < n) {
         // entra una en el hueco más grande (aparece con fundido, sin mover a las demás)
-        const ss = alive.map((p) => p.s).sort((x, y) => x - y);
-        let best = 0;
-        let at = 0;
-        for (let i = 0; i < ss.length; i++) {
-          const gap = (i + 1 < ss.length ? ss[i + 1] : ss[0] + edge.length) - ss[i];
-          if (gap > best) [best, at] = [gap, (ss[i] + gap / 2) % edge.length];
-        }
-        edge.parts.push({ s: ss.length ? at : 0, a: 0, dying: false });
+        edge.parts.push({ s: largestGapMid(alive, edge.length), a: 0, dying: false });
       } else {
         // sale la que está más cerca del final de la cuadra (se desvanece mientras sigue avanzando)
         alive.reduce((x, y) => (y.s > x.s ? y : x)).dying = true;
