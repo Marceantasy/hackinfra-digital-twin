@@ -20,3 +20,4 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0012 | [Modelo de prioridad semafórica](0012-modelo-prioridad-semaforica.md) | Aceptada |
 | 0013 | [Un worktree por tarea, coordinados con STATE.md](0013-worktrees-y-state.md) | Aceptada |
 | 0014 | [Revisión de un agente critic antes del merge](0014-critic-antes-del-merge.md) | Aceptada |
+| 0015 | [Estrategia combinada `ruteo_prioridad`](0015-estrategia-ruteo-prioridad.md) | Aceptada |

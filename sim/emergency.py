@@ -14,6 +14,7 @@ Estrategias:
   ese acceso recibe verde (tras 4 s de despeje si estaba en rojo), los demás quedan en rojo y,
   cuando la emergencia cruza, el semáforo vuelve a su ciclo normal.
 - `ruteo`: A* con colas, sin prioridad.
+- `ruteo_prioridad`: ruta A* con colas + prioridad semafórica.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
@@ -30,7 +31,9 @@ VEHICLE_TYPES: dict[str, dict] = {
     "ambulancia": {"units": 1},
     "bomberos": {"units": 2},
 }
-STRATEGIES_READY = ("base", "prioridad", "ruteo")
+STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad")
+SMART_ROUTE = ("ruteo", "ruteo_prioridad")  # eligen la ruta con A* y colas
+PRIORITY = ("prioridad", "ruteo_prioridad")  # reciben verde en los semáforos
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -79,7 +82,7 @@ def astar_route(sim: Simulation, net: Network, origin: str, dest: str) -> list[s
 def plan_route(sim: Simulation, net: Network, router: Router, origin: str, dest: str, strategy: str) -> list[str]:
     if strategy not in STRATEGIES_READY:
         raise NotImplementedError(f"La estrategia '{strategy}' todavía no está implementada")
-    route = astar_route(sim, net, origin, dest) if strategy == "ruteo" else router.route(origin, dest)
+    route = astar_route(sim, net, origin, dest) if strategy in SMART_ROUTE else router.route(origin, dest)
     if not route:
         raise TripError(f"No hay ruta entre {origin} y {dest}")
     return route
@@ -104,7 +107,7 @@ def _background_stats(sim: Simulation, t0: float, t1: float) -> dict:
 def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strategy: str, vid: str) -> None:
     """Agrega la emergencia a `sim` con los atributos de su tipo y estrategia (misma lógica en copia y en vivo)."""
     sim.add_vehicle(route, t=sim.t, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
-                    priority=strategy == "prioridad")
+                    priority=strategy in PRIORITY)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
