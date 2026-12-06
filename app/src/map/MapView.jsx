@@ -214,7 +214,7 @@ export default function MapView({ network, frame, highlightId, trip }) {
       }),
     new ScatterplotLayer({
       id: 'vehiculos',
-      data: frame?.vehicles || [],
+      data: (frame?.vehicles || []).filter((v) => v.special), // solo la emergencia; sin autos de fondo
       getPosition: (v) => [v.lon, v.lat],
       getRadius: (v) => (v.special ? 6 : 1.8),
       radiusUnits: 'pixels',
