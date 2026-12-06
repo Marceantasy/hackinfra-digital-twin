@@ -26,7 +26,7 @@ export default function Shift({ shift }) {
       ) : (
         <>
           <p className="shift__hint">
-            Emergencias que aparecen solas desde las bases reales. Cada llamada se mide con el mejor método (ruteo + verde anticipado) y sin prioridad: la demora
+            Emergencias que aparecen solas desde las bases reales. Cada llamada se mide con el verde anticipado inteligente y sin prioridad: la demora
             que le pone el tráfico y si llega en ≤ {thrMin} min (el tramo urbano de la meta de 8 min del SAMU).
           </p>
           <Segmented label="Llamadas por hora" value={rate} disabled={running} onChange={setRate}
