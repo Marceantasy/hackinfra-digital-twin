@@ -15,7 +15,10 @@ const RAIL_PX = 360;
 const offsetExt = [new PathStyleExtension({ offset: true })];
 
 const INK = [18, 17, 16, 255];
-const RUTA = [64, 196, 255, 235]; // celeste: fuera de la escala de ocupación (blanco → amarillo → rojo)
+// Glow de la ruta: --sodio (#f2a541, el acento del sitio) ya mezclado con el fondo (#121110) al 15 % y al 42 %.
+// Opaco a propósito: con transparencia las capas se apilan en los vértices y se ven "cuentas" más oscuras.
+const GLOW_HALO = [52, 39, 23];
+const GLOW_NUCLEO = [112, 79, 37];
 const PASO = [76, 195, 138, 230];
 const FRENO = [224, 69, 58];
 // Sirena: el círculo alterna entre rojo y azul sobre la ambulancia o el carro de bomberos.
@@ -313,15 +316,26 @@ export default function MapView({
         capRounded: true,
         jointRounded: true,
       }),
-    // La ruta de la emergencia es un borde de color a los dos lados de la calle, DEBAJO de ella: así el color de
-    // ocupación y el flujo de la avenida se siguen viendo encima (antes una línea blanca los tapaba).
+    // La ruta de la emergencia es un glow simple de color sodio (el acento del sitio) DEBAJO de la calle: así el color
+    // de ocupación y el flujo de la avenida se siguen viendo encima. Dos capas: halo ancho y núcleo.
+    route &&
+      new PathLayer({
+        id: 'ruta-halo',
+        data: route,
+        getPath: (p) => p,
+        getColor: GLOW_HALO,
+        getWidth: 34,
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+      }),
     route &&
       new PathLayer({
         id: 'ruta-borde',
         data: route,
         getPath: (p) => p,
-        getColor: RUTA,
-        getWidth: 22,
+        getColor: GLOW_NUCLEO,
+        getWidth: 19,
         widthUnits: 'pixels',
         capRounded: true,
         jointRounded: true,
