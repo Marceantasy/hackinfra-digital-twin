@@ -24,7 +24,8 @@ despeje (todos `SUPUESTO`). `add_vehicle(..., priority=True, flush=(k, w))`.
 Por escenario (k=5, w=2): general125 -132 s, avenida -163 s, general150 -43 s, entradas -28 s.
 
 - Sobre w=0,6 casi no hay ganancia extra: manda el verde mínimo de la transversal.
-- La compensación no cambia el resultado de la ambulancia ni de forma relevante el atasco.
+- La compensación no cambia el resultado de la ambulancia; en punta calibrada duplica el aumento de autos en fila
+  (+0,9 % contra +0,45 %). Por eso el motor la deja apagada por defecto.
 
 ## Advertencias
 - La mediana es pequeña: la ganancia grande se concentra en una parte de los viajes.

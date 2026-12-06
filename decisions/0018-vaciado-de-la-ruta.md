@@ -31,6 +31,10 @@ descartada (`dose=`) y para reproducir los experimentos.
 ## Consecuencias
 - El frontend puede sumar la estrategia a su selector (Conso). Falta mostrar los semáforos con verde alargado: la
   respuesta de `/trip` no los informa todavía.
+- La compensación posterior a los otros accesos queda **apagada** (`Simulation.dose_compensation = False`): no mejora a la
+  ambulancia y en punta calibrada duplicó el aumento de autos en fila (+0,9 % contra +0,45 %).
+- El stream de frames informa la fase con `phase_at` y no ve los verdes alargados: con `inject`, el mapa puede mostrar
+  rojo en el acceso alargado mientras los autos cruzan. Pendiente (`sim/frames.py`).
 - Simplificaciones (`SUPUESTO`): el alargue se suma al verde sin adelantar el inicio; la ruta se fija al salir; k y w se
   eligieron con los mismos datos que se midieron; no se probó con `ruteo_prioridad`.
 - Numeración: si otra decisión ya tomó el 0018, renumerar al mergear.

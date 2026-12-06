@@ -222,7 +222,7 @@ class Simulation:
         self._dose_waiters: dict[Movement, set[str]] = {}
         self._dose_spent: set[tuple[str, Movement]] = set()  # ya agotaron DOSE_MAX_S: no se vuelven a cortar
         self.dose_log: list[tuple[float, Movement]] = []  # (inicio, movimiento) para métricas
-        self.dose_compensation = True
+        self.dose_compensation = False  # la compensación posterior duplicó el atasco en punta calibrada (research/vaciado.md)
         self.flushed: dict[str, tuple[str, str, int, float]] = {}  # nodo -> (id, acceso, índice, inicio)
         self.flush_log: list[tuple[float, str]] = []  # (inicio, nodo) para métricas
         self.comp: dict[str, dict[str, tuple[float, float]]] = {}  # nodo -> acceso -> (fracción extra, hasta)

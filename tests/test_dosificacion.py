@@ -90,6 +90,7 @@ def test_compensacion_alarga_el_verde_y_frena_al_otro_acceso():
              Edge("c", "m1", "n1", 140, 1, 50), Edge("d", "n1", "n3", 140, 1, 50)]
     sig = Signal("n1", 100, [(40, {("a", "b")}), (60, {("c", "d")})])
     sim = Simulation(edges, {"n1": sig})
+    sim.dose_compensation = True
     sim.dosed[("a", "b")] = ("amb", 0, 0.5, 0.0)
     sim.run(30)
     sim._undose(("a", "b"))  # compensa 30 s: el verde de `a` se alarga de 40 a 60 s en el ciclo siguiente
