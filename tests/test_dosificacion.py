@@ -137,3 +137,16 @@ def test_la_extension_conserva_el_despeje():
     side = sim.add_vehicle(["c", "d"], t=35)
     sim.run(400)
     assert sim.vehicles[side].edge_log[0][2] == pytest.approx(65, abs=0.01)
+
+
+def test_estrategia_prioridad_vaciado_en_escenario():
+    from sim.emergency import run_trip
+    from sim.scenario import ROOT, build_scenario
+
+    sc = build_scenario(ROOT / "data" / "mock", demand_mult=1.5, horizon_s=3600, seed=42)
+    sc.sim.run(600)
+    prio = run_trip(sc.sim, sc.net, sc.router, "ambulancia", "n10", "n12", "prioridad")
+    vac = run_trip(sc.sim, sc.net, sc.router, "ambulancia", "n10", "n12", "prioridad_vaciado")
+    assert vac["route"] == prio["route"]
+    assert vac["t_real_s"] is not None and vac["delay_s"] <= prio["delay_s"] + 1e-6
+    assert vac["preempted_signals"]

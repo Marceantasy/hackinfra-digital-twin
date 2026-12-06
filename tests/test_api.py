@@ -76,3 +76,12 @@ def test_trip_no_corre_en_paralelo_con_el_bucle():
         codes = [client.post("/trip", json={"origin": [o[1], o[0]], "dest": [d[1], d[0]], "strategy": "base",
                                             "inject": True}).status_code for _ in range(8)]
     assert all(c in (200, 422) for c in codes), codes
+
+
+def test_trip_acepta_prioridad_vaciado():
+    with TestClient(app) as client:
+        client.post("/sim/start", json={"seed": 2})
+        client.post("/sim/control", json={"action": "pause", "speed": 1})
+        r = client.post("/trip", json={"vehicle_type": "ambulancia", "origin": [-33.43, -70.62],
+                                       "dest": [-33.4273, -70.6168], "strategy": "prioridad_vaciado"})
+        assert r.status_code == 200 and r.json()["strategy"] == "prioridad_vaciado"

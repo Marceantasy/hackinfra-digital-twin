@@ -22,4 +22,5 @@ Estados posibles: `Propuesta` → `Aceptada` → (`Reemplazada por NNNN`).
 | 0014 | [Revisión de un agente critic antes del merge](0014-critic-antes-del-merge.md) | Aceptada |
 | 0015 | [Estrategia combinada `ruteo_prioridad`](0015-estrategia-ruteo-prioridad.md) | Aceptada |
 | 0016 | [Recorte de la demo con un semáforo por cruce](0016-recorte-demo-semaforo-por-cruce.md) | Propuesta |
+| 0018 | [Vaciado de la ruta (`prioridad_vaciado`)](0018-vaciado-de-la-ruta.md) | Aceptada |
 | 0019 | [Calibración de la demanda y demanda en vivo](0019-calibracion-demanda.md) | Aceptada |

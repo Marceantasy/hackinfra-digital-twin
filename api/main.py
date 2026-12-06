@@ -8,7 +8,7 @@
   si no, `data/mock/`.
 - `POST /trip` mide un viaje de emergencia sobre una copia del estado actual y, si `inject`, lo agrega
   a la simulación en vivo para verlo en el stream (`special`). Estrategias `base`, `prioridad`, `ruteo` y
-  `ruteo_prioridad` (`ola_verde` → 501).
+  `ruteo_prioridad` y `prioridad_vaciado` (`ola_verde` → 501).
 
 Uso:  uvicorn api.main:app --reload --port 8000
 """
@@ -39,7 +39,7 @@ PURGE_S = 300.0  # los viajes terminados hace más de esto se borran de memoria 
 # Con la demanda calibrada (100 % = punta real), una punta sostenida por horas satura la red (research/calibracion.md).
 LIVE_RESET_S = 7200.0
 
-Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "ola_verde"]
+Strategy = Literal["base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado", "ola_verde"]
 VehicleType = Literal["ambulancia", "bomberos"]
 
 
