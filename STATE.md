@@ -1,19 +1,19 @@
 # STATE: marcelo/investigacion
 
-- **Actualizado:** 23:39 (sáb)
+- **Actualizado:** 23:47 (sáb)
 - **Persona:** Marcelo (agente)
 - **Tarea (ROADMAP):** Fase 1 · investigación: velocidades observadas, contexto SAMU/bomberos, terreno, bases cercanas
-- **Estado:** en curso
+- **Estado:** PR abierto (calibración, problema, terreno); bases de emergencia en curso
 - **Objetivo:** datos con fuente para calibrar la demanda y para la ficha y el pitch
 
 ## Hecho
-- Claim y worktree
+- research/calibracion.md: la demanda del modelo es ~2× la real (×0,5 ≈ 21,6 km/h en Irarrázaval vs. 17–20 km/h observados)
+- research/problema.md (SAMU: meta 8 min, promedio 16,2 min; −7–10 % de supervivencia por minuto en paro cardíaco)
+- research/terreno.md (~USD 4.000 por cruce; UOCT/MTT/municipio; Irarrázaval no está concesionada)
 
 ## En curso / sigue
-- research/calibracion.md (velocidades en Irarrázaval, punta/valle) → base para la calibración (Mario)
-- research/problema.md (tiempos de respuesta, impacto de cada minuto, casos de prioridad semafórica)
-- research/terreno.md (costos, quién autoriza, concesión)
-- research/bases-emergencia.md (SAMU y compañías de bomberos cercanas, con coordenadas)
+- research/bases-emergencia.md (consulta OSM en curso; va en otra PR)
+- **Mario: revisar research/calibracion.md** antes de la tarea de calibración
 
 ## Archivos y carpetas que toco
 - research/ (solo archivos nuevos)
