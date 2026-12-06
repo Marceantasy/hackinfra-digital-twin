@@ -22,6 +22,21 @@ Qué dice cada caso:
 4. **Vaciado de salidas.** En 2 de 24 casos el vaciado suma sobre el verde de la ruta: 32,7 → 24,6 s (semilla 6, P→O) y 48,1 → 37,6 s (semilla 4, aleatorio 1). **Estos dos casos se eligieron después de mirar el barrido completo**; en los demás el vaciado no cambia nada, así que no es una ventaja general.
 5. **Costo en las transversales.** En los casos con ganancia, la cola transversal máxima cambia entre −18 % y +9 % (47 → 51 autos en el peor), y el atraso total del tráfico de fondo entre −8 % y +3 %. No hay traslado del taco medible en estos casos, pero es un promedio de 900 s: no mide la espera máxima de una calle transversal.
 
+## Con ruteo libre: lo que rescata y el atasco que nadie evita
+
+Los casos anteriores fijan la ruta (sin `ruteo`) para aislar el verde anticipado. Un juez puede objetar que, con ruteo inteligente, la ambulancia esquivaría esas filas. Se midió entonces `ruteo_prioridad` (A* con colas y prioridad) contra `anticipada_ruteo` (lo mismo más el verde anticipado), ambas libres de elegir la ruta, en 40 casos (demanda de 125 % y 150 %, semillas 4 a 8, cuatro trayectos). En 33 casos dan lo mismo o difieren por menos de 1 s; en el resto:
+
+| caso | escenario · semilla · trayecto | `ruteo_prioridad` | `anticipada_ruteo` |
+|---|---|---|---|
+| rescata | general125 · 4 · aleatorio 1 | no llega en 900 s | 139,8 s |
+| rescata | general150 · 7 · aleatorio 1 | 30,5 s | 5,7 s |
+| **inevitable** | general150 · 4 · Irarrázaval P→O | 394,7 s | 394,7 s |
+
+- **El verde anticipado sirve aunque la ambulancia pueda esquivar filas**: en el primer caso es la diferencia entre llegar y no llegar.
+- **Existe un atasco inevitable y la `anticipada` no lo resuelve.** En `general150`, Irarrázaval P→O, el viaje con ruteo libre demora 395, 111, 295 y 276 s en las semillas 4, 5, 6 y 7, y la `anticipada` da exactamente lo mismo. En la semilla 4 la ambulancia espera 386 s en un solo punto: el puesto 10 de una fila de 19 autos en Luis Uribe, cuyo cruce **no tiene semáforo**. Sin semáforo no hay verde que anticipar, y los semáforos de más adelante no tienen fila que vaciar. Es un límite de la estrategia: ayuda donde hay semáforos y no donde la fila se forma ante un cruce con ceda el paso.
+- Además, en ese trayecto el ruteo con colas elige un desvío de 30 arcos (2,1 km) en vez de los 16 de la ruta directa, y con la ruta fija la misma ambulancia demoraba 35 s (`prioridad`) o 25 s (`anticipada`). Es una observación, no se investigó por qué.
+- Se dejó este caso en los tests (`test_atasco_inevitable_ninguna_estrategia_lo_evita`) para no prometer más de lo que la `anticipada` hace; si mejora, el test avisa y hay que actualizar el informe.
+
 ## Lo que no se logró: casos sintéticos
 
 Se intentó primero un corredor armado a mano (4 semáforos, fila inyectada en la ruta, calle de salida llena). **No sirve para destacar la `anticipada`**: con el motor actual la prioridad sola ya pasa a la ambulancia (pide el verde al entrar al arco anterior y adelanta a la fila por la 0027), y la demora quedó en 0 a 1,6 s con cualquier política; en un caso la `anticipada` fue peor (1,6 s contra 0,8 s) y las transversales esperaron 40 s en promedio en vez de 4. El beneficio aparece solo cuando hay cadenas de filas y calles llenas en varios cruces seguidos, es decir, en la red real con demanda alta.

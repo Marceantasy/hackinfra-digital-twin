@@ -14,6 +14,15 @@ Cada caso es un escenario de demanda más un trayecto:
 El caso `vaciado` se eligió DESPUÉS de mirar el barrido completo (en el resto el vaciado no cambia nada): es una
 selección, no un promedio.
 
+Con ruteo libre (`ruteo_prioridad` contra `anticipada_ruteo`, la ambulancia puede esquivar las filas):
+
+| caso | qué muestra | escenario | trayecto |
+|---|---|---|---|
+| `ruteo_rescata` | aun esquivando filas, el verde anticipado la saca de atascos que la ruta con colas no evita | `general125` sem. 4 y `general150` sem. 7 | `aleatorio 1` |
+| `inevitable` | un atasco que NINGUNA estrategia evita: la espera es en un cruce sin semáforo | `general150` sem. 4 | `Irarrázaval P→O` |
+
+`inevitable` es un límite, no un beneficio: se deja a propósito para no prometer más de lo que hace la `anticipada`.
+
 `solo_ruta` es la `anticipada` sin vaciar calles de salida: la diferencia con `anticipada` es lo que aporta el vaciado.
 
 Uso:
@@ -40,13 +49,17 @@ def solo_ruta(signals: list[dict], recommended: set[str]) -> set[str]:
 
 
 POLICIES = {"prioridad": None, "solo_ruta": solo_ruta, "anticipada": follow_recommendation}
+POLICIES_RUTEO = {"ruteo_prioridad": None, "anticipada_ruteo": follow_recommendation}  # ruta con colas: puede esquivar filas
 TRIP_NAMES = {0: "Irarrázaval O→P", 1: "Irarrázaval P→O", 2: "aleatorio 1"}  # se comprueba al correr: si cambian los trayectos, falla
 CASES = {  # nombre -> [(escenario, semilla, índice de trayecto)]
     "control": [("calibrado", sd, 0) for sd in (4, 5, 6)],
     "fila_ruta": [("general125", sd, 1) for sd in (4, 5, 6)],
     "congestion": [("general150", sd, 2) for sd in (4, 5, 6)],
     "vaciado": [("general150", 6, 1), ("general150", 4, 2)],
+    "ruteo_rescata": [("general125", 4, 2), ("general150", 7, 2)],
+    "inevitable": [("general150", 4, 1)],
 }
+FREE_ROUTE = {"ruteo_rescata", "inevitable"}  # casos con ruteo libre en ambas políticas
 COLS = ("delay_s", "stops", "arrived", "cross_queue_mean", "cross_queue_max", "bg_total_delay_s")
 
 
@@ -59,8 +72,9 @@ def run_case(case: str, data: Path = ROOT / "data", only: tuple[tuple[str, int, 
         name, o, d = default_trips(net, router)[t]
         assert name == TRIP_NAMES[t], f"el trayecto {t} ahora es {name!r}: revisar los casos"
         corridor = corridor_of(net, router.route(o, d))
-        for pol, fn in POLICIES.items():
-            m = measure_strategy(sim, net, router, corridor, o, d, "prioridad", controller=Controller(fn) if fn else None)
+        for pol, fn in (POLICIES_RUTEO if case in FREE_ROUTE else POLICIES).items():
+            strategy = pol if case in FREE_ROUTE else "prioridad"
+            m = measure_strategy(sim, net, router, corridor, o, d, strategy, controller=Controller(fn) if fn else None)
             rows.append({"case": case, "scenario": scenario, "seed": seed, "trip": name, "policy": pol,
                          **{c: m[c] for c in COLS}})
     return rows

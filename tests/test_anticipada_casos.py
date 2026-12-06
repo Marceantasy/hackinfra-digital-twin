@@ -5,7 +5,7 @@ Corren sobre la red real (≈1 s cada uno). Los umbrales dejan margen sobre lo m
 """
 import pytest
 
-from sim.anticipada_casos import CASES, run_case
+from sim.anticipada_casos import CASES, FREE_ROUTE, run_case
 
 
 def _por_politica(case: str, i: int) -> dict[str, dict]:
@@ -36,11 +36,36 @@ def test_vaciar_salidas_llenas_suma_sobre_el_verde_de_la_ruta():
 
 
 @pytest.mark.parametrize("case", CASES)
-def test_nunca_peor_que_la_prioridad_y_poco_costo_en_las_transversales(case):
+def test_nunca_peor_que_la_referencia_y_poco_costo_en_las_transversales(case):
+    ref_key, ant_key = ("ruteo_prioridad", "anticipada_ruteo") if case in FREE_ROUTE else ("prioridad", "anticipada")
     for i in range(len(CASES[case])):
         r = _por_politica(case, i)
-        base, ant = r["prioridad"], r["anticipada"]
+        base, ant = r[ref_key], r[ant_key]
         assert ant["arrived"] or not base["arrived"]
-        assert ant["delay_s"] <= base["delay_s"] + 0.5
+        if base["arrived"]:
+            assert ant["delay_s"] <= base["delay_s"] + 0.5
         # el taco no se traslada a las transversales: la cola máxima crece menos de 10 % (más 5 autos de holgura)
         assert ant["cross_queue_max"] <= base["cross_queue_max"] * 1.10 + 5
+
+
+def _ruteo(case: str, i: int) -> dict[str, dict]:
+    return {r["policy"]: r for r in run_case(case, only=(CASES[case][i],))}
+
+
+def test_con_ruteo_libre_la_anticipada_rescata_a_la_ambulancia_que_no_llega():
+    r = _ruteo("ruteo_rescata", 0)  # general125, sem. 4, aleatorio 1: la ruta con colas no llega (900 s); la anticipada sí
+    assert not r["ruteo_prioridad"]["arrived"] and r["anticipada_ruteo"]["arrived"]
+
+
+def test_con_ruteo_libre_la_anticipada_sigue_bajando_la_demora():
+    r = _ruteo("ruteo_rescata", 1)  # general150, sem. 7, aleatorio 1: 30,5 s contra 5,7 s
+    assert r["anticipada_ruteo"]["delay_s"] < r["ruteo_prioridad"]["delay_s"] / 2
+
+
+def test_atasco_inevitable_ninguna_estrategia_lo_evita():
+    """Límite conocido: la ambulancia espera ~386 s en la fila de Luis Uribe, cuyo cruce no tiene semáforo. No hay verde
+    que anticipar, así que la anticipada da lo mismo que la prioridad. Si esto cambia (mejora), hay que actualizar el informe."""
+    r = _ruteo("inevitable", 0)
+    assert r["ruteo_prioridad"]["arrived"] and r["anticipada_ruteo"]["arrived"]
+    assert r["ruteo_prioridad"]["delay_s"] > 100  # medido: 394,7 s
+    assert r["anticipada_ruteo"]["delay_s"] == r["ruteo_prioridad"]["delay_s"]

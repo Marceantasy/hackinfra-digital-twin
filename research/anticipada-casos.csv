@@ -32,3 +32,9 @@ vaciado,general150,6,Irarrázaval P→O,anticipada,24.6,5,True,34.28,51,961464.0
 vaciado,general150,4,aleatorio 1,prioridad,269.9,9,True,71.57,129,766358.9
 vaciado,general150,4,aleatorio 1,solo_ruta,48.1,5,True,64.32,113,753139.2
 vaciado,general150,4,aleatorio 1,anticipada,37.6,7,True,61.68,109,701706.5
+ruteo_rescata,general125,4,aleatorio 1,ruteo_prioridad,,3,False,47.94,68,421960.3
+ruteo_rescata,general125,4,aleatorio 1,anticipada_ruteo,139.8,6,True,49.83,71,383343.2
+ruteo_rescata,general150,7,aleatorio 1,ruteo_prioridad,30.5,3,True,78.11,130,625116.8
+ruteo_rescata,general150,7,aleatorio 1,anticipada_ruteo,5.7,3,True,77.28,130,625703.4
+inevitable,general150,4,Irarrázaval P→O,ruteo_prioridad,394.7,5,True,33.33,46,776793.6
+inevitable,general150,4,Irarrázaval P→O,anticipada_ruteo,394.7,5,True,33.33,46,776246.8
