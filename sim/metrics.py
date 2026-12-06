@@ -58,7 +58,7 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
     sc.purge_completed_s = None  # la medición necesita los viajes de la ventana completos
     n_rel0 = len(sc.gridlock_releases)
     inject_vehicle(sc, route, vehicle_type, strategy, vid, dose=dose, flush=flush, adapt=adapt, net=net, lead_s=lead_s)
-    n_spill0 = len(sc.spill_log)
+    n_spill0, n_hold0 = len(sc.spill_log), len(sc.hold_log)
     n_flush0 = len(sc.flush_log)
     n_dose0 = len(sc.dose_log)
 
@@ -91,7 +91,7 @@ def measure_strategy(sim: Simulation, net: Network, router: Router, corridor: Co
         "cross_queue_mean": round(sum(cross_q) / n, 2), "cross_queue_max": max(cross_q, default=0),
         "route_queue_mean": round(sum(route_q) / n, 2), "net_queue_mean": round(sum(net_q) / n, 2),
         "gridlock_releases": releases, "replans": sc.vehicles[vid].n_replans,
-        "spill_greens": len(sc.spill_log) - n_spill0,
+        "spill_greens": len(sc.spill_log) - n_spill0, "holds": len(sc.hold_log) - n_hold0,
         "dosed_movements": len(sc.dose_log) - n_dose0,
         "flushed_signals": len(sc.flush_log) - n_flush0,
     }

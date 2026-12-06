@@ -29,6 +29,7 @@ Estrategias:
 - `adaptativo_ruteo_spill` (E4): `adaptativo_ruteo` + verde propagado: si un arco de la ruta por delante está lleno, se
   fuerza el verde al final de ese arco para que se vacíe (la fila no avanza aunque haya verde si no hay espacio aguas abajo).
 - `anticipada_ruteo_spill` (E4, la mejor medida en bloqueo, decisión 0024): `anticipada_ruteo` + verde propagado.
+- `anticipada_ruteo_hold` (E5): `anticipada_ruteo_spill` + retiene los afluentes del arco lleno mientras se vacía.
 - `ola_verde`: pendiente.
 """
 from __future__ import annotations
@@ -48,15 +49,15 @@ VEHICLE_TYPES: dict[str, dict] = {
 }
 STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
                     "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
-                    "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill")
+                    "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill", "anticipada_ruteo_hold")
 SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill",
-               "anticipada_ruteo_spill")  # eligen la ruta con A* y colas
+               "anticipada_ruteo_spill", "anticipada_ruteo_hold")  # eligen la ruta con A* y colas
 REPLAN = ("ruteo_replan", "ruteo_prioridad_replan", "adaptativo_ruteo_replan")  # además la recalculan en el camino
 PRIORITY = ("prioridad", "ruteo_prioridad", "prioridad_vaciado", "vaciado_adaptativo", "anticipada_ruteo",
             "agente_ruteo", "ruteo_prioridad_replan", "adaptativo_ruteo", "adaptativo_ruteo_replan",
-            "adaptativo_ruteo_spill", "anticipada_ruteo_spill")  # reciben verde en los semáforos
-CONTROLLED = ("anticipada_ruteo", "agente_ruteo", "anticipada_ruteo_spill")  # además de la prioridad, un `Controller` adelanta verdes
+            "adaptativo_ruteo_spill", "anticipada_ruteo_spill", "anticipada_ruteo_hold")  # reciben verde en los semáforos
+CONTROLLED = ("anticipada_ruteo", "agente_ruteo", "anticipada_ruteo_spill", "anticipada_ruteo_hold")  # además de la prioridad, un `Controller` adelanta verdes
 CONTROL_STEP_S = 5.0  # (implementación, no del modelo) cada cuánto se llama al controlador (él decide cada INTERVAL_S = 10 s)
 REPLAN_GAIN = 0.15  # SUPUESTO (E4): la ruta nueva debe ahorrar al menos esta fracción del costo restante...
 REPLAN_MIN_S = 20.0  # SUPUESTO (E4): ...y al menos esto (s), para no oscilar entre rutas parecidas
@@ -66,7 +67,9 @@ STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
 STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S, "adaptativo_ruteo": ADAPT_MARGIN_S,
                   "adaptativo_ruteo_replan": ADAPT_MARGIN_S, "adaptativo_ruteo_spill": ADAPT_MARGIN_S}
-SPILL = ("adaptativo_ruteo_spill", "anticipada_ruteo_spill")  # además propagan el verde al final de los arcos llenos de la ruta
+SPILL = ("adaptativo_ruteo_spill", "anticipada_ruteo_spill", "anticipada_ruteo_hold")
+HOLD_FACTOR = 1.0  # SUPUESTO (E5): fracción de verde que se quita a los afluentes de un arco lleno (1 = corte total, vence a 90 s)
+STRATEGY_HOLD = {"anticipada_ruteo_hold": "HOLD_FACTOR"}  # estrategia -> nombre del parámetro (se lee al inyectar)  # además propagan el verde al final de los arcos llenos de la ruta
 BG_WINDOW_S = 900.0  # ventana fija para medir el efecto en el tráfico de fondo
 MAX_TRIP_S = 3600.0
 
@@ -215,7 +218,7 @@ def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strateg
     # la salida es lead_s después del aviso, igual en todas las estrategias (misma comparación)
     sim.add_vehicle(route, t=sim.t + lead, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
                     priority=strategy in PRIORITY, dose=dose, flush=flush, adapt=adapt, replan=replan, lead_s=lead,
-                    spill=strategy in SPILL)
+                    spill=strategy in SPILL, spill_hold=globals()[STRATEGY_HOLD[strategy]] if strategy in STRATEGY_HOLD else 0.0)
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,

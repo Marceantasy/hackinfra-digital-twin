@@ -70,6 +70,7 @@ SPILL_S = 5.0  # SUPUESTO (E4): cada cuánto se revisa si hay arcos llenos por d
 SPILL_K = 8  # SUPUESTO (E4): cuántos arcos por delante se revisan
 SPILL_FILL = 0.6  # SUPUESTO (E4): un arco cuenta como lleno si ocupa al menos esta fracción de su capacidad (1 = sin espacio)
 SPILL_HOLD_S = 120.0  # SUPUESTO (E4): cuánto dura un verde propagado sin `adapt` (con `adapt`, ADAPT_MAX_S)
+SPILL_UNHOLD = 0.4  # SUPUESTO (E5): el arco lleno deja de retenerse cuando baja de esta fracción de su capacidad
 SPILL_COOLDOWN_S = 10.0  # SUPUESTO (E4): espera entre dos verdes propagados al mismo cruce (no dejar sin verde a las transversales)
 REPLAN_S = 30.0  # SUPUESTO (E4): cada cuánto se recalcula la ruta mientras la emergencia espera en una fila
 MIN_GREEN_S = 7.0  # SUPUESTO: verde que siempre se respeta a la fase que sigue a una extensión
@@ -223,6 +224,7 @@ class Vehicle:
     replan: object | None = None  # (sim, vehículo) -> cola nueva de la ruta o None (E4); lo entrega la capa de ruteo
     replan_s: float = REPLAN_S
     n_replans: int = 0  # veces que cambió la ruta en el camino
+    spill_hold: float = 0.0  # E5: fracción de verde que se quita a los afluentes de un arco lleno mientras se vacía (0 = no)
     spill: bool = False  # E4: propaga el verde al final de los arcos llenos de la ruta (spillback)
     blocked_since: float | None = None  # inicio del bloqueo por spillback como cabeza de fila
     at_origin: bool = False  # esperando fuera de la red porque el arco de origen está lleno
@@ -262,8 +264,10 @@ class Simulation:
         self.eta_error_rel = 0.0  # ídem, proporcional al tiempo que falta: ETA estimada = real + rel × (real − ahora)
         # E2: (vehículo, cruce) -> (posición vista en la última revisión, instante en que avanzó por última vez)
         self._adapt_prog: dict[tuple[str, int], tuple[tuple, float]] = {}
+        self._spill_holds: dict[tuple[str, int], list[Movement]] = {}  # (vehículo, índice del arco lleno) -> movimientos retenidos
         self._spill_last: dict[tuple[str, str], float] = {}  # (vehículo, cruce) -> último verde propagado
         self.spill_log: list[tuple[float, str]] = []  # (t, cruce) para métricas
+        self.hold_log: list[tuple[float, str]] = []  # (t, cruce) donde se retuvieron afluentes (E5)
         # dosificación: movimiento -> (id del vehículo, índice de la ruta que lo libera, fracción de verde quitada, inicio)
         self.dosed: dict[Movement, tuple[str, int, float, float]] = {}
         self._dose_waiters: dict[Movement, set[str]] = {}
@@ -317,7 +321,7 @@ class Simulation:
                     vid: str | None = None, units: int = 1, priority: bool = False,
                     dose: tuple | None = None, flush: tuple[int, float] | None = None,
                     adapt: float | None = None, replan: object | None = None, lead_s: float = 0.0,
-                    spill: bool = False) -> str:
+                    spill: bool = False, spill_hold: float = 0.0) -> str:
         """`lead_s` (E4): el aviso llega `lead_s` antes de la salida: el verde anticipado se programa desde el aviso
         con la ETA de la salida (`t` es la salida, no el aviso)."""
         self._validate_route(route)
@@ -325,7 +329,7 @@ class Simulation:
         self._next_vid += 1
         t = self.t if t is None else t
         self.vehicles[vid] = Vehicle(vid, list(route), t, special, units=units, priority=priority, dose=dose, flush=flush,
-                                    adapt=adapt, replan=replan, spill=spill)
+                                    adapt=adapt, replan=replan, spill=spill, spill_hold=spill_hold)
         self._push(t, "spawn", (vid,))
         if adapt is not None and lead_s > 0:
             self._push(t - lead_s, "dispatch", (vid,))
@@ -448,10 +452,20 @@ class Simulation:
             return
         self._push(self.t + SPILL_S, "spill", (vid,))
         last = min(veh.idx + SPILL_K, len(veh.route) - 2)
+        for (hv, hj), movs in list(self._spill_holds.items()):  # E5: se suelta lo retenido cuando el arco ya no está lleno
+            if hv == vid:
+                he = self.edges[veh.route[hj]] if hj < len(veh.route) else None
+                if he is None or hj <= veh.idx or he.count + veh.units <= SPILL_UNHOLD * he.storage:
+                    for m in movs:
+                        if self.dosed.get(m, (None,))[0] == vid:
+                            self._undose(m)
+                    del self._spill_holds[(hv, hj)]
         for j in range(veh.idx + 1, last + 1):
             edge = self.edges[veh.route[j]]
             if edge.v not in self.signals or edge.count == 0 or edge.count + veh.units <= SPILL_FILL * edge.storage:
                 continue  # sin semáforo, vacío, o con espacio (SPILL_FILL = 1: lo mismo que `_has_room`)
+            if veh.spill_hold > 0 and (vid, j) not in self._spill_holds:
+                self._hold_feeders(veh, j)
             key = (vid, edge.v)
             if self.preempt.get(edge.v, (None, 0, None))[2] == vid or \
                     self.t - self._spill_last.get(key, -1e9) < SPILL_HOLD_S + SPILL_COOLDOWN_S:
@@ -462,6 +476,27 @@ class Simulation:
                 cur = self.preempt.get(edge.v)
                 if veh.adapt is None and cur is not None and cur[2] == vid:  # sin `adapt` nadie lo suelta: vence solo
                     self._push(self.t + SPILL_HOLD_S, "adapt_expire", (vid, j, cur[1]))
+
+    def _hold_feeders(self, veh: Vehicle, j: int) -> None:
+        """E5: corta (`spill_hold`) lo que entra al arco lleno `route[j]` desde otros accesos de su cruce de origen. No se
+        toca el acceso de la propia ruta (es la fila que tiene que avanzar). Se suelta cuando la emergencia entra al arco
+        o cuando este baja de `SPILL_UNHOLD` de su capacidad."""
+        edge = self.edges[veh.route[j]]
+        node = edge.u
+        if node not in self.signals or j < 1:
+            return
+        movs = []
+        for a in self._incoming.get(node, []):
+            if a == veh.route[j - 1] or a in veh.route or self.edges[a].u == edge.v:  # ni la ruta, ni vuelta en U
+                continue
+            mov = (a, edge.id)
+            if mov not in self.dosed:
+                self._dose(mov, veh.id, j - 1, veh.spill_hold)
+                if self.dosed.get(mov, (None,))[0] == veh.id:
+                    movs.append(mov)
+        if movs:
+            self._spill_holds[(veh.id, j)] = movs
+            self.hold_log.append((self.t, node))
 
     # ---------- replanificación en el camino (E4) ----------
     def _on_replan(self, vid: str, idx: int) -> None:

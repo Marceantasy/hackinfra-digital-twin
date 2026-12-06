@@ -30,6 +30,7 @@ VARIANTS = [  # (etiqueta, estrategia, aviso previo en s)
     ("L0 vaciado_adaptativo", "vaciado_adaptativo", 0.0),
     ("L0 anticipada_ruteo", "anticipada_ruteo", 0.0),  # la regla de la decisión 0023 (A* + prioridad + Controller)
     ("L0 anticipada_ruteo_spill", "anticipada_ruteo_spill", 0.0),  # la 0023 + verde propagado
+    ("L0 anticipada_ruteo_hold", "anticipada_ruteo_hold", 0.0),  # E5: + retener afluentes del arco lleno
     ("L0 adaptativo_ruteo", "adaptativo_ruteo", 0.0),
     ("L0 adaptativo_ruteo_replan", "adaptativo_ruteo_replan", 0.0),
     ("L0 adaptativo_ruteo_spill", "adaptativo_ruteo_spill", 0.0),
@@ -71,6 +72,8 @@ def main() -> None:
     for n, h in (("k", "SPILL_K"), ("s", "SPILL_S"), ("fill", "SPILL_FILL"), ("hold", "SPILL_HOLD_S"),
                  ("cooldown", "SPILL_COOLDOWN_S")):
         ap.add_argument(f"--spill-{n}", type=float, default=None, help=f"engine.{h} (E4, verde propagado)")
+    ap.add_argument("--hold-factor", type=float, default=None, help="emergency.HOLD_FACTOR (E5)")
+    ap.add_argument("--spill-unhold", type=float, default=None, help="engine.SPILL_UNHOLD (E5)")
     ap.add_argument("--csv", required=True)
     a = ap.parse_args()
     for n, h in (("k", "SPILL_K"), ("s", "SPILL_S"), ("fill", "SPILL_FILL"), ("hold", "SPILL_HOLD_S"),
@@ -78,6 +81,10 @@ def main() -> None:
         v = getattr(a, f"spill_{n}")
         if v is not None:  # los procesos hijos (fork) heredan estos valores
             setattr(engine, h, int(v) if n == "k" else v)
+    if a.hold_factor is not None:
+        emergency.HOLD_FACTOR = a.hold_factor
+    if a.spill_unhold is not None:
+        engine.SPILL_UNHOLD = a.spill_unhold
     if a.replan_gain is not None:  # los procesos hijos (fork) heredan estos valores
         emergency.REPLAN_GAIN = a.replan_gain
     if a.replan_min is not None:

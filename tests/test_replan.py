@@ -107,3 +107,21 @@ def test_anticipada_ruteo_spill_es_una_estrategia_del_motor():
     from sim.emergency import CONTROLLED, PRIORITY, SMART_ROUTE, SPILL, STRATEGIES_READY, make_controller
     assert "anticipada_ruteo_spill" in STRATEGIES_READY + SPILL + PRIORITY + SMART_ROUTE + CONTROLLED
     assert make_controller("anticipada_ruteo_spill", 0.0)[0] is not None
+
+
+def test_hold_retiene_los_afluentes_del_arco_lleno_y_los_suelta():
+    """Desde `s` y `x` se entra a `b` (que está lleno por un rojo largo en n2): con `spill_hold` el afluente `x→b` queda
+    retenido mientras `b` esté lleno, y la ruta de la emergencia (a→b→c) no se toca."""
+    edges = [Edge("a", "n0", "n1", 300, 1, 50), Edge("x", "n9", "n1", 300, 1, 50), Edge("b", "n1", "n2", 40, 1, 50),
+             Edge("c", "n2", "n3", 300, 1, 50)]
+    sig = {"n1": Signal("n1", 60, [(30, {("a", "b")}), (30, {("x", "b")})]),
+           "n2": Signal("n2", 1000, [(990, set()), (10, {("b", "c")})])}
+    sim = Simulation(edges, sig)
+    sim.gridlock_release_s = None
+    for k in range(30):
+        sim.add_vehicle(["a", "b", "c"], t=k)
+    sim.add_vehicle(["a", "b", "c"], t=40, special="ambulancia", vid="e", priority=True, adapt=9.0, spill=True,
+                    spill_hold=1.0)
+    sim.run(60)
+    assert sim.hold_log, "se retuvo el afluente"
+    assert ("x", "b") in sim.dosed and ("a", "b") not in sim.dosed
