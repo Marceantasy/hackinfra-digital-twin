@@ -10,6 +10,8 @@
 
 Estrategias:
 - `base`: ruta estática, la emergencia espera como cualquier auto (escenario actual).
+- `base_rojo` (decisión 0028): la base realista. Ruta estática; en rojo la emergencia pasa al frente de la fila, espera
+  `RED_RUN_S` en la línea (o hasta el verde, si llega antes) y cruza. No fuerza el verde ni detiene a los demás.
 - `prioridad`: misma ruta estática + prioridad semafórica. Al entrar a un acceso con semáforo,
   ese acceso recibe verde (tras 4 s de despeje si estaba en rojo), los demás quedan en rojo y,
   cuando la emergencia cruza, el semáforo vuelve a su ciclo normal.
@@ -46,7 +48,7 @@ VEHICLE_TYPES: dict[str, dict] = {
     "ambulancia": {"units": 1},
     "bomberos": {"units": 2},
 }
-STRATEGIES_READY = ("base", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
+STRATEGIES_READY = ("base", "base_rojo", "prioridad", "ruteo", "ruteo_prioridad", "prioridad_vaciado",
                     "vaciado_adaptativo", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
                     "adaptativo_ruteo", "adaptativo_ruteo_replan", "adaptativo_ruteo_spill", "anticipada_ruteo_spill")
 SMART_ROUTE = ("ruteo", "ruteo_prioridad", "anticipada_ruteo", "agente_ruteo", "ruteo_replan", "ruteo_prioridad_replan",
@@ -62,6 +64,10 @@ REPLAN_GAIN = 0.15  # SUPUESTO (E4): la ruta nueva debe ahorrar al menos esta fr
 REPLAN_MIN_S = 20.0  # SUPUESTO (E4): ...y al menos esto (s), para no oscilar entre rutas parecidas
 LEAD_S = 0.0  # SUPUESTO (E4): aviso antes de la salida (s) para el verde anticipado; 0 = sin aviso (comportamiento previo)
 FLUSH_K, FLUSH_W = 5, 0.6  # SUPUESTO: lo mejor medido (research/vaciado.md), con los mismos datos de la medición
+# Decisión 0028: la base realista. SUPUESTO sin fuente: la emergencia frena en la línea, verifica el cruce y sigue, ~8 s
+# (sensibilidad en research/base-rojo.md). `base` (respeta el rojo) queda como el escenario normativo.
+RED_RUN_S = 8.0
+STRATEGY_RED_RUN = {"base_rojo": RED_RUN_S}
 STRATEGY_FLUSH = {"prioridad_vaciado": (FLUSH_K, FLUSH_W)}
 ADAPT_MARGIN_S = 9.0  # SUPUESTO: elegido con las semillas 1-4 (research/adaptativo.md)
 STRATEGY_ADAPT = {"vaciado_adaptativo": ADAPT_MARGIN_S, "adaptativo_ruteo": ADAPT_MARGIN_S,
@@ -215,7 +221,7 @@ def inject_vehicle(sim: Simulation, route: list[str], vehicle_type: str, strateg
     # la salida es lead_s después del aviso, igual en todas las estrategias (misma comparación)
     sim.add_vehicle(route, t=sim.t + lead, special=vehicle_type, vid=vid, units=VEHICLE_TYPES[vehicle_type]["units"],
                     priority=strategy in PRIORITY, dose=dose, flush=flush, adapt=adapt, replan=replan, lead_s=lead,
-                    spill=strategy in SPILL)
+                    spill=strategy in SPILL, red_run=STRATEGY_RED_RUN.get(strategy))
 
 
 def run_trip(sim: Simulation, net: Network, router: Router, vehicle_type: str, origin: str, dest: str,
